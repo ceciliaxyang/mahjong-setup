@@ -23,12 +23,12 @@ const ANIM = (() => {
       { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { land: true }, ms: 2200 }] },
     ],
     wall: d => [
-      { cap: 'Count round the table, starting with yourself',
+      { cap: 'Count round the table, starting with the dealer',
         frames: Array.from({ length: total(d) }, (_, k) => ({ s: [4, 1], o: { count: k + 1 }, ms: 330 })) },
-      { cap: `${total(d)} lands on ${seat(d) === 'East' ? 'you: break your own wall' : seat(d) + ': break their wall'}`, frames: [{ s: [4, 2], ms: 2200 }] },
+      { cap: `${total(d)} lands on ${seat(d) === 'East' ? 'the dealer: break their own wall' : seat(d) + ': break their wall'}`, frames: [{ s: [4, 2], ms: 2200 }] },
     ],
     split: d => [
-      { cap: `${seat(d) === 'East' ? 'Your' : seat(d) + '’s'} wall`, frames: [{ s: [4, 2], ms: 1000 }] },
+      { cap: `${seat(d) === 'East' ? 'The dealer’s' : seat(d) + '’s'} wall`, frames: [{ s: [4, 2], ms: 1000 }] },
       { cap: `Count ${total(d)} stacks from the right end of ${seat(d)}’s wall`,
         frames: Array.from({ length: total(d) }, (_, k) => ({ s: [5, 0], o: { lit: k + 1 }, ms: 230 })) },
       { cap: 'Split the wall there', frames: [{ s: [5, 1], ms: 2000 }] },
@@ -43,28 +43,28 @@ const ANIM = (() => {
           frames.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: `Round ${r + 1}` }, ms: 420 });
         }
         frames[3].ms = 700;
-        rounds.push({ cap: r === 0 ? 'Starting with you, each player takes 2 stacks' : `Round ${r + 1}`, frames });
+        rounds.push({ cap: r === 0 ? 'Starting with the dealer, each player takes 2 stacks' : `Round ${r + 1}`, frames });
       }
       const last = [];
       [[0, 1], [1, 1], [2, 1], [3, 1], [0, 1]].forEach(([p, n], k) => {
         hands[p] += n;
-        last.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: k === 4 ? 'You 14 · others 13' : '' }, ms: k === 4 ? 2200 : 420 });
+        last.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: k === 4 ? 'Dealer 14 · others 13' : '' }, ms: k === 4 ? 2200 : 420 });
       });
-      return [...rounds, { cap: 'One more tile each, and you take 2', frames: last }];
+      return [...rounds, { cap: 'One more tile each, and the dealer takes 2', frames: last }];
     },
     flowers: d => [
       { cap: 'Everyone has their tiles', frames: [{ s: [6, 2], o: { hands: [14, 13, 13, 13], stacks: 27, label: '' }, ms: 1200 }] },
       { cap: 'Put any flowers face up', frames: [{ s: [7, 0], ms: 1600 }] },
       { cap: 'Replace each one from the back of the wall', frames: [{ s: [7, 1], ms: 2000 }] },
     ],
-    // who won decides it: you or nobody → you deal again; anyone else → the deal passes to your right
+    // who won decides it: the dealer or nobody → the dealer deals again; anyone else → the deal passes to the dealer's right
     next: (d, { winner = 'you' } = {}) => winner === 'you' || winner === 'draw'
-      ? [{ cap: winner === 'you' ? 'You won, so you deal again' : 'Nobody won, so you deal again', frames: [{ s: [8, 0], ms: 2600 }] }]
-      : [{ cap: `${winner} won, so pass the phone to the player on your right`, frames: [{ s: [8, 1], ms: 2400 }] },
+      ? [{ cap: winner === 'you' ? 'The dealer won, so they deal again' : 'Nobody won, so the dealer deals again', frames: [{ s: [8, 0], ms: 2600 }] }]
+      : [{ cap: `${winner} won, so pass the phone to the player on the dealer’s right`, frames: [{ s: [8, 1], ms: 2400 }] },
          { cap: 'They’re the new East, and every seat name moves round one', frames: [{ s: [8, 2], ms: 2600 }] }],
     start: d => [
       { cap: 'Ready to play', frames: [{ s: [7, 1], ms: 1200 }] },
-      { cap: 'You discard first', frames: [{ s: [7, 2], ms: 2400 }] },
+      { cap: 'The dealer discards first', frames: [{ s: [7, 2], ms: 2400 }] },
     ],
   };
 

@@ -46,11 +46,11 @@ function act(name, arg) { actions[name](arg); save(); render(); }
 
 /* ═════════ live bits under some sub-steps ═════════ */
 function extra(step, sub) {
-  const whose = breakSeat() === 0 ? 'Your own' : SEATS[breakSeat()] + '’s';
+  const whose = breakSeat() === 0 ? 'The dealer’s own' : SEATS[breakSeat()] + '’s';
   if (step === 4 && sub === 0)
     return `<div class="dice">${state.dice.map((d, k) => `<button class="die" data-act="die" data-arg="${k}" aria-label="Die ${k + 1}: ${d}. Tap to change">${TABLE.diePips(d)}</button>`).join('')}</div>
-            <p class="hint">Tap the dice to match your roll</p>`;
-  if (step === 4) return `<div class="callout"><div class="k">${total()} on the dice</div><div class="v">Lands on ${breakSeat() === 0 ? 'you' : SEATS[breakSeat()]}</div></div>`;
+            <p class="hint">Tap the dice to match the roll</p>`;
+  if (step === 4) return `<div class="callout"><div class="k">${total()} on the dice</div><div class="v">Lands on ${breakSeat() === 0 ? 'the dealer' : SEATS[breakSeat()]}</div></div>`;
   if (step === 5) return `<div class="callout"><div class="k">${total()} on the dice</div><div class="v">${whose} wall, ${total()} stacks from the right</div></div>`;
   return '';
 }

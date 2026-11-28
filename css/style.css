@@ -114,7 +114,9 @@ ol { list-style: none; }
 @keyframes popIn { from { transform: scale(.3); opacity: 0; } }
 @keyframes slideUp { from { transform: translateY(120px) scale(.6); opacity: 0; } }
 /* jump straight to a frame (when an animation starts over) */
-.snap .wall, .snap .stk { transition: none !important; }
+.snap .wall, .snap .stk, .snap .over > g { transition: none !important; }
+/* every loose piece glides to its next place, and fades in or out */
+.over > g { transition: transform .55s var(--ease), opacity .4s var(--ease); }
 
 /* ═════════ desktop: picture on the left, steps on the right ═════════ */
 @media (min-width: 860px) {

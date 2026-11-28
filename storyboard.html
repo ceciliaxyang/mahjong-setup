@@ -132,26 +132,26 @@ const SCRIPT = [
     text: 'Decide who deals (they’re East). Turn every tile face down and mix them up. Each player builds a wall 18 long and 2 high, then push the four walls into a square.',
     anim: 'East lights up, the tiles get mixed face down, each player takes 36, lines up 18 and stacks 18 on top, then the walls slide together.' },
   { who: 'dealer', title: 'Roll the dice', tl: 'roll', frame: [4, 0], dice: true,
-    text: 'Roll three dice and add them up.',
-    anim: 'Three dice tumble and land on your numbers; the total appears.' },
+    text: 'The dealer rolls three dice and adds them up.',
+    anim: 'Three dice tumble and land on the numbers rolled; the total appears.' },
   { who: 'dealer', title: 'Find the wall', tl: 'wall', frame: [4, 2],
-    text: 'Count the players counter-clockwise, starting with yourself as 1, until you reach your dice total. That player’s wall is the one to break.',
+    text: 'Count the players counter-clockwise, starting with the dealer as 1, until the count reaches the dice total. That player’s wall is the one to break.',
     anim: 'Numbers pop up seat by seat until the count lands on a player, and their wall lights up.' },
   { who: 'dealer', title: 'Break the wall', tl: 'split', frame: [5, 1],
     text: 'On that wall, count the same number of stacks from its right end, and split it there.',
     anim: 'The stacks light up one by one from the right end; then the short piece slides apart.' },
   { who: 'dealer', title: 'Deal', tl: 'deal', frame: [6, 2],
-    text: 'Starting with you, each player in turn takes 2 stacks from just left of the split. Go round 3 times. Then everyone takes 1 more tile, and you take 2. You have 14, everyone else 13.',
-    anim: 'Two stacks at a time move from the wall into each hand, player by player, 3 rounds; then one more tile each, and a second one for you. The counts show 14 and 13.' },
+    text: 'Starting with the dealer, each player in turn takes 2 stacks from just left of the split. Go round 3 times. Then everyone takes 1 more tile, and the dealer takes 2. The dealer has 14, everyone else 13.',
+    anim: 'Two stacks at a time move from the wall into each hand, player by player, 3 rounds; then one more tile each, and a second one for the dealer. The counts show 14 and 13.' },
   { who: 'dealer', title: 'Swap flowers', tl: 'flowers', frame: [7, 1],
     text: 'Put any flowers face up and replace each one from the far end of the split wall.',
-    anim: 'Your flowers flip up beside your hand; a replacement comes from the back of the wall.' },
+    anim: 'The dealer’s flowers flip up beside their hand; a replacement comes from the back of the wall.' },
   { who: 'dealer', title: 'Start playing', tl: 'start', frame: [7, 2],
-    text: 'You discard first. Have fun!',
-    anim: 'One tile slides from your hand to the middle.' },
+    text: 'The dealer discards first. Have fun!',
+    anim: 'One tile slides from the dealer’s hand to the middle.' },
   { who: 'next', title: 'Next hand', tl: 'next', frame: [8, 2], winner: true,
-    text: 'If you won, or nobody won, you deal again. If someone else won, pass the phone to the player on your right: they’re the new East. Then build the wall again.',
-    anim: 'Follows who won: your seat stays lit if you deal again; otherwise a dotted arrow passes the deal to your right, and every seat name moves round one.' },
+    text: 'If the dealer won, or nobody won, the dealer deals again. If someone else won, pass the phone to the player on the dealer’s right: they’re the new East. Then build the wall again.',
+    anim: 'Follows who won: the dealer’s seat stays lit if they deal again; otherwise a dotted arrow passes the deal to their right, and every seat name moves round one.' },
 ];
 
 /* your edits, kept in this browser. Earlier drafts had other steps, so their edits are moved onto the same steps
@@ -178,7 +178,7 @@ const saveEdits = () => store(KEY, edits);
 let total = Math.min(18, Math.max(3, load('mahjong-setup:sb-total') || 10));
 let winner = load('mahjong-setup:sb-winner') || 'you';
 const diceFor = t => { const a = Math.min(6, t - 2), b = Math.min(6, t - a - 1); return [a, b, t - a - b]; };
-const WINNERS = [['you', 'You'], ['South', 'South'], ['West', 'West'], ['North', 'North'], ['draw', 'Nobody']];
+const WINNERS = [['you', 'Dealer'], ['South', 'South'], ['West', 'West'], ['North', 'North'], ['draw', 'Nobody']];
 
 function render() {
   const board = document.getElementById('board');
