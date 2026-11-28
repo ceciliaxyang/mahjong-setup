@@ -61,12 +61,14 @@ const TABLE = (() => {
 
       let o = '';
       // seats
-      if (step === 0 && sub < 2) {
+      // step 0, sub 3: a dealer picked without dice (simple mode)
+      if (step === 0 && (sub < 2 || sub === 3)) {
         [[C, 312], [312, C], [C, 28], [28, C]].forEach(([x, y], s) => {
-          const east = sub === 1 && s === 0;
+          const east = (sub === 1 || sub === 3) && s === 0;
           o += `<circle cx="${x}" cy="${y}" r="15" fill="${east ? 'var(--red)' : '#fff'}" stroke="${east ? 'var(--red)' : 'var(--line)'}" stroke-width="1.5"/>`;
           if (east) o += text(x, y + 4, 'E', 'font-size="12" font-weight="700" fill="#fff"');
         });
+        if (sub === 3) o += text(C, 288, 'DEALER', 'font-size="11" font-weight="700" letter-spacing=".06em" fill="var(--red)"');
       } else {
         [[C, 330], [328, C], [C, 16], [12, C]].forEach(([x, y], s) => {
           const rot = s === 1 ? `transform="rotate(-90 ${x} ${y})"` : s === 3 ? `transform="rotate(90 ${x} ${y})"` : '';

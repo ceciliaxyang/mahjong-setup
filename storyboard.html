@@ -69,7 +69,12 @@
   </div>
   <div id="board"></div>
   <section class="removed">
-    <h2>Taken out of the old version</h2>
+    <h2>Saved for “traditional” mode</h2>
+    <p>The default stays as simple as possible. These are kept for a later toggle that shows the traditional way.</p>
+    <ul>
+      <li>Pick the dealer with the dice: everyone rolls the three dice and adds them up. The biggest total is East. Ties roll again. <span>Or draw the four wind tiles; whoever draws East deals.</span></li>
+    </ul>
+    <h2 style="margin-top:28px">Taken out of the old version</h2>
     <p>These were in the first draft. Say if any should come back.</p>
     <ul>
       <li>Sit four players around a square table. <span>Obvious.</span></li>
@@ -87,9 +92,9 @@
 /* The draft script: one action per step. `frame` picks which picture to show for now
    (an older step and sub-step); `anim` describes what the picture should do once it moves. */
 const SCRIPT = [
-  { who: 'everyone', title: 'Find the dealer', frame: [0, 1],
-    text: 'Everyone rolls the dice. The highest roll is East, the dealer.',
-    anim: 'Dice tumble at each seat, then East’s seat lights up.' },
+  { who: 'everyone', title: 'Pick a dealer', frame: [0, 3],
+    text: 'Decide who deals. That person is East.',
+    anim: 'One seat lights up and is labelled East.' },
   { who: 'everyone', title: 'Shuffle', frame: [1, 1],
     text: 'Turn every tile face down and mix them up.',
     anim: 'Tiles flip face down and swirl around the middle.' },
