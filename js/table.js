@@ -146,6 +146,7 @@ const TABLE = (() => {
     // step, sub: where you are. dice: the three dice.
     // o (optional) draws the moments in between, for animations:
     //   seed: another shuffle layout · tumble, t: dice mid-roll, frame t · land: dice just landed
+    //   layers: show the two layers of each wall separately (the bottom row, then the top layer placed on it)
     //   count: how far the count round the table has got · lit: how many stacks counted from the right
     //   stacks, hands, label: how many stacks have been dealt, each hand's size, and the words in the middle
     render(step, sub, dice, o = {}) {
@@ -165,7 +166,7 @@ const TABLE = (() => {
         this.walls[s].style.opacity = next ? 0 : 1;
         this.walls[s].style.transform = `translate(${ox}px, ${oy}px)`;
         for (let i = 0; i < 18; i++) {
-          let lite = step === 2 && sub === 1, counted = false, op = step === 0 ? 0 : 1, shift = [0, 0], r = 0;
+          let lite = step === 2 && sub === 1 && !o.layers, counted = false, op = step === 0 ? 0 : 1, shift = [0, 0], r = 0;
           if (step <= 1 || (step === 2 && sub === 0)) {
             const [lx, ly, lr] = loose(step, sub, o, s, i), [cx, cy] = centre(s, i);
             shift = [lx - cx, ly - cy]; r = lr;
@@ -185,6 +186,17 @@ const TABLE = (() => {
       }
 
       const opt = o; o = '';
+
+      // the top layer of each wall, as its own tiles: loose in the scattered group until it's placed on its row
+      if (opt.layers && step >= 1 && step <= 3) {
+        for (let s = 0; s < 4; s++) for (let i = 0; i < 18; i++) {
+          const [, , w, h] = stackRect(s, i), [cx, cy] = centre(s, i);
+          let x, y, r = 0;
+          if (step === 1 || (step === 2 && sub <= 1)) [x, y, r] = loose(1, 1, { seed: (opt.seed || 0) + 3 }, s, i);
+          else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy - 2.5; }
+          o += K(`top${s}-${i}`, x, y, back(-w / 2, -h / 2, w, h), { r });
+        }
+      }
 
       // step 8: the next hand. sub 0: the dealer won (or nobody did) and deals again · 1: the deal passes to the
       // dealer's right · 2: every seat name moves round one, so the player on the right is the new East

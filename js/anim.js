@@ -10,13 +10,13 @@ const ANIM = (() => {
   const TUMBLE = [[2, 6, 4], [5, 1, 3], [6, 3, 1], [1, 4, 6], [4, 2, 5], [3, 6, 2]];
 
   const TIMELINES = {
+    // the tiles start face down in one scattered group; each player lines up a row, puts a second layer on top,
+    // and the four walls push together
     build: d => [
-      { cap: 'Pick a dealer. They’re East', frames: [{ s: [0, 3], ms: 1500 }] },
-      { cap: 'Mix the tiles face down', frames: [{ s: [1, 0], ms: 700 }, ...[1, 2, 3, 4].map(seed => ({ s: [1, 1], o: { seed }, ms: 600 }))] },
-      { cap: 'Each player takes 36 tiles', frames: [{ s: [2, 0], ms: 1200 }] },
-      { cap: 'Line up 18 in a row', frames: [{ s: [2, 1], ms: 1200 }] },
-      { cap: 'Put 18 more on top', frames: [{ s: [2, 2], ms: 1300 }] },
-      { cap: 'Push the walls into a square', frames: [{ s: [3, 0], ms: 2000 }] },
+      { cap: 'All the tiles start face down in a scattered group', frames: [{ s: [1, 1], o: { seed: 7, layers: true }, ms: 1800 }] },
+      { cap: 'Each player lines up a row of 18 in front of them', frames: [{ s: [2, 1], o: { seed: 7, layers: true }, ms: 1800 }] },
+      { cap: 'Another 18 go on top of each row', frames: [{ s: [2, 2], o: { seed: 7, layers: true }, ms: 1800 }] },
+      { cap: 'Push the four walls into a square', frames: [{ s: [3, 0], o: { seed: 7, layers: true }, ms: 2200 }] },
     ],
     roll: d => [
       { cap: 'Roll three dice', frames: TUMBLE.map((t, i) => ({ s: [4, 0], dice: t, o: { tumble: true, t: i }, ms: 220 })) },
