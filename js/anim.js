@@ -20,8 +20,7 @@ const ANIM = (() => {
     ],
     // pick the dealer, then the throw: the faces flicker while the dice fly (the motion itself is one CSS animation)
     roll: d => [
-      { cap: 'Decide who deals. They’re East', frames: [{ s: [4, 0], o: { pick: true }, ms: 1700 }] },
-      { cap: 'The dealer rolls three dice', frames: [...TUMBLE, ...TUMBLE.slice(0, 2)].map(t => ({ s: [4, 0], dice: t, o: { tumble: true }, ms: 115 })) },
+      { cap: 'The dealer (East) rolls three dice', frames: [...TUMBLE, ...TUMBLE.slice(0, 2)].map(t => ({ s: [4, 0], dice: t, o: { tumble: true }, ms: 115 })) },
       { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { tumble: true }, ms: 300 }, { s: [4, 0], ms: 2200 }] },
     ],
     wall: d => [
@@ -38,7 +37,7 @@ const ANIM = (() => {
     deal: d => {
       // turns go East, South, West, North; each takes 2 stacks (4 tiles), 3 times round, until everyone has 12
       const hands = [0, 0, 0, 0], frames = [], last = [];
-      const at = () => ({ hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2) });
+      const at = () => ({ hands: [...hands] });
       for (let r = 0; r < 3; r++) for (let p = 0; p < 4; p++) { hands[p] += 4; frames.push({ s: [6, 0], o: at(), ms: 600 }); }
       frames[frames.length - 1].ms = 1200;
       [0, 1, 2, 3, 0].forEach((p, k) => { hands[p] += 1; last.push({ s: [6, 0], o: at(), ms: k === 4 ? 2400 : 600 }); });
@@ -57,7 +56,8 @@ const ANIM = (() => {
          { cap: 'They’re the new East, and every seat name moves round one', frames: [{ s: [8, 2], ms: 2600 }] }],
     start: d => [
       { cap: 'Ready to play', frames: [{ s: [7, 1], ms: 1200 }] },
-      { cap: 'The dealer discards first', frames: [{ s: [7, 2], ms: 2400 }] },
+      { cap: 'The dealer discards first', frames: [{ s: [7, 2], ms: 2200 }] },
+      { cap: 'Each turn, draw the next tile here, carrying on clockwise round the wall', frames: [{ s: [7, 2], o: { draw: true }, ms: 2800 }] },
     ],
   };
 

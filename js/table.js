@@ -28,12 +28,25 @@ const TABLE = (() => {
   // The walls meet in a pinwheel (a # shape), as at a real table. The inside of the square is IN to IN2; each wall
   // is 18 stacks long (198): one end touches the next wall's inside edge, the other runs past the corner.
   const IN = 87, IN2 = 253, LEN = 18 * W;
-  function stackRect(seat, i) {                                 // the whole footprint of one stack, edge included
-    if (seat === 0) return [IN2 - LEN + i * W, IN2, W - 1, LONG + D];                // bottom: East
-    if (seat === 1) return [IN2, IN + LEN - (i + 1) * W, LONG, W];                   // right: South
-    if (seat === 2) return [IN + LEN - (i + 1) * W, IN - LONG - D, W - 1, LONG + D]; // top: West
-    return [IN - LONG, IN2 - LEN + i * W, LONG, W];                                  // left: North
+  // Seen from a little in front, each stack shows its top face and, below it, the sides of its two tiles
+  // (a green back and an ivory body each, T thick), so you can see the wall is 2 high.
+  const T = 4.6, G = 1.7;                                      // a tile's thickness, and its green back's share
+  function stackRect(seat, i) {                                 // one stack's top face: x, y, width, height
+    if (seat === 0) return [IN2 - LEN + i * W, IN2, W - 1, LONG];                    // bottom: East
+    if (seat === 1) return [IN2, IN + LEN - (i + 1) * W, LONG, W - 1];               // right: South
+    if (seat === 2) return [IN + LEN - (i + 1) * W, IN - LONG - 2 * T, W - 1, LONG]; // top: West
+    return [IN - LONG, IN2 - LEN + i * W, LONG, W - 1];                              // left: North
   }
+  // a stack: top face, then the side of the top tile (l2) and of the bottom tile (l1). A single tile ("single")
+  // drops its face by one tile and hides l2. Laid flat (before the walls exist) the sides fold away.
+  const side = (x, y, w, cls) => `<g class="${cls}"><rect x="${x}" y="${y}" width="${w}" height="${G + .2}" fill="#0b5a43"/>` +
+    `<rect x="${x}" y="${y + G}" width="${w}" height="${T - G}" rx=".6" fill="#e9e8e0" stroke="rgba(0,0,0,.08)" stroke-width=".4"/></g>`;
+  const stack = (x, y, w, h, extra = '') => `<g ${extra}>${side(x, y + h + T, w, 'l1')}${side(x, y + h, w, 'l2')}` +
+    `<g class="fc"><rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
+    `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/></g></g>`;
+  // one loose tile of the top layer (drawn around 0, 0): a face and one tile's side
+  const tile = (w, h) => `<g class="stk single-tile">${side(-w / 2, h / 2, w, 'l1')}<g class="fc"><rect class="face" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
+    `<rect x="${-w / 2 + 1}" y="${-h / 2 + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/></g></g>`;
   const centre = (s, i) => { const [x, y, w, h] = stackRect(s, i); return [x + w / 2, y + h / 2]; };
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
 
@@ -81,8 +94,10 @@ const TABLE = (() => {
   // one keyed piece at (x, y), optionally turned (r, degrees) and scaled (sc); from: [x, y] it flies in from
   const tf = (x, y, r = 0, sc = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sc})`;
   // path: a list of [x, y, r, sc] it travels through on arrival (a one-off motion, like a dice throw)
-  const K = (key, x, y, inner, { r = 0, sc = 1, cls = '', from = null, path = null } = {}) =>
+  // fade: also fade in while flying in · exit: [x, y] it drifts to as it fades out
+  const K = (key, x, y, inner, { r = 0, sc = 1, cls = '', from = null, path = null, fade = false, exit = null } = {}) =>
     `<g data-k="${key}" style="transform: ${tf(x, y, r, sc)}"${from ? ` data-from="${tf(from[0], from[1], from[2] || 0, from[3] || 1)}"` : ''}` +
+    `${fade ? ' data-fade="1"' : ''}${exit ? ` data-exit="${tf(exit[0], exit[1])}"` : ''}` +
     `${path ? ` data-path="${path.map(p => tf(...p)).join('|')}"` : ''}><g class="${cls}">${inner}</g></g>`;
   // seat labels sit outside the walls, turned to face their side of the table
   const SEAT_AT = [[C, 330], [328, C], [C, 16], [12, C]], SEAT_ROT = [0, -90, 0, 90];
@@ -98,6 +113,7 @@ const TABLE = (() => {
           <linearGradient id="jadeLite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb89c"/><stop offset="1" stop-color="#5aa58a"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f3f3f0"/></linearGradient>
         </defs><g class="walls"></g><g class="over"></g>`;
+      this.svg = svg;
       this.over = svg.querySelector('.over');
       this.walls = []; this.stacks = [];
       const walls = svg.querySelector('.walls');
@@ -110,7 +126,7 @@ const TABLE = (() => {
         const els = [];
         for (const i of order) {
           const [x, y, w, h] = stackRect(s, i);
-          wg.insertAdjacentHTML('beforeend', back(x, y, w, h, 'class="stk"'));
+          wg.insertAdjacentHTML('beforeend', stack(x, y, w, h, 'class="stk"'));
           els[i] = wg.lastElementChild;
         }
         this.stacks.push(els);
@@ -140,7 +156,7 @@ const TABLE = (() => {
               { duration: 1150, easing: 'cubic-bezier(.3, .7, .4, 1)' });
             return;
           }
-          if (n.dataset.from) n.style.transform = n.dataset.from; else n.style.opacity = '0';
+          if (n.dataset.from) { n.style.transform = n.dataset.from; if (n.dataset.fade) n.style.opacity = '0'; } else n.style.opacity = '0';
           this.over.appendChild(n);
           added.push([n, to]);
         }
@@ -150,6 +166,7 @@ const TABLE = (() => {
       old.forEach(e => {
         if (e.dataset.leaving) return;
         e.dataset.leaving = '1'; e.style.opacity = '0';
+        if (e.dataset.exit) e.style.transform = e.dataset.exit;
         setTimeout(() => { if (e.dataset.leaving) e.remove(); }, 450);
       });
     }
@@ -163,12 +180,17 @@ const TABLE = (() => {
     render(step, sub, dice, o = {}) {
       const total = dice[0] + dice[1] + dice[2], bs = (total - 1) % 4, bi = 18 - total;
       const next = step === 8;
+      // seen straight down while the tiles are loose; tipped toward you (sides showing) once the rows are built
+      this.svg.classList.toggle('flat', step <= 1 || (step === 2 && sub === 0));
 
       // stacks dealt so far, counted clockwise from the split; seq[n] is the n-th stack taken
       const seq = [];
       for (let n = 0, s = bs, i = bi - 1; n < 27; n++, i--) { if (i < 0) { s = (s + 3) % 4; i = 17; } seq.push([s, i]); }
-      const dealtN = next ? 0 : o.stacks ?? (step === 6 ? [2, 24, 27][sub] : step === 7 ? 27 : 0);
-      const dealt = new Set(seq.slice(0, dealtN).map(([s, i]) => s + ':' + i));
+      // tiles dealt so far (53 in all: 14 + 13 × 3): every two empties a stack, and an odd one leaves half a stack
+      const hands = o.hands ?? (step === 6 ? [[4, 0, 0, 0], [12, 12, 12, 12], [14, 13, 13, 13]][sub] : [14, 13, 13, 13]);
+      const tilesOut = next || step < 6 ? 0 : hands.reduce((a, b) => a + b, 0);
+      const full = Math.floor(tilesOut / 2), half = tilesOut % 2 ? seq[full].join(':') : null;
+      const dealt = new Set(seq.slice(0, full).map(([s, i]) => s + ':' + i));
 
       // the walls (and, before they exist, the loose tiles)
       for (let s = 0; s < 4; s++) {
@@ -188,7 +210,8 @@ const TABLE = (() => {
           if (dealt.has(s + ':' + i)) op = .08;
           // replacements come from the end of the wall: the stack just right of the split
           if (step === 7 && sub >= 1 && s === bs && i === bi) op = .08;
-          const g = this.stacks[s][i], top = g.children[2];
+          const g = this.stacks[s][i], top = g.querySelector('.face');
+          g.classList.toggle('single', (!!o.layers && step === 2 && sub === 1) || half === s + ':' + i);
           top.style.fill = lite ? 'url(#jadeLite)' : 'url(#jade)';
           top.style.stroke = counted ? 'var(--red)' : 'none';
           top.style.strokeWidth = counted ? '1.4' : '0';
@@ -205,8 +228,8 @@ const TABLE = (() => {
           const [, , w, h] = stackRect(s, i), [cx, cy] = centre(s, i);
           let x, y, r = 0;
           if (step === 1 || (step === 2 && sub <= 1)) [x, y, r] = loose(1, 1, { seed: (opt.seed || 0) + 3 }, s, i);
-          else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy - 2.5; }
-          o += K(`top${s}-${i}`, x, y, back(-w / 2, -h / 2, w, h), { r });
+          else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy; }
+          o += K(`top${s}-${i}`, x, y, tile(w, h), { r });
         }
       }
 
@@ -238,7 +261,7 @@ const TABLE = (() => {
         });
         if (sub === 1 || sub === 3) o += K('token', C, 312, `<circle r="15" fill="var(--red)"/><text y="5" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="#fff">東</text>`, { cls: 'pop' });
         if (sub === 3) o += K('dealer', C, 288, text(0, 0, 'DEALER', 'font-size="11" font-weight="600" letter-spacing=".04em" fill="var(--red)"'));
-      } else {
+      } else if (step >= 4) {                                  // no compass labels while the walls are built
         SEAT_AT.forEach((_, s) => {
           const hot = s === 0 || (((step === 4 && sub === 2) || step === 5) && s === bs);
           const dealer = s === 0 && step >= 4;
@@ -275,7 +298,8 @@ const TABLE = (() => {
         last.forEach((n, s) => {
           if (!n) return;
           const now = s === at, col = done && s === bs ? 'var(--red)' : now ? 'var(--text)' : 'var(--faint)';
-          o += K(`c${s}`, pos[s][0], pos[s][1], text(0, 0, n, `font-size="${now ? 20 : 16}" font-weight="700" fill="${col}"`));
+          const [x, y] = pos[s];
+          o += K(`c${s}:${n}`, x, y, text(0, 0, n, `font-size="16" font-weight="700" fill="${col}"`), { from: [x, y + 12], fade: true, exit: [x, y - 12] });
         });
       }
       // counting stacks from the right end of the broken wall: the number travels along with the count
@@ -286,7 +310,7 @@ const TABLE = (() => {
       }
       // hands: tiles fly from the wall stack they were taken from; the dealer's are face up, the others' stand
       if (step >= 6) {
-        const n = opt.hands ?? (step === 6 ? [[4, 0, 0, 0], [12, 12, 12, 12], [14, 13, 13, 13]][sub] : [14, 13, 13, 13]);
+        const n = hands;
         // which stack the j-th tile in seat s's hand came from: 2 stacks a turn, East, South, West, North, 3 rounds,
         // then one tile each (two stacks shared) and East's extra from the next
         const fromStack = (s, j) => {
@@ -310,7 +334,7 @@ const TABLE = (() => {
                 o += discarding && j === 13 ? K(`rep${f}`, C, C - 2, face(-tw / 2, -th / 2, tw, th, HAND[j]), { sc: 1.5 })
                   : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: tail });
               });
-              if (discarding) o += K('disc', C, C + 30, text(0, 0, 'Dealer discards', 'font-size="12" font-weight="500" fill="var(--muted)"'));
+              if (discarding && !opt.draw) o += K('disc', C, C + 30, text(0, 0, 'Dealer discards', 'font-size="12" font-weight="500" fill="var(--muted)"'));
             }
             return;
           }
@@ -325,6 +349,18 @@ const TABLE = (() => {
         if (step === 6) [[C + 104, 303], [298, C - 76], [C + 76, 40], [43, C + 76]].forEach(([x, y], s) => {
           if (n[s]) o += K(`n${s}`, x, y, `<circle r="10" fill="var(--text)"/>` + text(0, 4, n[s], 'font-size="11" font-weight="700" fill="#fff"'));
         });
+      }
+      // where play draws from: the next stack after the deal, carrying on clockwise
+      if (opt.draw) {
+        const [ds, di] = seq[full], [cx, cy] = centre(ds, di);   // the tile left on the half-taken stack
+        const g = this.stacks[ds][di].querySelector('.face');
+        g.style.stroke = 'var(--red)'; g.style.strokeWidth = '1.6';
+        // the arrow sits just inside the stack, pointing the way play goes; the words sit beyond it
+        const inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][ds], dir = [[-1, 0], [0, 1], [1, 0], [0, -1]][ds];
+        const anchor = ['middle', 'end', 'middle', 'start'][ds], far = ds % 2 ? 26 : 32;
+        o += K('draw', cx + inward[0] * far, cy + inward[1] * far, `<text y="4" text-anchor="${anchor}" font-size="11" font-weight="700" fill="var(--red)">Draw here</text>`);
+        const ax = cx + inward[0] * 16, ay = cy + inward[1] * 16, a = Math.atan2(dir[1], dir[0]) * 180 / Math.PI;
+        o += K('drawdir', ax, ay, `<path d="M -7 0 H 6 M 2 -4 L 6 0 L 2 4" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`, { r: a });
       }
       this.place(o);
     }
