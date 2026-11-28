@@ -78,8 +78,10 @@ const TABLE = (() => {
   }
   // one keyed piece at (x, y), optionally turned (r, degrees) and scaled (sc); from: [x, y] it flies in from
   const tf = (x, y, r = 0, sc = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sc})`;
-  const K = (key, x, y, inner, { r = 0, sc = 1, cls = '', from = null } = {}) =>
-    `<g data-k="${key}" style="transform: ${tf(x, y, r, sc)}"${from ? ` data-from="${tf(from[0], from[1], from[2] || 0, from[3] || 1)}"` : ''}><g class="${cls}">${inner}</g></g>`;
+  // path: a list of [x, y, r, sc] it travels through on arrival (a one-off motion, like a dice throw)
+  const K = (key, x, y, inner, { r = 0, sc = 1, cls = '', from = null, path = null } = {}) =>
+    `<g data-k="${key}" style="transform: ${tf(x, y, r, sc)}"${from ? ` data-from="${tf(from[0], from[1], from[2] || 0, from[3] || 1)}"` : ''}` +
+    `${path ? ` data-path="${path.map(p => tf(...p)).join('|')}"` : ''}><g class="${cls}">${inner}</g></g>`;
   // seat labels sit outside the walls, turned to face their side of the table
   const SEAT_AT = [[C, 330], [328, C], [C, 16], [12, C]], SEAT_ROT = [0, -90, 0, 90];
   const seatLabel = (s, words, hot) => K(`seat${s}:${words}:${hot}`, SEAT_AT[s][0], SEAT_AT[s][1],
@@ -129,6 +131,13 @@ const TABLE = (() => {
           if (e.innerHTML !== n.innerHTML) e.innerHTML = n.innerHTML;
         } else {
           const to = n.style.transform;
+          if (n.dataset.path) {           // travels its path once, ending where it rests
+            this.over.appendChild(n);
+            const steps = n.dataset.path.split('|'), offs = [0, .38, .55, .72, .86];
+            n.animate([...steps.map((t, j) => ({ transform: t, offset: offs[j] })), { transform: to, offset: 1 }],
+              { duration: 1150, easing: 'cubic-bezier(.3, .7, .4, 1)' });
+            return;
+          }
           if (n.dataset.from) n.style.transform = n.dataset.from; else n.style.opacity = '0';
           this.over.appendChild(n);
           added.push([n, to]);
@@ -229,7 +238,8 @@ const TABLE = (() => {
       } else {
         SEAT_AT.forEach((_, s) => {
           const hot = s === 0 || (((step === 4 && sub === 2) || step === 5) && s === bs);
-          o += seatLabel(s, s === 0 ? 'EAST · DEALER' : SEATS[s].toUpperCase(), hot);
+          const dealer = s === 0 && step >= 4;
+          o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[s].toUpperCase(), hot && (s !== 0 || dealer));
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
@@ -237,14 +247,18 @@ const TABLE = (() => {
               <path d="M ${C + 38} ${C + 25} l 9 6 l 3 -10" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`);
         o += midLabel('counter-clockwise', C + 4, 11);
       }
-      // dice: thrown from the dealer's side, they tumble up the table and settle in a row
+      // dice. A throw (opt.tumble) starts in the dealer's hand at the bottom of the table: each die flies up, spins,
+      // bounces twice (it grows while it's in the air) and lands in a row, its face flickering until it settles.
       if (step === 0 && sub === 1) [0, 1, 2].forEach(k => o += K(`d${k}`, C - 33 + k * 33, C - 3, die('?')));
-      if (step === 4 && sub === 0) {
-        const t = opt.t ?? 5, throwing = !!opt.tumble;
+      if (step === 4 && sub === 0 && opt.pick) o += K('token', C, 226, `<circle r="15" fill="var(--red)"/><text y="5" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="#fff">東</text>`, { cls: 'pop' });
+      if (step === 4 && sub === 0 && !opt.pick) {
+        const throwing = !!opt.tumble;
         dice.forEach((d, k) => {
-          const x = C - 33 + k * 33 + (throwing ? ((d * 13 + k * 7 + t * 11) % 15) - 7 : 0);
-          const y = C - 3 + (throwing ? (5 - t) * 13 + ((k * 7 + d * 5 + t * 3) % 11) - 5 : 0);
-          o += K(`d${k}`, x, y, die(d), { r: throwing ? ((d * 47 + k * 61 + t * 73) % 160) - 80 : 0, from: [C - 20 + k * 20, 250, 40] });
+          const x = C - 33 + k * 33, y = C - 3, spin = [1, -1, 1][k];
+          // in the hand → high in the air → first bounce → up a little → second bounce → (rests at x, y)
+          const path = [[C - 14 + k * 14, 236, spin * -340 - k * 40, 1.5], [x + [-10, 6, 14][k], y + 34, spin * -130, 1.05],
+            [x + [-3, 1, 5][k], y + 18, spin * -70, 1.22], [x + [4, -3, -5][k], y + 6, spin * -22, 1], [x + [2, -1, -2][k], y + 2, spin * -8, 1.07]];
+          o += K(`d${k}`, x, y, `<ellipse cx="2" cy="16" rx="13" ry="3.5" fill="rgba(0,0,0,.12)"/>` + die(d), throwing ? { path } : {});
         });
         if (!throwing) o += K('sum', C, C + 34, text(0, 0, `= ${total}`, 'font-size="14" font-weight="600" fill="var(--text)"'));
       }

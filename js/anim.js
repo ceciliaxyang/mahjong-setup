@@ -18,9 +18,11 @@ const ANIM = (() => {
       { cap: 'Another 18 go on top of each row', frames: [{ s: [2, 2], o: { seed: 7, layers: true }, ms: 1800 }] },
       { cap: 'Push the four walls into a square', frames: [{ s: [3, 0], o: { seed: 7, layers: true }, ms: 2200 }] },
     ],
+    // pick the dealer, then the throw: the faces flicker while the dice fly (the motion itself is one CSS animation)
     roll: d => [
-      { cap: 'Roll three dice', frames: TUMBLE.map((t, i) => ({ s: [4, 0], dice: t, o: { tumble: true, t: i }, ms: 220 })) },
-      { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { land: true }, ms: 2200 }] },
+      { cap: 'Decide who deals. They’re East', frames: [{ s: [4, 0], o: { pick: true }, ms: 1700 }] },
+      { cap: 'The dealer rolls three dice', frames: [...TUMBLE, ...TUMBLE.slice(0, 2)].map(t => ({ s: [4, 0], dice: t, o: { tumble: true }, ms: 115 })) },
+      { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { tumble: true }, ms: 300 }, { s: [4, 0], ms: 2200 }] },
     ],
     wall: d => [
       { cap: 'Count round the table, starting with the dealer',
@@ -78,7 +80,7 @@ const ANIM = (() => {
     show(m, f, snap = false) {
       this.m = m; this.f = f;
       const fr = this.frame();
-      if (snap) this.svg.classList.add('snap');
+      if (snap) { this.svg.classList.add('snap'); if (m === 0 && f === 0) this.view.over.innerHTML = ''; }
       this.view.render(fr.s[0], fr.s[1], fr.dice || this.dice, fr.o || {});
       if (snap) { this.svg.getBoundingClientRect(); requestAnimationFrame(() => this.svg.classList.remove('snap')); }
       if (f === 0) this.onMoment(m, this.timeline[m]);
