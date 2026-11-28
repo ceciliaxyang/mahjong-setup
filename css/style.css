@@ -38,13 +38,38 @@ ol { list-style: none; }
            font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .here .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .here .of { margin-left: auto; flex: none; color: var(--muted); font-weight: 500; font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; }
-.panel { flex: 1; min-height: 0; position: relative; overflow: hidden; overflow: clip; border-top: 1px solid var(--hair); }
+.panel { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; overflow: clip; border-top: 1px solid var(--hair); }
+/* the picture has no words of its own: the steps say what's happening */
+.visual.bare { height: min(44dvh, calc(100vw + 20px)); min-height: 260px; }
+.visual.bare > svg { top: calc(52px + env(safe-area-inset-top)); bottom: 8px; height: calc(100% - 60px - env(safe-area-inset-top)); }
 
-/* the summary and the detail sit side by side; the detail slides in */
-.slider { display: flex; width: 200%; height: 100%; transition: transform .38s var(--ease); }
-.slider.show-detail { transform: translateX(-50%); }
-.pane { width: 50%; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
-        padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
+/* the two views: the whole timeline, or one step at a time */
+.switch { flex: none; display: flex; margin: 12px 16px 0; padding: 3px; border-radius: 100px; background: var(--pill); }
+.switch button { flex: 1; text-align: center; padding: 8px 12px; border-radius: 100px; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--muted);
+                 transition: background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease); }
+.switch button[aria-selected="true"] { background: #fff; color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.pane { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
+.pane[hidden] { display: none !important; }
+
+/* timeline: all the steps down a line; only the selected one opens to its instruction */
+.tl { position: relative; }
+.tl::before { content: ""; position: absolute; left: 21px; top: 22px; bottom: 22px; width: 2px; margin-left: -1px; background: var(--hair); }
+.vrow { position: relative; border-radius: 16px; transition: background .25s var(--ease); }
+.vrow.on { background: var(--pill); }
+.vrow .pick { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 9px; border-radius: 16px; }
+.vrow.on .pick { padding-top: 10px; }
+.vrow .dot { position: relative; z-index: 1; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--line);
+             color: var(--muted); display: grid; place-items: center; font-size: 12px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums;
+             transition: background .25s, color .25s, box-shadow .25s; }
+.vrow.on .dot { background: var(--text); color: #fff; box-shadow: none; }
+.vrow b { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--text); }
+.vrow.on b { font-size: 17px; line-height: 22px; font-weight: 600; color: var(--fg); letter-spacing: -.2px; }
+.vrow .full { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease); }
+.vrow .full > div { overflow: hidden; padding: 0 14px 0 45px; }
+.vrow.on .full { grid-template-rows: 1fr; }
+.vrow.on .full > div { padding-bottom: 14px; }
+.vrow .full p { font-size: 15px; line-height: 21px; font-weight: 500; color: var(--fg); }
+.vrow .callout, .vrow .chip:not(.on) { background: #fff; }
 
 /* ═════════ summary ═════════ */
 .sum-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 10px; }
@@ -153,12 +178,16 @@ ol { list-style: none; }
   .here .n { width: 28px; height: 28px; font-size: 13px; }
   .here .of { font-size: 14px; line-height: 18px; }
   .panel { flex: none; width: 440px; border-top: 0; background: var(--bg); box-shadow: -1px 0 0 var(--hair); }
-  .pane { padding: 36px 28px 32px; }
-  #detail { padding: 36px 32px 32px; }
+  .visual.bare { height: auto; }
+  .visual.bare > svg { top: 72px; bottom: 40px; height: calc(100% - 112px); }
+  .switch { margin: 28px 28px 0; }
+  .pane { padding: 20px 28px 32px; }
+  .vrow .pick { padding: 10px 10px 10px 9px; }
+  #detail { padding: 20px 32px 32px; }
   #detail h2 { font-size: 28px; line-height: 32px; letter-spacing: -.8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .slider, .wall, .stk { transition: none; }
+  .wall, .stk, .vrow .full { transition: none; }
   .over .pop, .over .slide { animation: none; }
 }
 

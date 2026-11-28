@@ -15,17 +15,17 @@
 </head>
 <body>
 <main class="app">
-  <section class="visual" aria-label="The table">
-    <div class="here" id="here"><span class="n"></span><span class="t"></span>
-      <button class="pp" id="pp" aria-label="Pause"></button></div>
+  <section class="visual bare" aria-label="The table">
+    <div class="here" id="here"><button class="pp" id="pp" aria-label="Pause"></button></div>
     <svg id="table" role="img" aria-label="Top-down view of the mahjong table for this step"></svg>
-    <p class="cap" id="cap" aria-live="polite"></p>
   </section>
   <section class="panel">
-    <div class="slider" id="slider">
-      <div class="pane" id="summary"></div>
-      <div class="pane" id="detail"></div>
+    <div class="switch" role="tablist" aria-label="View">
+      <button role="tab" data-act="view" data-arg="0" id="tab-tl" aria-controls="timeline">Timeline</button>
+      <button role="tab" data-act="view" data-arg="1" id="tab-st" aria-controls="detail">Step by step</button>
     </div>
+    <div class="pane" id="timeline" role="tabpanel" aria-labelledby="tab-tl"></div>
+    <div class="pane" id="detail" role="tabpanel" aria-labelledby="tab-st"></div>
   </section>
 </main>
 <script src="js/content.js"></script>

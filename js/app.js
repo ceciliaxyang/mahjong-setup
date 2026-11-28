@@ -1,41 +1,31 @@
-/* Mahjong Setup: the table picture on top, the step summary below.
-   Tapping a step slides the bottom half over to that step's instruction, and the picture plays its animation.
-   The picture is one table throughout: moving on a step carries on from where the last animation ended. */
+/* Mahjong Setup: the table picture on top, the steps below in one of two views:
+   the timeline (every step down a line; the selected one opens to its instruction) or step by step (one at a time,
+   with Back and Next). Either way, selecting a step plays its animation. The picture is one table throughout:
+   moving on a step carries on from where the last animation ended. */
 
-const KEY = 'mahjong-setup:v2';
+const KEY = 'mahjong-setup:v3';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ═════════ state ═════════ */
-const state = { step: 0, done: new Set(), open: false, dice: [3, 5, 2], winner: 'you' };
+const state = { step: 0, view: 0, dice: [3, 5, 2], winner: 'you' };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved) Object.assign(state, { step: saved.step, done: new Set(saved.done), dice: saved.dice, winner: saved.winner || 'you' });
+  if (saved) Object.assign(state, { step: saved.step || 0, view: saved.view || 0, dice: saved.dice || state.dice, winner: saved.winner || 'you' });
 } catch (e) { /* start fresh */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ step: state.step, done: [...state.done], dice: state.dice, winner: state.winner })); } catch (e) { /* storage blocked: progress just isn't kept */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: progress just isn't kept */ } };
 
 const total = () => state.dice[0] + state.dice[1] + state.dice[2];
 const breakSeat = () => (total() - 1) % 4;
 const last = STEPS.length - 1;
-const firstOpenStep = () => { const n = STEPS.findIndex((_, j) => !state.done.has(j)); return n < 0 ? last : n; };
 const WINNERS = [['you', 'The dealer'], ['other', 'Another player'], ['draw', 'Nobody']];
 
 const actions = {
-  open(i) { state.step = i; state.open = true; },
-  close() { state.open = false; },
-  next() {
-    state.done.add(state.step);
-    if (state.step < last) state.step++;
-    else { state.step = 0; state.done.clear(); }   // the next hand starts with building the wall again
-  },
+  pick(i) { state.step = i; },
+  view(v) { state.view = v; },
+  next() { state.step = state.step < last ? state.step + 1 : 0; },   // after the next hand, build the wall again
   prev() { if (state.step > 0) state.step--; },
-  toggle(i) {
-    if (state.done.has(i)) return state.done.delete(i);
-    state.done.add(i);
-    if (i === state.step) state.step = firstOpenStep();
-  },
   die(k) { state.dice[k] = state.dice[k] % 6 + 1; },
   winner(k) { state.winner = WINNERS[k][0]; },
-  reset() { state.step = 0; state.done.clear(); state.open = false; },
 };
 function act(name, arg) {
   const before = { step: state.step, dice: total(), winner: state.winner };
@@ -62,7 +52,7 @@ function picture(i, how) {
   shown = i;
   const tl = ANIM.TIMELINES[STEPS[i].tl](state.dice, { winner: state.winner });
   const start = () => {
-    player = new ANIM.Player(table, svg, tl, state.dice, (m, mo) => { $('#cap').textContent = mo.cap; },
+    player = new ANIM.Player(table, svg, tl, state.dice, () => {},
       { start: how === 'fade' ? 'snap' : how === 'hold' ? 'end' : how, snap: how === 'hold', loop: false, onEnd: controls });
     if (how === 'glide' || how === 'fade') player.play();
     controls();
@@ -108,42 +98,38 @@ function extra(i) {
 
 /* ═════════ render ═════════ */
 function render() {
-  const { step, done, open } = state, st = STEPS[step];
+  const { step, view } = state, st = STEPS[step];
 
-  // where the dealer is, over the picture
-  $('#here .n').textContent = step + 1;
-  $('#here .t').textContent = st.t;
+  $('#tab-tl').setAttribute('aria-selected', view === 0);
+  $('#tab-st').setAttribute('aria-selected', view === 1);
+  $('#timeline').hidden = view !== 0;
+  $('#detail').hidden = view !== 1;
 
-  // summary
-  $('#summary').innerHTML = `
-    <header class="sum-head">
-      <div><h1>Mahjong setup</h1><p>${done.size === STEPS.length ? 'All set. Enjoy the game!' : `${done.size} of ${STEPS.length} done`}</p></div>
-      ${done.size || step ? '<button class="reset" data-act="reset">Start over</button>' : ''}
-    </header>
-    <ol class="steps">${STEPS.map((s, i) => `
-      <li class="row ${done.has(i) ? 'done' : ''} ${i === step ? 'cur' : ''}">
-        <button class="open" data-act="open" data-arg="${i}">
-          <span class="num">${i + 1}</span>
-          <span class="rt"><b>${s.t}</b><span>${s.s}</span></span>
-        </button>
-        <button class="check" data-act="toggle" data-arg="${i}" role="checkbox" aria-checked="${done.has(i)}" aria-label="${s.t} done"></button>
-      </li>`).join('')}
-    </ol>`;
+  // timeline: titles only, except the selected step. The rows are built once and then only updated,
+  // so the selected one can open (and the last one close) smoothly
+  const tl = $('#timeline');
+  if (!tl.firstChild) tl.innerHTML = `<ol class="tl">${STEPS.map((s, i) => `
+    <li class="vrow"><button class="pick" data-act="pick" data-arg="${i}"><span class="dot">${i + 1}</span><b>${s.t}</b></button>
+      <div class="full"><div></div></div></li>`).join('')}</ol>`;
+  tl.querySelectorAll('.vrow').forEach((row, i) => {
+    const on = i === step, full = row.querySelector('.full');
+    row.classList.toggle('on', on);
+    if (on) { row.setAttribute('aria-current', 'step'); full.firstChild.innerHTML = `<p>${STEPS[i].text}</p>${extra(i)}`; }
+    else row.removeAttribute('aria-current');
+    full.inert = !on;
+  });
+  // keep the open step in view once it has opened
+  if (view === 0) setTimeout(() => tl.querySelector('.vrow.on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 320);
 
-  // detail: one instruction per step
+  // step by step
   $('#detail').innerHTML = `
-    <div class="d-top"><button class="back" data-act="close">‹ All steps</button><span>Step ${step + 1} of ${STEPS.length}</span></div>
+    <div class="d-top"><span>Step ${step + 1} of ${STEPS.length}</span></div>
     <h2>${st.t}</h2>
     <div class="say"><p>${st.text}</p>${extra(step)}</div>
     <div class="nav">
       <button class="btn light" data-act="prev" ${step === 0 ? 'disabled' : ''}>Back</button>
       <button class="btn" data-act="next">${step === last ? 'Next hand' : 'Next step'}</button>
     </div>`;
-
-  $('#slider').classList.toggle('show-detail', open);
-  $('.panel').scrollLeft = 0;   // focus moves must never scroll the panes sideways
-  $('#summary').inert = open;
-  $('#detail').inert = !open;
 }
 
 document.addEventListener('click', e => {
@@ -151,12 +137,11 @@ document.addEventListener('click', e => {
   act(el.dataset.act, el.dataset.arg === undefined ? undefined : +el.dataset.arg);
 });
 document.addEventListener('keydown', e => {
-  if (!state.open || e.target.closest('input, textarea')) return;
-  if (e.key === 'ArrowRight') act('next');
-  if (e.key === 'ArrowLeft' && state.step > 0) act('prev');
-  if (e.key === 'Escape') act('close');
+  if (e.target.closest('input, textarea')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); act('next'); }
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowUp') && state.step > 0) { e.preventDefault(); act('prev'); }
 });
 
 render();
 // first visit: the wall gets built; coming back part-way: show where things stand
-picture(state.step, state.step === 0 && !state.done.size ? 'fade' : 'hold');
+picture(state.step, state.step === 0 ? 'fade' : 'hold');
