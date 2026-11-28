@@ -55,6 +55,11 @@ const ANIM = (() => {
       { cap: 'Put any flowers face up', frames: [{ s: [7, 0], ms: 1600 }] },
       { cap: 'Replace each one from the back of the wall', frames: [{ s: [7, 1], ms: 2000 }] },
     ],
+    next: d => [
+      { cap: 'If you won, or nobody won, you deal again', frames: [{ s: [8, 0], ms: 2200 }] },
+      { cap: 'If someone else won, pass the phone to the player on your right', frames: [{ s: [8, 1], ms: 2200 }] },
+      { cap: 'They’re the new East, and every seat name moves round one', frames: [{ s: [8, 2], ms: 2600 }] },
+    ],
     start: d => [
       { cap: 'Ready to play', frames: [{ s: [7, 1], ms: 1200 }] },
       { cap: 'You discard first', frames: [{ s: [7, 2], ms: 2400 }] },

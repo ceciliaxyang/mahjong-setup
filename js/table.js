@@ -82,6 +82,27 @@ const TABLE = (() => {
     render(step, sub, dice, o = {}) {
       const total = dice[0] + dice[1] + dice[2], bs = (total - 1) % 4, bi = 18 - total;
 
+      // step 8: the next hand. sub 0: the dealer won and deals again · 1: the deal passes to the dealer's right
+      // · 2: every seat name moves round one, so the player on the right is the new East
+      if (step === 8) {
+        this.walls.forEach(w => { w.style.opacity = 0; });
+        const pos = [[C, 262], [262, C], [C, 78], [78, C]], lbl = [[C, 304], [306, C], [C, 36], [34, C]];
+        const ZH = ['東', '南', '西', '北'], dealerAt = sub === 0 ? 0 : 1;
+        let g = '';
+        if (sub === 1) g += `<path d="M ${C + 30} ${262 - 4} Q ${262 - 4} ${262 - 4} ${262 - 4} ${C + 30}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+          <path d="M ${262 - 12} ${C + 40} l 8 -10 l 8 10" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+        pos.forEach(([x, y], p) => {
+          const wind = sub === 2 ? (p + 3) % 4 : p, isDealer = p === dealerAt && sub !== 1, ring = sub === 1 && p === 1;
+          g += `<g class="${sub === 2 ? 'pop' : ''}"><circle cx="${x}" cy="${y}" r="22" fill="${isDealer ? 'var(--red)' : '#fff'}" stroke="${isDealer || ring || (sub === 1 && p === 0) ? 'var(--red)' : 'var(--line)'}" stroke-width="${ring ? 2.5 : 1.5}"/>` +
+            `<text x="${x}" y="${y + 7}" text-anchor="middle" font-family="${SERIF}" font-size="20" font-weight="700" fill="${isDealer ? '#fff' : 'var(--text)'}">${ZH[wind]}</text></g>`;
+          const [lx, ly] = lbl[p], rot = p === 1 ? `transform="rotate(-90 ${lx} ${ly})"` : p === 3 ? `transform="rotate(90 ${lx} ${ly})"` : '';
+          g += text(lx, ly + 4, SEATS[wind].toUpperCase() + (p === 0 && sub === 0 ? ' · YOU' : ''), `${rot} font-size="11" font-weight="600" letter-spacing=".04em" fill="${isDealer ? 'var(--red)' : 'var(--muted)'}"`);
+        });
+        g += text(C, C + 5, ['You deal again', 'Pass the phone', 'New East deals'][sub], 'font-size="14" font-weight="600" fill="var(--text)"');
+        this.over.innerHTML = g;
+        return;
+      }
+
       // stacks dealt so far, counted clockwise from the split
       const dealtN = o.stacks ?? (step === 6 ? [2, 24, 27][sub] : step === 7 ? 27 : 0);
       const dealt = new Set();

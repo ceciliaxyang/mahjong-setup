@@ -90,6 +90,8 @@
     <h2>Saved for “traditional” mode</h2>
     <p>The default stays as simple as possible. These are kept for a later toggle that shows the traditional way.</p>
     <ul>
+      <li>Rounds: once every player has been dealer, the round wind moves on (East round, South round, West round, North round). <span>Only matters for scoring.</span></li>
+      <li>If nobody wins, some groups pass the deal instead of keeping it. <span>A house rule.</span></li>
       <li>Pick the dealer with the dice: everyone rolls the three dice and adds them up. The biggest total is East. Ties roll again. <span>Or draw the four wind tiles; whoever draws East deals.</span></li>
     </ul>
     <h2 style="margin-top:28px">Taken out of the old version</h2>
@@ -133,6 +135,9 @@ const SCRIPT = [
   { who: 'dealer', title: 'Start playing', tl: 'start', frame: [7, 2],
     text: 'You discard first. Have fun!',
     anim: 'One tile slides from your hand to the middle.' },
+  { who: 'next', title: 'Next hand', tl: 'next', frame: [8, 2],
+    text: 'If you won, or nobody won, you deal again. If someone else won, pass the phone to the player on your right: they’re the new East. Then build the wall again.',
+    anim: 'Your seat stays lit if you deal again. Otherwise a dotted arrow passes the deal to your right, and every seat name moves round one.' },
 ];
 
 const KEY = 'mahjong-setup:script-edits-v3';
@@ -160,7 +165,7 @@ function render() {
     if (s.who !== who) {
       html += s.who === 'everyone'
         ? '<div class="who">Everyone at the table</div>'
-        : '<div class="who">The dealer</div>';
+        : s.who === 'dealer' ? '<div class="who">The dealer</div>' : '<div class="who">After the hand</div>';
       who = s.who;
     }
     if (!isCut(i)) n++;
@@ -252,7 +257,7 @@ document.getElementById('copy').onclick = async () => {
   let n = 0, out = 'Mahjong Setup script\n';
   let who = null;
   SCRIPT.forEach((s, i) => {
-    if (s.who !== who) { out += s.who === 'everyone' ? '\n— Everyone —\n' : '\n— The dealer —\n'; who = s.who; }
+    if (s.who !== who) { out += s.who === 'everyone' ? '\n— Everyone —\n' : s.who === 'dealer' ? '\n— The dealer —\n' : '\n— After the hand —\n'; who = s.who; }
     const changed = FIELDS.some(f => edits[i]?.[f] !== undefined && edits[i][f] !== s[f]);
     out += `\n${isCut(i) ? '[CUT] ' : `${++n}. `}${val(i, 'title')}${changed ? '  (edited)' : ''}\n   ${val(i, 'text')}\n   Picture: ${val(i, 'anim')}\n`;
   });
