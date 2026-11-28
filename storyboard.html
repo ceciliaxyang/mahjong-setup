@@ -232,9 +232,10 @@ function render() {
       const d = e.target.closest('.dot');
       if (d) { p.jump(+d.dataset.m); p.userPaused = true; }
       else if (e.target.closest('.pp')) {
-        if (p.playing) { p.pause(); p.userPaused = true; } else { p.userPaused = false; p.play(); }
+        if (p.playing) { p.pause(); p.userPaused = true; }
+        else { players.forEach(q => { if (q !== p && q.playing) { q.pause(); q.userPaused = true; } }); p.userPaused = false; p.play(); }
       }
-      setIcon();
+      players.forEach(q => q.setIcon());
     });
     p.setIcon = setIcon; setIcon();
     players.push(p);
@@ -243,16 +244,23 @@ function render() {
   });
 }
 
-/* each card animates on a loop while it's on screen; pausing or picking a dot holds it */
+/* one card animates at a time: the first one on screen that isn't paused. (All of them playing at once was too much
+   for the Claude iPhone app, which then refused to show the page.) Pausing or picking a dot holds a card. */
 const PLAY = '<svg viewBox="0 0 12 12"><path d="M2.5 1.2v9.6L10.6 6z" fill="currentColor"/></svg>';
 const PAUSE = '<svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="2.8" height="9" rx=".8" fill="currentColor"/><rect x="7.2" y="1.5" width="2.8" height="9" rx=".8" fill="currentColor"/></svg>';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let players = [];
-const seen = new IntersectionObserver(entries => entries.forEach(en => {
-  const p = en.target._player; if (!p) return;
-  if (en.isIntersecting && !p.userPaused) p.play(); else if (!en.isIntersecting) p.pause();
-  p.setIcon();
-}), { threshold: .5 });
+const visible = new Set();
+const seen = new IntersectionObserver(entries => {
+  entries.forEach(en => { const p = en.target._player; if (!p) return; en.isIntersecting ? visible.add(p) : visible.delete(p); });
+  pickActive();
+}, { threshold: .5 });
+function pickActive() {
+  players = players.filter(p => p.svg.isConnected);
+  [...visible].forEach(p => { if (!p.svg.isConnected) visible.delete(p); });
+  const active = players.find(p => visible.has(p) && !p.userPaused);
+  players.forEach(p => { if (p === active) { if (!p.playing) p.play(); } else if (p.playing) p.pause(); p.setIcon(); });
+}
 
 document.getElementById('board').addEventListener('input', e => {
   const el = e.target.closest('[data-f]'); if (!el) return;
