@@ -1,35 +1,76 @@
 /* The top-down table picture. It shows the table for any step and sub-step.
-   You sit at the bottom as East. Walls have 18 stacks; index 0 is that player's
-   leftmost stack, and going clockwise round the table means a lower index. */
+   Tiles use Mahjong Coach's treatment: jade-green backs with a darker edge and a light rim along the top,
+   ivory faces with a grey edge, and the real tile faces (js/tiles.js).
+   You sit at the bottom as East. Walls have 18 stacks; index 0 is that player's leftmost stack, and going
+   clockwise round the table means a lower index. */
 
 const TABLE = (() => {
   const W = 11, LO = 71, HI = 269, C = 170, NS = 'http://www.w3.org/2000/svg';
+  const D = 2.4;                                                // a tile's 3D edge, drawn below its face
   const OUT = [[0, 12], [12, 0], [0, -12], [-12, 0]];           // walls sit back while being built
   const TO_RIGHT_END = [[4, 0], [0, -4], [-4, 0], [0, 4]];      // the split nudges the back of the wall
+  const MY_HAND = [0, 1, 2, 10, 11, 12, 13, 21, 22, 22, 27, 31, 31, 33];   // a sample hand, face up in front of you
+  const FLOWERS = [[34, 39], [], [36], []];
+  const DISCARD = 30;
 
-  function stackRect(seat, i) {
+  function stackRect(seat, i) {                                 // the whole footprint of one stack, edge included
     if (seat === 0) return [LO + i * W, 271, W - 1, 11];          // bottom: East
-    if (seat === 1) return [271, HI - (i + 1) * W, 11, W - 1];    // right: South
+    if (seat === 1) return [271, HI - (i + 1) * W, 11, W];        // right: South
     if (seat === 2) return [HI - (i + 1) * W, 58, W - 1, 11];     // top: West
-    return [58, LO + i * W, 11, W - 1];                            // left: North
+    return [58, LO + i * W, 11, W];                                // left: North
   }
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
+
+  // a face-down tile (or stack) seen from above and a little in front: jade face, dark edge, light top rim
+  const back = (x, y, w, h, extra = '') =>
+    `<g ${extra}><rect x="${x}" y="${y + D * .5}" width="${w}" height="${h - D * .5}" rx="1.8" fill="#053628"/>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h - D * .5}" rx="1.8" fill="#08493a"/>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h - D}" rx="1.8" fill="url(#jade)"/>` +
+    `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/></g>`;
+  // a face-up tile: ivory face with the real art, grey edge
+  const face = (x, y, w, h, k, extra = '') =>
+    `<g ${extra}><rect x="${x}" y="${y + D * .5}" width="${w}" height="${h - D * .5}" rx="${w * .16}" fill="#c2c2ba"/>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h - D * .5}" rx="${w * .16}" fill="#dcdcd6"/>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h - D}" rx="${w * .16}" fill="url(#ivory)" stroke="rgba(0,0,0,.06)" stroke-width=".5"/>` +
+    `<svg x="${x + w * .06}" y="${y + (h - D) * .08}" width="${w * .88}" height="${(h - D) * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g>`;
+  // Hong Kong dice: ivory, with the 1 and 4 in red
+  const PIPS = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]],
+    4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]], 5: [[.26, .26], [.74, .26], [.5, .5], [.26, .74], [.74, .74]],
+    6: [[.28, .24], [.72, .24], [.28, .5], [.72, .5], [.28, .76], [.72, .76]] };
+  function die(x, y, s, n) {
+    let o = `<rect x="${x}" y="${y + 3}" width="${s}" height="${s}" rx="${s * .22}" fill="#c2c2ba"/>` +
+            `<rect x="${x}" y="${y + 2}" width="${s}" height="${s}" rx="${s * .22}" fill="#dcdcd6"/>` +
+            `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * .22}" fill="url(#ivory)" stroke="rgba(0,0,0,.08)" stroke-width=".6"/>`;
+    if (n === '?') return o + text(x + s / 2, y + s * .68, '?', `font-size="${s * .5}" font-weight="600" fill="var(--muted)"`);
+    const red = n === 1 || n === 4;
+    PIPS[n].forEach(([px, py]) => o += `<circle cx="${x + px * s}" cy="${y + py * s}" r="${s * (n === 1 ? .15 : .085)}" fill="${red ? '#c8141c' : '#111'}"/>`);
+    return o;
+  }
 
   class TableView {
     constructor(svg) {
       svg.setAttribute('viewBox', '0 0 340 340');
-      svg.innerHTML = '<g class="walls"></g><g class="over"></g>';
+      svg.innerHTML = `<defs>
+          <linearGradient id="jade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#127a5b"/><stop offset="1" stop-color="#0d6649"/></linearGradient>
+          <linearGradient id="jadeLite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb89c"/><stop offset="1" stop-color="#5aa58a"/></linearGradient>
+          <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f3f3f0"/></linearGradient>
+        </defs><g class="walls"></g><g class="over"></g>`;
       this.over = svg.querySelector('.over');
       this.walls = []; this.stacks = [];
       const walls = svg.querySelector('.walls');
       for (let s = 0; s < 4; s++) {
         const wg = document.createElementNS(NS, 'g');
-        wg.setAttribute('class', 'wall'); walls.appendChild(wg); this.walls.push(wg); this.stacks.push([]);
-        for (let i = 0; i < 18; i++) {
-          const [x, y, w, h] = stackRect(s, i), r = document.createElementNS(NS, 'rect');
-          Object.entries({ x, y, width: w, height: h, rx: 2, class: 'stk' }).forEach(([k, v]) => r.setAttribute(k, v));
-          wg.appendChild(r); this.stacks[s].push(r);
+        wg.setAttribute('class', 'wall'); walls.appendChild(wg); this.walls.push(wg);
+        // draw each wall from the back of the table forward, so every stack's edge sits over the one behind it
+        const order = [...Array(18).keys()];
+        if (s === 1) order.reverse();
+        const els = [];
+        for (const i of order) {
+          const [x, y, w, h] = stackRect(s, i);
+          wg.insertAdjacentHTML('beforeend', back(x, y, w, h, 'class="stk"'));
+          els[i] = wg.lastElementChild;
         }
+        this.stacks.push(els);
       }
     }
 
@@ -48,32 +89,35 @@ const TABLE = (() => {
         this.walls[s].style.opacity = wallOn ? 1 : 0;
         this.walls[s].style.transform = `translate(${ox}px, ${oy}px)`;
         for (let i = 0; i < 18; i++) {
-          let fill = (step === 2 && sub === 1) ? 'var(--back-mid)' : 'var(--back)', op = 1, shift = [0, 0];
-          if ((step === 4 && sub === 2) || step === 5) op = s === bs ? 1 : .25;
-          if (step >= 5 && s === bs && i >= bi) fill = step === 5 && sub === 0 ? 'var(--red)' : 'var(--back-mid)';
+          let lite = step === 2 && sub === 1, counted = false, op = 1, shift = [0, 0];
+          if ((step === 4 && sub === 2) || step === 5) op = s === bs ? 1 : .3;
+          if (step >= 5 && s === bs && i >= bi) { if (step === 5 && sub === 0) counted = true; else lite = true; }
           if (((step === 5 && sub === 1) || step >= 6) && s === bs && i >= bi) shift = TO_RIGHT_END[s];
           if (dealt.has(s + ':' + i)) op = .1;
           if (step === 7 && sub >= 1 && s === bs && i === 17) op = .1;    // a replacement taken from the back
-          const r = this.stacks[s][i];
-          r.style.fill = fill; r.style.opacity = op; r.style.transform = `translate(${shift[0]}px, ${shift[1]}px)`;
+          const g = this.stacks[s][i], top = g.children[2];
+          top.style.fill = lite ? 'url(#jadeLite)' : 'url(#jade)';
+          top.style.stroke = counted ? 'var(--red)' : 'none';
+          top.style.strokeWidth = counted ? '1.4' : '0';
+          g.style.opacity = op;
+          g.style.transform = `translate(${shift[0]}px, ${shift[1] - (counted ? 1.5 : 0)}px)`;
         }
       }
 
       let o = '';
       // seats
-      // step 0, sub 3: a dealer picked without dice (simple mode)
-      if (step === 0 && (sub < 2 || sub === 3)) {
+      if (step === 0 && (sub < 2 || sub === 3)) {               // sub 3: a dealer picked without dice (simple mode)
         [[C, 312], [312, C], [C, 28], [28, C]].forEach(([x, y], s) => {
           const east = (sub === 1 || sub === 3) && s === 0;
           o += `<circle cx="${x}" cy="${y}" r="15" fill="${east ? 'var(--red)' : '#fff'}" stroke="${east ? 'var(--red)' : 'var(--line)'}" stroke-width="1.5"/>`;
-          if (east) o += text(x, y + 4, 'E', 'font-size="12" font-weight="700" fill="#fff"');
+          if (east) o += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="#fff">東</text>`;
         });
-        if (sub === 3) o += text(C, 288, 'DEALER', 'font-size="11" font-weight="700" letter-spacing=".06em" fill="var(--red)"');
+        if (sub === 3) o += text(C, 288, 'DEALER', 'font-size="11" font-weight="600" letter-spacing=".04em" fill="var(--red)"');
       } else {
         [[C, 330], [328, C], [C, 16], [12, C]].forEach(([x, y], s) => {
           const rot = s === 1 ? `transform="rotate(-90 ${x} ${y})"` : s === 3 ? `transform="rotate(90 ${x} ${y})"` : '';
           const hot = s === 0 || (((step === 4 && sub === 2) || step === 5) && s === bs);
-          o += text(x, y + 4, s === 0 && step >= 4 ? 'EAST · YOU' : SEATS[s].toUpperCase(), `${rot} font-size="11" font-weight="700" letter-spacing=".06em" fill="${hot ? 'var(--red)' : 'var(--muted)'}"`);
+          o += text(x, y + 4, s === 0 && step >= 4 ? 'EAST · YOU' : SEATS[s].toUpperCase(), `${rot} font-size="11" font-weight="600" letter-spacing=".04em" fill="${hot ? 'var(--red)' : 'var(--muted)'}"`);
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
@@ -82,28 +126,27 @@ const TABLE = (() => {
         o += text(C, C + 4, 'counter-clockwise', 'font-size="11" fill="var(--muted)"');
       }
       // dice in the middle
-      const diceSVG = vals => vals.map((d, k) =>
-        `<rect x="${C - 47 + k * 33}" y="${C - 14}" width="28" height="28" rx="6" fill="#fff" stroke="var(--line)" stroke-width="1.5"/>` +
-        text(C - 33 + k * 33, C + 6, d, 'font-size="15" font-weight="700" fill="var(--text)"')).join('');
-      if (step === 0 && sub === 1) o += diceSVG(['?', '?', '?']);
-      if (step === 4 && sub === 0) o += diceSVG(dice) + text(C, C + 38, `= ${total}`, 'font-size="14" font-weight="700" fill="var(--text)"');
-      // shuffle
+      if (step === 0 && sub === 1) [0, 1, 2].forEach(k => o += die(C - 46 + k * 33, C - 16, 26, '?'));
+      if (step === 4 && sub === 0) {
+        dice.forEach((d, k) => o += die(C - 46 + k * 33, C - 16, 26, d));
+        o += text(C, C + 34, `= ${total}`, 'font-size="14" font-weight="600" fill="var(--text)"');
+      }
+      // shuffle: face down in the middle, neat then mixed
       if (step === 1) {
         for (let n = 0; n < 48; n++) {
           const neat = sub === 0;
-          const x = neat ? C - 52 + (n % 8) * 13 : 96 + ((n * 53) % 140), y = neat ? C - 38 + Math.floor(n / 8) * 13 : 96 + ((n * 37) % 140);
-          const r = neat ? 0 : (n * 29) % 90;
-          o += `<rect x="${x}" y="${y}" width="10" height="11" rx="2" fill="var(--back)" transform="rotate(${r} ${x + 5} ${y + 6})"/>`;
+          const x = neat ? C - 52 + (n % 8) * 13 : 96 + ((n * 53) % 140), y = neat ? C - 40 + Math.floor(n / 8) * 14 : 96 + ((n * 37) % 140);
+          o += back(x, y, 10, 13, neat ? '' : `transform="rotate(${(n * 29) % 90} ${x + 5} ${y + 6})"`);
         }
       }
       // piles of 36 before building
       if (step === 2 && sub === 0) {
         [[C, 262], [262, C], [C, 78], [78, C]].forEach(([cx, cy]) => {
-          for (let n = 0; n < 12; n++) o += `<rect x="${cx - 26 + (n % 6) * 9}" y="${cy - 9 + Math.floor(n / 6) * 10}" width="8" height="9" rx="1.5" fill="var(--back)"/>`;
-          o += text(cx, cy + 26, '36', 'font-size="11" font-weight="700" fill="var(--muted)"');
+          for (let n = 0; n < 12; n++) o += back(cx - 27 + (n % 6) * 9, cy - 10 + Math.floor(n / 6) * 11, 8, 11);
+          o += text(cx, cy + 26, '36', 'font-size="11" font-weight="600" fill="var(--muted)"');
         });
       }
-      if (step === 2 && sub === 2) o += text(C, C + 4, '18 stacks × 2', 'font-size="14" font-weight="700" fill="var(--text)"');
+      if (step === 2 && sub === 2) o += text(C, C + 4, '18 stacks × 2', 'font-size="14" font-weight="600" fill="var(--text)"');
       // counting round the table
       if (step === 4 && sub >= 1) {
         const pos = [[C, 252], [234, C + 4], [C, 96], [106, C + 4]], counts = [[], [], [], []];
@@ -117,25 +160,39 @@ const TABLE = (() => {
         const inX = [0, -30, 0, 30][bs], inY = [-22, 0, 26, 0][bs];
         o += text(mx + inX, my + inY + 4, total, 'font-size="15" font-weight="700" fill="var(--red)"');
       }
-      // hands
+      // hands: yours face up in front of you, the others' standing (you see their backs)
       if (step >= 6) {
         const n = step === 6 ? [[4, 0, 0, 0], [12, 12, 12, 12], [14, 13, 13, 13]][sub] : [14, 13, 13, 13];
-        const flowers = step === 7 ? [2, 0, 1, 0] : [0, 0, 0, 0];
-        const tile = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="${f ? 'var(--red)' : '#fff'}" stroke="${f ? 'var(--red)' : '#9d9d95'}"/>`;
         n.forEach((cnt, s) => {
-          for (let k = 0; k < cnt + flowers[s]; k++) {
-            const isF = k >= cnt, off = (k - (cnt - 1) / 2) * 9 + (isF ? 6 : 0);
-            if (s === 0) o += tile(C + off - 4, 290, 8, 11, isF);
-            if (s === 1) o += tile(290, C - off - 4, 11, 8, isF);
-            if (s === 2) o += tile(C - off - 4, 39, 8, 11, isF);
-            if (s === 3) o += tile(39, C + off - 4, 11, 8, isF);
+          const fl = step === 7 ? FLOWERS[s] : [];
+          if (s === 0) {
+            const tw = 12, all = cnt + fl.length;
+            const x0 = C - (all * (tw + 1) + (fl.length ? 5 : 0)) / 2;
+            MY_HAND.slice(0, cnt).forEach((k, j) => o += face(x0 + j * (tw + 1), 287, tw, 19, k));
+            fl.forEach((k, j) => o += face(x0 + (cnt + j) * (tw + 1) + 5, 287, tw, 19, k));
+            return;
           }
+          for (let k = 0; k < cnt; k++) {
+            const off = (k - (cnt - 1) / 2) * 9;
+            if (s === 1) o += back(291, C - off - 4, 11, 9);
+            if (s === 2) o += back(C - off - 4, 36, 8, 12);
+            if (s === 3) o += back(38, C + off - 4, 11, 9);
+          }
+          fl.forEach((k, j) => {                                   // flowers set face up beside the hand
+            const off = ((cnt - 1) / 2 + 1.6 + j) * 9;
+            if (s === 2) o += face(C - off - 5, 34, 10, 15, k);
+            if (s === 1) o += face(291, C - off - 6, 10, 15, k);
+            if (s === 3) o += face(38, C + off - 6, 10, 15, k);
+          });
         });
-        if (step === 6) o += text(C, C + 4, ['You: 4', 'Everyone: 12', 'You 14 · others 13'][sub], 'font-size="13" font-weight="700" fill="var(--text)"');
+        if (step === 6) o += text(C, C + 4, ['You: 4', 'Everyone: 12', 'You 14 · others 13'][sub], 'font-size="13" font-weight="600" fill="var(--text)"');
       }
-      if (step === 7 && sub === 2) o += `<rect x="${C - 6}" y="${C - 8}" width="12" height="16" rx="2" fill="#fff" stroke="#9d9d95"/>` + text(C, C + 30, 'You discard', 'font-size="12" font-weight="600" fill="var(--muted)"');
+      if (step === 7 && sub === 2) o += face(C - 9, C - 14, 18, 27, DISCARD) + text(C, C + 30, 'You discard', 'font-size="12" font-weight="500" fill="var(--muted)"');
       this.over.innerHTML = o;
     }
   }
-  return { TableView };
+  // the pips alone, for the dice buttons in the steps
+  const diePips = n => `<svg viewBox="0 0 100 100" aria-hidden="true">${PIPS[n].map(([px, py]) =>
+    `<circle cx="${px * 100}" cy="${py * 100}" r="${n === 1 ? 15 : 8.5}" fill="${n === 1 || n === 4 ? '#c8141c' : '#111'}"/>`).join('')}</svg>`;
+  return { TableView, diePips };
 })();
