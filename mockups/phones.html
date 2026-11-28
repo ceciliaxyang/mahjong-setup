@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mahjong Setup — phone mocks for scrubbing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Klee+One:wght@600&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC%E7%A2%B0%E6%A7%93%E5%90%83%E4%B8%9C%E5%8F%91%E5%85%B0%E6%9D%A0%E8%90%AC">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  html, body { height: auto; }
+  body { background: var(--page); }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 40px 24px 80px; }
+  .top h1 { font-size: 40px; line-height: 44px; font-weight: 500; letter-spacing: -1.2px; }
+  .top p { color: var(--muted); margin-top: 8px; max-width: 680px; font-size: 15px; line-height: 22px; }
+  .row-of { display: flex; flex-wrap: wrap; gap: 36px 28px; margin-top: 32px; justify-content: center; }
+  figure { width: 320px; }
+  figcaption { margin-top: 16px; }
+  figcaption b { display: flex; gap: 8px; align-items: center; font-size: 17px; line-height: 22px; font-weight: 600; }
+  figcaption b span { width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; font-size: 12px; }
+  figcaption p { font-size: 14px; line-height: 20px; color: var(--text); margin-top: 6px; }
+  figcaption ul { margin-top: 6px; padding-left: 16px; font-size: 13px; line-height: 19px; color: var(--muted); }
+
+  /* the phone */
+  .phone { position: relative; width: 320px; height: 680px; border-radius: 48px; background: #fff; overflow: hidden;
+           box-shadow: 0 0 0 10px #161616, 0 0 0 11px #3a3a3a, 0 30px 60px rgba(0, 0, 0, .18); display: flex; flex-direction: column; }
+  .phone::before { content: ""; position: absolute; top: 10px; left: 50%; width: 92px; height: 26px; margin-left: -46px; border-radius: 14px; background: #161616; z-index: 5; }
+  .status { flex: none; height: 46px; background: var(--felt); }
+  .home { position: absolute; bottom: 7px; left: 50%; width: 110px; height: 4px; margin-left: -55px; border-radius: 2px; background: #161616; z-index: 5; }
+
+  /* shared bits inside a phone */
+  .pic { position: relative; background: var(--felt); flex: none; }
+  .pic svg.tbl { position: absolute; left: 8px; right: 8px; width: calc(100% - 16px); }
+  .hd { position: absolute; top: 4px; left: 14px; right: 14px; display: flex; align-items: center; gap: 7px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text); z-index: 1; }
+  .hd .n { width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; font-size: 11px; }
+  .hd .b { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; background: rgba(0, 0, 0, .06); display: grid; place-items: center; }
+  .hd .b svg { width: 10px; height: 10px; }
+  .cp { position: absolute; left: 14px; right: 14px; text-align: center; font-size: 13px; line-height: 17px; font-weight: 500; color: var(--text); text-wrap: balance; }
+  .words { padding: 14px 18px 0; }
+  .of { font-size: 11px; line-height: 14px; color: var(--muted); }
+  .words h2 { font-size: 21px; line-height: 25px; font-weight: 500; letter-spacing: -.5px; margin: 3px 0 6px; }
+  .words p { font-size: 15px; line-height: 21px; font-weight: 500; color: var(--fg); }
+  .navr { position: absolute; left: 16px; right: 16px; bottom: 24px; display: flex; gap: 8px; }
+  .navr .btn { padding: 12px 16px; font-size: 15px; }
+
+  /* A: bar under the picture */
+  .segs { display: flex; gap: 3px; height: 6px; }
+  .segs i { border-radius: 3px; background: rgba(0, 0, 0, .1); position: relative; overflow: hidden; }
+  .segs i.full { background: var(--text); }
+  .segs i b { position: absolute; inset: 0 auto 0 0; background: var(--text); }
+  .barA { padding: 10px 16px 4px; background: var(--felt); border-bottom: 1px solid var(--hair); position: relative; }
+  .barA .knob { position: absolute; top: 3px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.2); }
+  .barA .nums { display: flex; gap: 3px; margin-top: 6px; }
+  .barA .nums span { text-align: center; font-size: 11px; line-height: 14px; font-weight: 600; color: var(--faint); }
+  .barA .nums span.on { color: var(--text); }
+
+  /* B: scroll to scrub */
+  .thin { height: 3px; background: rgba(0, 0, 0, .08); }
+  .thin b { display: block; height: 100%; background: var(--text); }
+  .scroller { flex: 1; overflow: hidden; position: relative; padding: 0 18px; }
+  .scroller::before, .scroller::after { content: ""; position: absolute; left: 0; right: 0; height: 60px; z-index: 1; pointer-events: none; }
+  .scroller::before { top: 0; background: linear-gradient(#fff, rgba(255,255,255,0)); }
+  .scroller::after { bottom: 0; background: linear-gradient(rgba(255,255,255,0), #fff 70%); }
+  .stepB { padding: 16px 0; border-bottom: 1px solid var(--hair); color: var(--faint); }
+  .stepB h3 { font-size: 17px; line-height: 22px; font-weight: 500; display: flex; gap: 8px; align-items: center; }
+  .stepB h3 span { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .stepB p { font-size: 14px; line-height: 20px; margin-top: 4px; }
+  .stepB.on { color: var(--fg); }
+  .stepB.on h3 { font-size: 21px; line-height: 25px; letter-spacing: -.4px; }
+  .stepB.on p { font-size: 15px; line-height: 21px; font-weight: 500; }
+  .stepB.on h3 span { width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; font-size: 11px; }
+  .hint2 { position: absolute; bottom: 26px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--muted); z-index: 2; }
+
+  /* C: ruler at the thumb */
+  .ruler { position: absolute; left: 0; right: 0; bottom: 0; height: 128px; background: var(--felt); border-top: 1px solid var(--hair); }
+  .ruler .strip { position: absolute; left: 0; right: 0; top: 14px; height: 58px; overflow: hidden; }
+  .ruler .band { position: absolute; top: 0; height: 30px; border-radius: 8px; background: rgba(0, 0, 0, .06); padding: 7px 9px; font-size: 12px; line-height: 16px;
+                 font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  .ruler .band.on { background: var(--text); color: #fff; }
+  .ruler .tk { position: absolute; top: 38px; height: 20px; display: flex; align-items: flex-start; }
+  .ruler .tk i { width: 2px; height: 8px; border-radius: 1px; background: rgba(0, 0, 0, .22); margin-right: 8px; flex: none; }
+  .ruler .tk i:nth-child(5n+1) { height: 14px; background: rgba(0, 0, 0, .35); }
+  .ruler .head { position: absolute; left: 50%; top: 10px; width: 3px; height: 66px; margin-left: -1.5px; border-radius: 2px; background: var(--red); }
+  .ruler .head::before { content: ""; position: absolute; top: -6px; left: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--red); }
+  .ruler .ctr { position: absolute; left: 16px; right: 16px; bottom: 26px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+  .ruler .ctr .pb { width: 36px; height: 36px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; }
+  .ruler .ctr .pb svg { width: 12px; height: 12px; }
+
+  /* D: filmstrip */
+  .film { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 0 28px; background: #fff; border-top: 1px solid var(--hair); }
+  .film { overflow: hidden; }
+  .film .cells { display: flex; gap: 6px; padding: 0 12px; }
+  .film .cell { flex: none; width: 62px; text-align: center; }
+  .film .cell .mini { position: relative; width: 62px; height: 62px; border-radius: 12px; background: var(--felt); overflow: hidden; }
+  .film .cell .mini svg { position: absolute; inset: 3px; width: 56px; height: 56px; }
+  .film .cell.on .mini { box-shadow: 0 0 0 2px var(--text); }
+  .film .cell .prog { height: 3px; border-radius: 2px; background: rgba(0,0,0,.08); margin: 5px 6px 0; overflow: hidden; }
+  .film .cell .prog b { display: block; height: 100%; background: var(--text); }
+  .film .cell span { display: block; font-size: 10px; line-height: 13px; font-weight: 600; color: var(--faint); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .film .cell.on span { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Scrubbing: phone mocks</h1>
+    <p>Four ways to move through one long setup animation on a phone. Each shows the same moment, halfway through the deal. The pictures are still here, so the page stays light. The working version of A is the scrub mockup.</p>
+  </div>
+  <div class="row-of" id="row"></div>
+</div>
+<script src="../js/content.js"></script>
+<script src="../js/tiles.js"></script>
+<script src="../js/table.js"></script>
+<script src="../js/anim.js"></script>
+<script>
+const dice = [3, 5, 2];
+const ICON = {
+  pause: '<svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="2.8" height="9" rx=".8" fill="currentColor"/><rect x="7.2" y="1.5" width="2.8" height="9" rx=".8" fill="currentColor"/></svg>',
+  play: '<svg viewBox="0 0 12 12"><path d="M2.5 1.2v9.6L10.6 6z" fill="currentColor"/></svg>',
+};
+// every step's timeline, its length, and the frame halfway through the deal
+const TL = STEPS.map(st => ANIM.TIMELINES[st.tl](dice, { winner: 'you' }));
+const LEN = TL.map(tl => tl.reduce((a, mo) => a + mo.frames.reduce((b, f) => b + f.ms, 0), 0));
+const ALL = LEN.reduce((a, b) => a + b, 0);
+const CUR = 4, PART = .5;   // step 5, Deal, half done
+const dealFrames = TL[CUR].flatMap(mo => mo.frames.map(f => ({ ...f, cap: mo.cap })));
+const NOW = dealFrames[6];
+const lastFrame = i => { const tl = TL[i], mo = tl[tl.length - 1]; return mo.frames[mo.frames.length - 1]; };
+const st = STEPS[CUR];
+const hd = icon => `<div class="hd"><span class="n">${CUR + 1}</span>${st.t}<span class="b">${ICON[icon]}</span></div>`;
+
+const phones = [
+  { name: 'Bar under the picture', say: 'The picture, a timeline bar split into the 8 steps, then the words for wherever the bar is.',
+    pros: ['Familiar: works like a video', 'Every step visible at once', 'The bar is thin to hit with a thumb'],
+    html: () => `<div class="pic" style="height:300px">${hd('pause')}<svg class="tbl" data-f="now" style="top:32px;height:222px"></svg><p class="cp" style="bottom:8px">${NOW.cap}</p></div>
+      <div class="barA"><div class="segs">${LEN.map((l, i) => `<i style="flex:${l}" class="${i < CUR ? 'full' : ''}">${i === CUR ? `<b style="width:${PART * 100}%"></b>` : ''}</i>`).join('')}</div>
+        <div class="knob" style="left:${16 + 288 * (LEN.slice(0, CUR).reduce((a, b) => a + b, 0) + LEN[CUR] * PART) / ALL}px"></div>
+        <div class="nums">${LEN.map((l, i) => `<span style="flex:${l}" class="${i === CUR ? 'on' : ''}">${i + 1}</span>`).join('')}</div></div>
+      <div class="words"><div class="of">Step ${CUR + 1} of 8</div><h2>${st.t}</h2><p>${st.text}</p></div>
+      <div class="navr"><button class="btn light">Back</button><button class="btn">Next step</button></div>` },
+  { name: 'Scroll to scrub', say: 'The picture stays pinned at the top. Scrolling the steps underneath moves the animation, like a product page.',
+    pros: ['Nothing small to grab: the whole lower half is the control', 'Reads like a list, so it’s easy to see what’s next', 'Harder to just let it play'],
+    html: () => `<div class="pic" style="height:316px">${hd('pause')}<svg class="tbl" data-f="now" style="top:32px;height:236px"></svg><p class="cp" style="bottom:10px">${NOW.cap}</p></div>
+      <div class="thin"><b style="width:${(LEN.slice(0, CUR).reduce((a, b) => a + b, 0) + LEN[CUR] * PART) / ALL * 100}%"></b></div>
+      <div class="scroller">${[3, 4, 5].map(i => `<div class="stepB ${i === CUR ? 'on' : ''}"><h3><span>${i + 1}</span>${STEPS[i].t}</h3><p>${i === CUR ? STEPS[i].text : STEPS[i].s}</p></div>`).join('')}</div>
+      <div class="hint2">Scroll to move through the setup</div>` },
+  { name: 'Ruler at your thumb', say: 'A wide ruler pinned to the bottom, like trimming a video on iPhone: drag the strip under a fixed red playhead.',
+    pros: ['Big, easy drag near the thumb', 'Fine control: one step is wide', 'Only nearby steps show at once'],
+    html: () => {
+      const PX = .03;   // 30px a second: the deal is wider than the screen, the dice roll about a third of it
+      const at = LEN.slice(0, CUR).reduce((a, b) => a + b, 0) + LEN[CUR] * PART;
+      const off = 160 - at * PX;
+      let x = 0, labs = '';
+      // a band per step; its name stays in view while the band runs off the left edge
+      LEN.forEach((l, i) => { const left = off + x + 2; labs += `<span class="band ${i === CUR ? 'on' : ''}" style="left:${left}px;width:${l * PX - 4}px;padding-left:${Math.max(9, 9 - left)}px">${i + 1} ${STEPS[i].t}</span>`; x += l * PX; });
+      const ticks = '<i></i>'.repeat(Math.round(ALL * PX / 10));
+      return `<div class="pic" style="height:330px">${hd('pause')}<svg class="tbl" data-f="now" style="top:32px;height:250px"></svg><p class="cp" style="bottom:10px">${NOW.cap}</p></div>
+        <div class="words"><h2>${st.t}</h2><p>${st.text}</p></div>
+        <div class="ruler"><div class="strip">${labs}<div class="tk" style="left:${off}px">${ticks}</div></div><div class="head"></div>
+          <div class="ctr"><span>‹ drag ›</span><span class="pb">${ICON.pause}</span><span>0:${String(Math.round(at / 1000)).padStart(2, '0')} / ${Math.round(ALL / 60000)}:${String(Math.round(ALL / 1000) % 60).padStart(2, '0')}</span></div></div>`;
+    } },
+  { name: 'Filmstrip of steps', say: 'Each step is a small picture of how the table ends up. Tap one to play it, or drag along the strip to scrub.',
+    pros: ['See at a glance what each step leads to', 'Taps instead of fine dragging', 'The small pictures are hard to read on their own'],
+    html: () => `<div class="pic" style="height:340px">${hd('pause')}<svg class="tbl" data-f="now" style="top:32px;height:262px"></svg><p class="cp" style="bottom:10px">${NOW.cap}</p></div>
+      <div class="words"><div class="of">Step ${CUR + 1} of 8</div><h2>${st.t}</h2><p>${st.s}. Starting with the dealer, take 2 stacks each from just left of the split…</p></div>
+      <div class="film"><div class="cells" style="transform:translateX(${-68 * 2}px)">${STEPS.map((s, i) => `<div class="cell ${i === CUR ? 'on' : ''}"><div class="mini"><svg data-f="${i}"></svg></div>
+        <div class="prog"><b style="width:${i < CUR ? 100 : i === CUR ? PART * 100 : 0}%"></b></div><span>${i + 1} ${s.t}</span></div>`).join('')}</div></div>` },
+];
+
+document.getElementById('row').innerHTML = phones.map((p, k) => `<figure><div class="phone"><div class="status"></div>${p.html()}<div class="home"></div></div>
+  <figcaption><b><span>${'ABCD'[k]}</span>${p.name}</b><p>${p.say}</p><ul>${p.pros.map(x => `<li>${x}</li>`).join('')}</ul></figcaption></figure>`).join('');
+
+// draw the tables, still (no transitions)
+document.querySelectorAll('svg[data-f]').forEach(svg => {
+  svg.classList.add('snap');
+  const v = new TABLE.TableView(svg), f = svg.dataset.f === 'now' ? NOW : lastFrame(+svg.dataset.f);
+  v.render(f.s[0], f.s[1], f.dice || dice, f.o || {});
+});
+</script>
+</body>
+</html>
