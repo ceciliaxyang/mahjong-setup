@@ -1,36 +1,55 @@
-/* The top-down table picture. It shows the table for any step and sub-step.
+/* The top-down table picture. It shows the table for any step and sub-step, and moves smoothly between them.
    Tiles use Mahjong Coach's treatment: jade-green backs with a darker edge and a light rim along the top,
    ivory faces with a grey edge, and the real tile faces (js/tiles.js).
    The dealer (East) sits at the bottom. Walls have 18 stacks; index 0 is that player's leftmost stack, and going
    clockwise round the table means a lower index.
 
-   Moving smoothly: the walls are drawn once and only their styles change, so they glide. Everything else (dice,
-   loose tiles, hands, labels) is drawn fresh each time, but every piece carries a key: a piece with the same key as
-   one already showing moves to its new place, a new piece fades in, and a piece that's gone fades out. */
+   How it moves, so it reads as one continuous scene rather than a slideshow:
+   - The 72 stacks are the same objects from start to finish. They sit in a block, get mixed, gather into each
+     player's pile, line up into rows and push together into the walls, gliding from place to place.
+   - Dealt tiles fly from the wall stack they came from into the hand; replacements fly from the back of the wall.
+   - Everything else (dice, the counting marker, the dealer's token, labels) carries a key: a piece with the same
+     key as one already showing glides to its new place, a new one fades in (or flies in from where it came from),
+     and one that's gone fades out. */
 
 const TABLE = (() => {
-  const W = 11, LO = 71, HI = 269, C = 170, NS = 'http://www.w3.org/2000/svg';
+  const W = 11, C = 170, NS = 'http://www.w3.org/2000/svg';
   const D = 2.4;                                                // a tile's 3D edge, drawn below its face
   const OUT = [[0, 12], [12, 0], [0, -12], [-12, 0]];           // walls sit back while being built
   const TO_RIGHT_END = [[4, 0], [0, -4], [-4, 0], [0, 4]];      // the split nudges the back of the wall
   const HAND = [0, 1, 2, 10, 11, 12, 13, 21, 22, 22, 27, 31, 31, 33];   // a sample hand, face up in front of the dealer
-  const FLOWERS = [[34, 39], [], [], []];                       // only the dealer has flowers, to keep it simple
+  const FLOWERS = [34, 39];                                      // only the dealer has flowers, to keep it simple
 
   // Tiles are 2:3, like Mahjong Coach's. In a wall they lie face down with the short side along the wall, so from
   // above each stack is a narrow rectangle running toward the middle of the table.
   const LONG = 15;                                              // a tile's long side (its short side is W - 1 = 10)
-  // Pushed together, the walls make a pinwheel (a # shape), as at a real table: each wall runs past the corner on
-  // its builder's left and stops short on their right, where the next wall's end crosses in front of it.
-  // The inside of the square is IN to IN2. Each wall is 18 stacks long (198): one end touches the next wall's
-  // inside edge, and the other runs right across the corner and about a tile's length past it.
+  // The walls meet in a pinwheel (a # shape), as at a real table. The inside of the square is IN to IN2; each wall
+  // is 18 stacks long (198): one end touches the next wall's inside edge, the other runs past the corner.
   const IN = 87, IN2 = 253, LEN = 18 * W;
   function stackRect(seat, i) {                                 // the whole footprint of one stack, edge included
-    if (seat === 0) return [IN2 - LEN + i * W, IN2, W - 1, LONG + D];             // bottom: East, overhangs on the left
-    if (seat === 1) return [IN2, IN + LEN - (i + 1) * W, LONG, W];                // right: South, overhangs at the bottom
-    if (seat === 2) return [IN + LEN - (i + 1) * W, IN - LONG - D, W - 1, LONG + D]; // top: West, overhangs on the right
-    return [IN - LONG, IN2 - LEN + i * W, LONG, W];                               // left: North, overhangs at the top
+    if (seat === 0) return [IN2 - LEN + i * W, IN2, W - 1, LONG + D];                // bottom: East
+    if (seat === 1) return [IN2, IN + LEN - (i + 1) * W, LONG, W];                   // right: South
+    if (seat === 2) return [IN + LEN - (i + 1) * W, IN - LONG - D, W - 1, LONG + D]; // top: West
+    return [IN - LONG, IN2 - LEN + i * W, LONG, W];                                  // left: North
   }
+  const centre = (s, i) => { const [x, y, w, h] = stackRect(s, i); return [x + w / 2, y + h / 2]; };
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
+
+  // where each stack sits before the walls exist: g is 0–71 (seat * 18 + index)
+  function loose(step, sub, o, s, i) {
+    const g = s * 18 + i, turn = s % 2 ? 90 : 0;               // side walls' stacks turn to match the others
+    if (step === 0 || (step === 1 && sub === 0)) {             // a neat block in the middle
+      const col = g % 9, row = Math.floor(g / 9);
+      return [C + (col - 4) * 13, C + (row - 3.5) * 19, turn];
+    }
+    if (step === 1) {                                           // mixed up, a different jumble for each seed
+      const sd = o.seed || 0;
+      return [C + ((g * 53 + sd * 37) % 150) - 75, C + ((g * 37 + sd * 59) % 150) - 75, ((g * 29 + sd * 41) % 180) - 90 + turn];
+    }
+    // each player's 36 tiles (18 stacks), gathered in front of them in two rows of nine
+    const u = (i % 9 - 4) * 12, v = (Math.floor(i / 9) - .5) * 19;
+    return [[C + u, 232 + v], [232 + v, C - u], [C - u, 108 - v], [108 - v, C + u]][s].concat(0);
+  }
 
   // a face-down tile (or stack) seen from above and a little in front: jade face, dark edge, light top rim
   const back = (x, y, w, h, extra = '') =>
@@ -57,9 +76,10 @@ const TABLE = (() => {
     PIPS[n].forEach(([px, py]) => o += `<circle cx="${x + px * s}" cy="${y + py * s}" r="${s * (n === 1 ? .15 : .085)}" fill="${n === 1 || n === 4 ? '#c8141c' : '#111'}"/>`);
     return o;
   }
-  // one keyed piece, placed at (x, y), optionally turned (r, degrees) and scaled (sc); cls goes on the inside
-  const K = (key, x, y, inner, { r = 0, sc = 1, cls = '' } = {}) =>
-    `<g data-k="${key}" style="transform: translate(${x}px, ${y}px) rotate(${r}deg) scale(${sc})"><g class="${cls}">${inner}</g></g>`;
+  // one keyed piece at (x, y), optionally turned (r, degrees) and scaled (sc); from: [x, y] it flies in from
+  const tf = (x, y, r = 0, sc = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sc})`;
+  const K = (key, x, y, inner, { r = 0, sc = 1, cls = '', from = null } = {}) =>
+    `<g data-k="${key}" style="transform: ${tf(x, y, r, sc)}"${from ? ` data-from="${tf(from[0], from[1], from[2] || 0, from[3] || 1)}"` : ''}><g class="${cls}">${inner}</g></g>`;
   // seat labels sit outside the walls, turned to face their side of the table
   const SEAT_AT = [[C, 330], [328, C], [C, 16], [12, C]], SEAT_ROT = [0, -90, 0, 90];
   const seatLabel = (s, words, hot) => K(`seat${s}:${words}:${hot}`, SEAT_AT[s][0], SEAT_AT[s][1],
@@ -93,7 +113,8 @@ const TABLE = (() => {
       }
     }
 
-    /* Swap in the new pieces: keep and move the ones whose key is still there, fade in new ones, fade out old ones. */
+    /* Swap in the new pieces: keep and move the ones whose key is still there; new ones fly in from where they
+       came from (data-from) or fade in; old ones fade out. */
     place(markup) {
       const tmp = document.createElementNS(NS, 'g');
       tmp.innerHTML = markup;
@@ -107,13 +128,14 @@ const TABLE = (() => {
           e.style.transform = n.style.transform;
           if (e.innerHTML !== n.innerHTML) e.innerHTML = n.innerHTML;
         } else {
-          n.style.opacity = '0';
+          const to = n.style.transform;
+          if (n.dataset.from) n.style.transform = n.dataset.from; else n.style.opacity = '0';
           this.over.appendChild(n);
-          added.push(n);
+          added.push([n, to]);
         }
       });
-      // let the browser see the new pieces at 0 before fading them in (a layout read does it without waiting a frame)
-      if (added.length) { this.over.getBoundingClientRect(); added.forEach(n => { n.style.opacity = ''; }); }
+      // let the browser see the new pieces where they start before sending them on (a layout read does it)
+      if (added.length) { this.over.getBoundingClientRect(); added.forEach(([n, to]) => { n.style.opacity = ''; n.style.transform = to; }); }
       old.forEach(e => {
         if (e.dataset.leaving) return;
         e.dataset.leaving = '1'; e.style.opacity = '0';
@@ -123,67 +145,74 @@ const TABLE = (() => {
 
     // step, sub: where you are. dice: the three dice.
     // o (optional) draws the moments in between, for animations:
-    //   seed: another shuffle layout · tumble: dice mid-roll (shown tilted) · land: dice just landed
+    //   seed: another shuffle layout · tumble, t: dice mid-roll, frame t · land: dice just landed
     //   count: how far the count round the table has got · lit: how many stacks counted from the right
     //   stacks, hands, label: how many stacks have been dealt, each hand's size, and the words in the middle
     render(step, sub, dice, o = {}) {
       const total = dice[0] + dice[1] + dice[2], bs = (total - 1) % 4, bi = 18 - total;
+      const next = step === 8;
 
-      // step 8: the next hand. sub 0: the dealer won (or nobody did) and deals again · 1: the deal passes to the
-      // dealer's right · 2: every seat name moves round one, so the player on the right is the new East
-      if (step === 8) {
-        this.walls.forEach(w => { w.style.opacity = 0; });
-        const pos = [[C, 262], [262, C], [C, 78], [78, C]], lbl = [[C, 304], [306, C], [C, 36], [34, C]];
-        const ZH = ['東', '南', '西', '北'], dealerAt = sub === 0 ? 0 : 1;
-        let g = '';
-        if (sub === 1) g += K('arrow', 0, 0, `<path d="M ${C + 30} ${262 - 4} Q ${262 - 4} ${262 - 4} ${262 - 4} ${C + 30}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
-          <path d="M ${262 - 12} ${C + 40} l 8 -10 l 8 10" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
-        pos.forEach(([x, y], p) => {
-          const wind = sub === 2 ? (p + 3) % 4 : p, isDealer = p === dealerAt && sub !== 1, ring = sub === 1 && p === 1;
-          g += K(`chair${p}`, x, y, `<circle r="22" fill="${isDealer ? 'var(--red)' : '#fff'}" stroke="${isDealer || ring || (sub === 1 && p === 0) ? 'var(--red)' : 'var(--line)'}" stroke-width="${ring ? 2.5 : 1.5}"/>` +
-            `<text y="7" text-anchor="middle" font-family="${SERIF}" font-size="20" font-weight="700" fill="${isDealer ? '#fff' : 'var(--text)'}">${ZH[wind]}</text>`);
-          const words = SEATS[wind].toUpperCase() + (isDealer ? ' · DEALER' : '');
-          g += K(`nl${p}:${words}`, lbl[p][0], lbl[p][1], text(0, 4, words, `font-size="11" font-weight="600" letter-spacing=".04em" fill="${isDealer ? 'var(--red)' : 'var(--muted)'}"`), { r: SEAT_ROT[p] });
-        });
-        g += midLabel(['Dealer deals again', 'Pass the phone', 'New East deals'][sub], C + 5);
-        this.place(g);
-        return;
-      }
+      // stacks dealt so far, counted clockwise from the split; seq[n] is the n-th stack taken
+      const seq = [];
+      for (let n = 0, s = bs, i = bi - 1; n < 27; n++, i--) { if (i < 0) { s = (s + 3) % 4; i = 17; } seq.push([s, i]); }
+      const dealtN = next ? 0 : o.stacks ?? (step === 6 ? [2, 24, 27][sub] : step === 7 ? 27 : 0);
+      const dealt = new Set(seq.slice(0, dealtN).map(([s, i]) => s + ':' + i));
 
-      // stacks dealt so far, counted clockwise from the split
-      const dealtN = o.stacks ?? (step === 6 ? [2, 24, 27][sub] : step === 7 ? 27 : 0);
-      const dealt = new Set();
-      for (let n = 0, s = bs, i = bi - 1; n < dealtN; n++, i--) { if (i < 0) { s = (s + 3) % 4; i = 17; } dealt.add(s + ':' + i); }
-
+      // the walls (and, before they exist, the loose tiles)
       for (let s = 0; s < 4; s++) {
-        const wallOn = step >= 3 || (step === 2 && sub >= 1);
-        const [ox, oy] = step === 2 ? OUT[s] : [0, 0];
-        this.walls[s].style.opacity = wallOn ? 1 : 0;
+        const building = step === 2 && sub >= 1;
+        const [ox, oy] = building ? OUT[s] : [0, 0];
+        this.walls[s].style.opacity = next ? 0 : 1;
         this.walls[s].style.transform = `translate(${ox}px, ${oy}px)`;
         for (let i = 0; i < 18; i++) {
-          let lite = step === 2 && sub === 1, counted = false, op = 1, shift = [0, 0];
+          let lite = step === 2 && sub === 1, counted = false, op = step === 0 ? 0 : 1, shift = [0, 0], r = 0;
+          if (step <= 1 || (step === 2 && sub === 0)) {
+            const [lx, ly, lr] = loose(step, sub, o, s, i), [cx, cy] = centre(s, i);
+            shift = [lx - cx, ly - cy]; r = lr;
+          }
           if ((step === 4 && sub === 2) || step === 5) op = s === bs ? 1 : .3;
           if (step >= 5 && s === bs && i >= bi) { if (step === 5 && sub === 0) counted = i >= 18 - (o.lit ?? total); else lite = true; }
           if (((step === 5 && sub === 1) || step >= 6) && s === bs && i >= bi) shift = TO_RIGHT_END[s];
-          if (dealt.has(s + ':' + i)) op = .1;
-          if (step === 7 && sub >= 1 && s === bs && i === 17) op = .1;    // a replacement taken from the back
+          if (dealt.has(s + ':' + i)) op = .08;
+          if (step === 7 && sub >= 1 && s === bs && i === 17) op = .08;    // the replacements came from here
           const g = this.stacks[s][i], top = g.children[2];
           top.style.fill = lite ? 'url(#jadeLite)' : 'url(#jade)';
           top.style.stroke = counted ? 'var(--red)' : 'none';
           top.style.strokeWidth = counted ? '1.4' : '0';
           g.style.opacity = op;
-          g.style.transform = `translate(${shift[0]}px, ${shift[1] - (counted ? 1.5 : 0)}px)`;
+          g.style.transform = `translate(${shift[0]}px, ${shift[1] - (counted ? 1.5 : 0)}px) rotate(${r}deg)`;
         }
       }
 
       const opt = o; o = '';
+
+      // step 8: the next hand. sub 0: the dealer won (or nobody did) and deals again · 1: the deal passes to the
+      // dealer's right · 2: every seat name moves round one, so the player on the right is the new East
+      if (next) {
+        const pos = [[C, 262], [262, C], [C, 78], [78, C]], lbl = [[C, 304], [306, C], [C, 36], [34, C]];
+        const ZH = ['東', '南', '西', '北'], dealerAt = sub === 0 ? 0 : 1;
+        if (sub === 1) o += K('arrow', 0, 0, `<path d="M ${C + 30} ${262 - 4} Q ${262 - 4} ${262 - 4} ${262 - 4} ${C + 30}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+          <path d="M ${262 - 12} ${C + 40} l 8 -10 l 8 10" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+        pos.forEach(([x, y], p) => {
+          const wind = sub === 2 ? (p + 3) % 4 : p, isDealer = p === dealerAt;
+          o += K(`chair${p}`, x, y, `<circle r="22" fill="#fff" stroke="var(--line)" stroke-width="1.5"/>`);
+          o += K(`wind${p}:${wind}`, x, y, `<text y="7" text-anchor="middle" font-family="${SERIF}" font-size="20" font-weight="700" fill="var(--text)">${ZH[wind]}</text>`);
+          const words = SEATS[wind].toUpperCase() + (isDealer ? ' · DEALER' : '');
+          o += K(`nl${p}:${words}`, lbl[p][0], lbl[p][1], text(0, 4, words, `font-size="11" font-weight="600" letter-spacing=".04em" fill="${isDealer ? 'var(--red)' : 'var(--muted)'}"`), { r: SEAT_ROT[p] });
+        });
+        // the dealer's token travels to whoever deals next
+        o += K('token', pos[dealerAt][0], pos[dealerAt][1], `<circle r="22" fill="var(--red)"/><text y="7" text-anchor="middle" font-family="${SERIF}" font-size="20" font-weight="700" fill="#fff">東</text>`);
+        o += midLabel(['Dealer deals again', 'Pass the phone', 'New East deals'][sub], C + 5);
+        this.place(o);
+        return;
+      }
+
       // seats
       if (step === 0 && (sub < 2 || sub === 3)) {               // sub 3: a dealer picked without dice (simple mode)
         [[C, 312], [312, C], [C, 28], [28, C]].forEach(([x, y], s) => {
-          const east = (sub === 1 || sub === 3) && s === 0;
-          o += K(`chair${s}:${east}`, x, y, `<circle r="15" fill="${east ? 'var(--red)' : '#fff'}" stroke="${east ? 'var(--red)' : 'var(--line)'}" stroke-width="1.5"/>` +
-            (east ? `<text y="5" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="#fff">東</text>` : ''));
+          o += K(`chair${s}`, x, y, `<circle r="15" fill="#fff" stroke="var(--line)" stroke-width="1.5"/>`);
         });
+        if (sub === 1 || sub === 3) o += K('token', C, 312, `<circle r="15" fill="var(--red)"/><text y="5" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="#fff">東</text>`, { cls: 'pop' });
         if (sub === 3) o += K('dealer', C, 288, text(0, 0, 'DEALER', 'font-size="11" font-weight="600" letter-spacing=".04em" fill="var(--red)"'));
       } else {
         SEAT_AT.forEach((_, s) => {
@@ -196,69 +225,72 @@ const TABLE = (() => {
               <path d="M ${C + 38} ${C + 25} l 9 6 l 3 -10" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`);
         o += midLabel('counter-clockwise', C + 4, 11);
       }
-      // dice in the middle: while tumbling they drift and turn, then settle in a row
+      // dice: thrown from the dealer's side, they tumble up the table and settle in a row
       if (step === 0 && sub === 1) [0, 1, 2].forEach(k => o += K(`d${k}`, C - 33 + k * 33, C - 3, die('?')));
       if (step === 4 && sub === 0) {
-        dice.forEach((d, k) => o += K(`d${k}`, C - 33 + k * 33 + (opt.tumble ? ((d * 13 + k * 7) % 15) - 7 : 0),
-          C - 3 + (opt.tumble ? ((k * 7 + d * 5) % 17) - 8 : 0), die(d), { r: opt.tumble ? ((d * 47 + k * 61) % 140) - 70 : 0 }));
-        if (!opt.tumble) o += K('sum', C, C + 34, text(0, 0, `= ${total}`, 'font-size="14" font-weight="600" fill="var(--text)"'));
-      }
-      // shuffle: the same 48 tiles slide from a neat block into a jumble and keep moving
-      if (step === 1) {
-        const sd = opt.seed || 0;
-        for (let n = 0; n < 48; n++) {
-          const neat = sub === 0;
-          const x = neat ? C - 47 + (n % 8) * 13 : 101 + ((n * 53 + sd * 37) % 140), y = neat ? C - 45 + Math.floor(n / 8) * 18 : 105 + ((n * 37 + sd * 59) % 136);
-          o += K(`t${n}`, x, y, back(-5, -(15 + D) / 2, 10, 15 + D), { r: neat ? 0 : ((n * 29 + sd * 41) % 180) - 90 });
-        }
-      }
-      // piles of 36 before building
-      if (step === 2 && sub === 0) {
-        [[C, 262], [262, C], [C, 78], [78, C]].forEach(([cx, cy], p) => {
-          for (let n = 0; n < 12; n++) o += K(`p${p}-${n}`, cx - 23 + (n % 6) * 9, cy - 8 + Math.floor(n / 6) * 15, back(-4, -(12 + D) / 2, 8, 12 + D));
-          o += K(`pl${p}`, cx, cy + 26, text(0, 0, '36', 'font-size="11" font-weight="600" fill="var(--muted)"'));
+        const t = opt.t ?? 5, throwing = !!opt.tumble;
+        dice.forEach((d, k) => {
+          const x = C - 33 + k * 33 + (throwing ? ((d * 13 + k * 7 + t * 11) % 15) - 7 : 0);
+          const y = C - 3 + (throwing ? (5 - t) * 13 + ((k * 7 + d * 5 + t * 3) % 11) - 5 : 0);
+          o += K(`d${k}`, x, y, die(d), { r: throwing ? ((d * 47 + k * 61 + t * 73) % 160) - 80 : 0, from: [C - 20 + k * 20, 250, 40] });
         });
+        if (!throwing) o += K('sum', C, C + 34, text(0, 0, `= ${total}`, 'font-size="14" font-weight="600" fill="var(--text)"'));
       }
+      if (step === 2 && sub === 0) [[C, 270], [270, C], [C, 70], [70, C]].forEach(([x, y], s) => o += K(`pl${s}`, x, y, text(0, 4, '36', 'font-size="11" font-weight="600" fill="var(--muted)"')));
       if (step === 2 && sub === 2) o += midLabel('18 stacks × 2');
-      // counting round the table, from the dealer
+      // counting round the table, from the dealer: a red marker hops seat to seat and leaves the numbers behind it
       if (step === 4 && sub >= 1) {
-        const pos = [[C, 252], [234, C + 4], [C, 96], [106, C + 4]], counts = [[], [], [], []];
-        for (let n = 1; n <= (opt.count ?? total); n++) counts[(n - 1) % 4].push(n);
-        counts.forEach((c, s) => { if (c.length) o += K(`c${s}`, pos[s][0], pos[s][1], text(0, 0, c.join(' · '), `font-size="12" font-weight="${s === bs ? 700 : 500}" fill="${s === bs ? 'var(--red)' : 'var(--muted)'}"`)); });
+        const pos = [[C, 236], [236, C + 4], [C, 106], [104, C + 4]], counts = [[], [], [], []];
+        const upTo = opt.count ?? total;
+        for (let n = 1; n <= upTo; n++) counts[(n - 1) % 4].push(n);
+        counts.forEach((c, s) => { if (c.length) o += K(`c${s}`, pos[s][0], pos[s][1] + 16, text(0, 0, c.join(' · '), `font-size="11" font-weight="${s === bs ? 700 : 500}" fill="${s === bs ? 'var(--red)' : 'var(--muted)'}"`)); });
+        const at = (upTo - 1) % 4;
+        o += K('marker', pos[at][0], pos[at][1] - 6, `<circle r="11" fill="var(--red)"/>` + text(0, 4, upTo, 'font-size="11" font-weight="700" fill="#fff"'));
       }
-      // the count on the broken wall
+      // counting stacks from the right end of the broken wall: the number travels along with the count
       if (step === 5 && sub === 0) {
-        const [x, y, w, h] = stackRect(bs, bi), [x2, y2, w2, h2] = stackRect(bs, 17);
-        const mx = (Math.min(x, x2) + Math.max(x + w, x2 + w2)) / 2, my = (Math.min(y, y2) + Math.max(y + h, y2 + h2)) / 2;
-        const inX = [0, -30, 0, 30][bs], inY = [-22, 0, 26, 0][bs];
-        o += K('lit', mx + inX, my + inY + 4, text(0, 0, opt.lit ?? total, 'font-size="15" font-weight="700" fill="var(--red)"'));
+        const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);
+        const [ix, iy] = [[0, -22], [-26, 0], [0, 24], [26, 0]][bs];
+        o += K('lit', cx + ix, cy + iy, `<circle r="10" fill="var(--red)"/>` + text(0, 4, lit, 'font-size="11" font-weight="700" fill="#fff"'));
       }
-      // hands: the dealer's face up at the bottom, the others' standing (seen from behind)
+      // hands: tiles fly from the wall stack they were taken from; the dealer's are face up, the others' stand
       if (step >= 6) {
         const n = opt.hands ?? (step === 6 ? [[4, 0, 0, 0], [12, 12, 12, 12], [14, 13, 13, 13]][sub] : [14, 13, 13, 13]);
-        const discarding = step === 7 && sub === 2;
+        // which stack the j-th tile in seat s's hand came from: 2 stacks a turn, East, South, West, North, 3 rounds,
+        // then one tile each (two stacks shared) and East's extra from the next
+        const fromStack = (s, j) => {
+          const m = j < 12 ? 2 * (4 * Math.floor(j / 4) + s) + Math.floor((j % 4) / 2) : j === 12 ? 24 + (s >= 2 ? 1 : 0) : 26;
+          const [ws, wi] = seq[Math.min(m, 26)], [x, y] = centre(ws, wi);
+          return [x, y];
+        };
+        const tw = 12, th = 18 + D, row = 293 + th / 2;
         n.forEach((cnt, s) => {
-          const fl = step === 7 ? FLOWERS[s] : [], flc = step === 7 && sub === 0 ? 'pop' : '';
           if (s === 0) {
-            const tw = 12, th = 18 + D, inHand = discarding ? cnt - 1 : cnt, all = inHand + fl.length;
-            const x0 = C - (all * (tw + 1) + (fl.length ? 5 : 0)) / 2 + tw / 2;
-            HAND.slice(0, cnt).forEach((k, j) => {
-              // the discard is the dealer's last tile: it slides out of the hand into the middle and grows
-              o += j === inHand ? K(`h0-${j}`, C, C - 2, face(-tw / 2, -th / 2, tw, th, k), { sc: 1.5 })
-                : K(`h0-${j}`, x0 + j * (tw + 1), 293 + th / 2, face(-tw / 2, -th / 2, tw, th, k));
-            });
-            fl.forEach((k, j) => o += K(`f0-${j}`, x0 + (inHand + j) * (tw + 1) + 5, 293 + th / 2, face(-tw / 2, -th / 2, tw, th, k), { cls: flc }));
+            // step 7: two tiles are flowers (set aside at the right), replaced from the back of the wall; then the
+            // dealer's last tile goes out as the discard
+            const flowering = step === 7, discarding = step === 7 && sub === 2;
+            const inRow = flowering ? (sub >= 1 ? 14 - (discarding ? 1 : 0) : 12) : cnt;
+            const x0 = C - ((inRow + (flowering ? 2 : 0)) * (tw + 1) + (flowering ? 6 : 0)) / 2 + tw / 2;
+            for (let j = 0; j < Math.min(cnt, flowering ? 12 : cnt); j++) o += K(`h0-${j}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: fromStack(0, j) });
+            if (flowering) {
+              const back17 = centre(bs, 17);
+              FLOWERS.forEach((k, f) => o += K(`h0-${12 + f}`, x0 + (inRow + f) * (tw + 1) + 6, row - 4, face(-tw / 2, -th / 2, tw, th, k), { r: -6 }));
+              if (sub >= 1) [12, 13].forEach((j, f) => {
+                o += discarding && j === 13 ? K(`rep${f}`, C, C - 2, face(-tw / 2, -th / 2, tw, th, HAND[j]), { sc: 1.5 })
+                  : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: back17 });
+              });
+              if (discarding) o += K('disc', C, C + 30, text(0, 0, 'Dealer discards', 'font-size="12" font-weight="500" fill="var(--muted)"'));
+            }
             return;
           }
           for (let k = 0; k < cnt; k++) {
-            const off = (k - (cnt - 1) / 2) * 9;
-            if (s === 1) o += K(`h1-${k}`, 298, C - off, back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5));
-            if (s === 2) o += K(`h2-${k}`, C - off, 40, back(-4, -(12 + D) / 2, 8, 12 + D));
-            if (s === 3) o += K(`h3-${k}`, 43, C + off, back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5));
+            const off = (k - (cnt - 1) / 2) * 9, from = fromStack(s, k);
+            if (s === 1) o += K(`h1-${k}`, 298, C - off, back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5), { from });
+            if (s === 2) o += K(`h2-${k}`, C - off, 40, back(-4, -(12 + D) / 2, 8, 12 + D), { from });
+            if (s === 3) o += K(`h3-${k}`, 43, C + off, back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5), { from });
           }
         });
         if (step === 6) o += midLabel(opt.hands ? (opt.label || '') : ['Dealer: 4', 'Everyone: 12', 'Dealer 14 · others 13'][sub], C + 4, 13);
-        if (discarding) o += K('disc', C, C + 30, text(0, 0, 'Dealer discards', 'font-size="12" font-weight="500" fill="var(--muted)"'));
       }
       this.place(o);
     }

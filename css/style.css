@@ -107,7 +107,8 @@ ol { list-style: none; }
 
 /* table picture */
 .wall { transition: transform .5s var(--ease), opacity .4s var(--ease); }
-.stk { transition: fill .35s var(--ease), opacity .35s var(--ease), transform .35s var(--ease); }
+/* stacks turn about their own middle when they're loose (shuffling, piles) */
+.stk { transform-box: fill-box; transform-origin: center; transition: fill .35s var(--ease), opacity .45s var(--ease), transform .65s var(--ease); }
 /* things that arrive in an animation: they pop in, or (the discard) slide up from your hand */
 .over .pop { transform-box: fill-box; transform-origin: center; animation: popIn .4s var(--spring) both; }
 .over .slide { transform-box: fill-box; transform-origin: center; animation: slideUp .7s var(--spring) both; }
@@ -116,7 +117,7 @@ ol { list-style: none; }
 /* jump straight to a frame (when an animation starts over) */
 .snap .wall, .snap .stk, .snap .over > g { transition: none !important; }
 /* every loose piece glides to its next place, and fades in or out */
-.over > g { transition: transform .55s var(--ease), opacity .4s var(--ease); }
+.over > g { transition: transform .6s var(--ease), opacity .4s var(--ease); }
 
 /* ═════════ desktop: picture on the left, steps on the right ═════════ */
 @media (min-width: 860px) {

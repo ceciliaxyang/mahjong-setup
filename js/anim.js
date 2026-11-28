@@ -12,25 +12,25 @@ const ANIM = (() => {
   const TIMELINES = {
     build: d => [
       { cap: 'Pick a dealer. They’re East', frames: [{ s: [0, 3], ms: 1500 }] },
-      { cap: 'Mix the tiles face down', frames: [1, 2, 3, 4].map(seed => ({ s: [1, 1], o: { seed }, ms: 380 })) },
+      { cap: 'Mix the tiles face down', frames: [{ s: [1, 0], ms: 700 }, ...[1, 2, 3, 4].map(seed => ({ s: [1, 1], o: { seed }, ms: 600 }))] },
       { cap: 'Each player takes 36 tiles', frames: [{ s: [2, 0], ms: 1200 }] },
       { cap: 'Line up 18 in a row', frames: [{ s: [2, 1], ms: 1200 }] },
       { cap: 'Put 18 more on top', frames: [{ s: [2, 2], ms: 1300 }] },
       { cap: 'Push the walls into a square', frames: [{ s: [3, 0], ms: 2000 }] },
     ],
     roll: d => [
-      { cap: 'Roll three dice', frames: TUMBLE.map(t => ({ s: [4, 0], dice: t, o: { tumble: true }, ms: 120 })) },
+      { cap: 'Roll three dice', frames: TUMBLE.map((t, i) => ({ s: [4, 0], dice: t, o: { tumble: true, t: i }, ms: 220 })) },
       { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { land: true }, ms: 2200 }] },
     ],
     wall: d => [
       { cap: 'Count round the table, starting with the dealer',
-        frames: Array.from({ length: total(d) }, (_, k) => ({ s: [4, 1], o: { count: k + 1 }, ms: 330 })) },
+        frames: Array.from({ length: total(d) }, (_, k) => ({ s: [4, 1], o: { count: k + 1 }, ms: 450 })) },
       { cap: `${total(d)} lands on ${seat(d) === 'East' ? 'the dealer: break their own wall' : seat(d) + ': break their wall'}`, frames: [{ s: [4, 2], ms: 2200 }] },
     ],
     split: d => [
       { cap: `${seat(d) === 'East' ? 'The dealer’s' : seat(d) + '’s'} wall`, frames: [{ s: [4, 2], ms: 1000 }] },
       { cap: `Count ${total(d)} stacks from the right end of ${seat(d)}’s wall`,
-        frames: Array.from({ length: total(d) }, (_, k) => ({ s: [5, 0], o: { lit: k + 1 }, ms: 230 })) },
+        frames: Array.from({ length: total(d) }, (_, k) => ({ s: [5, 0], o: { lit: k + 1 }, ms: 320 })) },
       { cap: 'Split the wall there', frames: [{ s: [5, 1], ms: 2000 }] },
     ],
     deal: d => {
@@ -40,15 +40,15 @@ const ANIM = (() => {
         const frames = [];
         for (let p = 0; p < 4; p++) {
           hands[p] += 4;
-          frames.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: `Round ${r + 1}` }, ms: 420 });
+          frames.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: `Round ${r + 1}` }, ms: 560 });
         }
-        frames[3].ms = 700;
+        frames[3].ms = 800;
         rounds.push({ cap: r === 0 ? 'Starting with the dealer, each player takes 2 stacks' : `Round ${r + 1}`, frames });
       }
       const last = [];
       [[0, 1], [1, 1], [2, 1], [3, 1], [0, 1]].forEach(([p, n], k) => {
         hands[p] += n;
-        last.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: k === 4 ? 'Dealer 14 · others 13' : '' }, ms: k === 4 ? 2200 : 420 });
+        last.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: k === 4 ? 'Dealer 14 · others 13' : '' }, ms: k === 4 ? 2200 : 560 });
       });
       return [...rounds, { cap: 'One more tile each, and the dealer takes 2', frames: last }];
     },
