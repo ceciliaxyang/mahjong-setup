@@ -33,18 +33,29 @@
   .card.cut .title { text-decoration: line-through; }
   .pic { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .stage { background: var(--felt); border-radius: 14px; aspect-ratio: 1; display: grid; place-items: center; max-width: 100%; }
-  .stage svg { width: 92%; height: 92%; }
-  .cap { display: flex; align-items: flex-start; gap: 8px; min-height: 40px; }
-  .cap b { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--text); color: #fff; font-size: 11px; line-height: 20px;
-           font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; margin-top: 1px; }
-  .cap span { font-size: 14px; line-height: 21px; color: var(--text); font-weight: 500; }
-  .ctrl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .ctrl .pp { width: 32px; height: 32px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; flex: none; }
-  .ctrl .pp svg { width: 12px; height: 12px; }
-  .ctrl .mo { min-width: 28px; height: 28px; padding: 0 8px; border-radius: 32px; background: var(--pill); font-size: 12px; line-height: 16px;
-              font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .ctrl .mo:hover { background: var(--pill-hover); }
-  .ctrl .mo.on { background: var(--text); color: #fff; }
+  .stage svg { width: 86%; height: 86%; margin-bottom: 22px; }   /* room under the table for the dots */
+  .stage { position: relative; }
+  .cap { min-height: 42px; font-size: 14px; line-height: 21px; color: var(--text); font-weight: 500; padding: 0 2px; }
+  /* carousel dots over the bottom of the picture; the current moment is a longer dash */
+  .dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; align-items: center; gap: 0; }
+  .dots button { height: 24px; display: grid; place-items: center; }
+  .dots .dot { width: 16px; }
+  .dots .dot::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, .2); transition: all .25s var(--ease); }
+  .dots .dot:hover::before { background: rgba(0, 0, 0, .4); }
+  .dots .dot.on { width: 26px; }
+  .dots .dot.on::before { width: 18px; background: var(--text); }
+  .dots .pp { width: 24px; margin-right: 4px; color: var(--text); }
+  .dots .pp svg { width: 10px; height: 10px; }
+  .choose { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .clbl { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .stepper { display: flex; align-items: center; background: var(--pill); border-radius: 32px; }
+  .stepper button { width: 36px; height: 36px; font-size: 18px; line-height: 1; color: var(--text); border-radius: 50%; }
+  .stepper button:hover { background: var(--pill-hover); }
+  .stepper output { min-width: 28px; text-align: center; font-size: 16px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 12px; line-height: 16px; font-weight: 500; padding: 8px 12px; border-radius: 32px; background: var(--pill); color: var(--text); }
+  .chip:hover { background: var(--pill-hover); }
+  .chip.on { background: var(--text); color: #fff; }
   .body { display: flex; flex-direction: column; min-width: 0; padding-top: 4px; }
   .head { display: flex; align-items: center; gap: 10px; }
   .n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; font-size: 13px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -99,10 +110,10 @@
     <ul>
       <li>Pick a dealer, Shuffle, Build your wall and Push the walls together as four steps. <span>Now one step: “Build the wall”.</span></li>
       <li>Sit four players around a square table. <span>Obvious.</span></li>
-      <li>Count to a wall, and Break the wall, as two steps. <span>Now one step: “Break the wall”.</span></li>
+      <li>Counting to a wall and breaking it, as one step. <span>Split again: “Find the wall”, then “Break the wall”.</span></li>
       <li>Deal 4 at a time, and Last tiles, as two steps. <span>Now one step: “Deal”.</span></li>
       <li>The “Hand the phone to the dealer” bar. <span>Cut.</span></li>
-      <li>South sits on East’s right, West opposite, North on East’s left. <span>Counting “counter-clockwise” in Break the wall covers it.</span></li>
+      <li>South sits on East’s right, West opposite, North on East’s left. <span>Counting “counter-clockwise” in Find the wall covers it.</span></li>
       <li>Split-off piece is “the back of the wall”. <span>Only needed for flowers, so Swap flowers says it.</span></li>
     </ul>
   </section>
@@ -119,52 +130,62 @@
 const SCRIPT = [
   { who: 'everyone', title: 'Build the wall', tl: 'build', frame: [3, 0],
     text: 'Decide who deals (they’re East). Turn every tile face down and mix them up. Each player builds a wall 18 long and 2 high, then push the four walls into a square.',
-    anim: 'Four moments in order: East lights up, the tiles shuffle, each row stacks up 2 high, then the walls slide together.' },
+    anim: 'East lights up, the tiles get mixed face down, each player takes 36, lines up 18 and stacks 18 on top, then the walls slide together.' },
   { who: 'dealer', title: 'Roll the dice', tl: 'roll', frame: [4, 0], dice: true,
     text: 'Roll three dice and add them up.',
     anim: 'Three dice tumble and land on your numbers; the total appears.' },
-  { who: 'dealer', title: 'Break the wall', tl: 'break', frame: [5, 1],
-    text: 'Count the players counter-clockwise, starting with yourself as 1, until you reach your total. On that player’s wall, count the same number of stacks from the right end and split it there.',
-    anim: 'Numbers pop up seat by seat until the count lands on a wall; then its stacks light up one by one from the right end, and the short piece slides apart.' },
+  { who: 'dealer', title: 'Find the wall', tl: 'wall', frame: [4, 2],
+    text: 'Count the players counter-clockwise, starting with yourself as 1, until you reach your dice total. That player’s wall is the one to break.',
+    anim: 'Numbers pop up seat by seat until the count lands on a player, and their wall lights up.' },
+  { who: 'dealer', title: 'Break the wall', tl: 'split', frame: [5, 1],
+    text: 'On that wall, count the same number of stacks from its right end, and split it there.',
+    anim: 'The stacks light up one by one from the right end; then the short piece slides apart.' },
   { who: 'dealer', title: 'Deal', tl: 'deal', frame: [6, 2],
     text: 'Starting with you, each player in turn takes 2 stacks from just left of the split. Go round 3 times. Then everyone takes 1 more tile, and you take 2. You have 14, everyone else 13.',
     anim: 'Two stacks at a time move from the wall into each hand, player by player, 3 rounds; then one more tile each, and a second one for you. The counts show 14 and 13.' },
   { who: 'dealer', title: 'Swap flowers', tl: 'flowers', frame: [7, 1],
     text: 'Put any flowers face up and replace each one from the far end of the split wall.',
-    anim: 'Flowers flip up beside each hand; replacements slide in from the back of the wall.' },
+    anim: 'Your flowers flip up beside your hand; a replacement comes from the back of the wall.' },
   { who: 'dealer', title: 'Start playing', tl: 'start', frame: [7, 2],
     text: 'You discard first. Have fun!',
     anim: 'One tile slides from your hand to the middle.' },
-  { who: 'next', title: 'Next hand', tl: 'next', frame: [8, 2],
+  { who: 'next', title: 'Next hand', tl: 'next', frame: [8, 2], winner: true,
     text: 'If you won, or nobody won, you deal again. If someone else won, pass the phone to the player on your right: they’re the new East. Then build the wall again.',
-    anim: 'Your seat stays lit if you deal again. Otherwise a dotted arrow passes the deal to your right, and every seat name moves round one.' },
+    anim: 'Follows who won: your seat stays lit if you deal again; otherwise a dotted arrow passes the deal to your right, and every seat name moves round one.' },
 ];
 
-const KEY = 'mahjong-setup:script-edits-v3';
+/* your edits, kept in this browser. Earlier drafts had other steps, so their edits are moved onto the same steps
+   here (steps that were since merged or split start fresh). */
+const KEY = 'mahjong-setup:script-edits-v4';
 const FIELDS = ['title', 'text', 'anim'];
-let edits = {};
-try {
-  edits = JSON.parse(localStorage.getItem(KEY)) || null;
-  if (!edits) {   // carry edits from earlier drafts onto the same steps; merged steps start fresh
-    const load = k => JSON.parse(localStorage.getItem(k)) || null;
-    const v2 = load('mahjong-setup:script-edits-v2'), v1 = load('mahjong-setup:script-edits');
-    const [old, map] = v2 ? [v2, { 0: 0, 1: 1, 6: 4, 7: 5 }] : [v1 || {}, { 4: 1, 9: 4, 10: 5 }];
-    edits = {};
-    Object.entries(old).forEach(([i, e]) => { if (i in map) edits[map[i]] = e; });
-  }
-} catch (e) { edits = {}; /* storage blocked: start fresh */ }
+const load = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* kept until the page closes */ } };
+let edits = load(KEY);
+if (!edits) {
+  const older = [['mahjong-setup:script-edits-v3', { 0: 0, 1: 1, 3: 4, 4: 5, 5: 6, 6: 7 }],
+                 ['mahjong-setup:script-edits-v2', { 0: 0, 1: 1, 2: 2, 3: 3, 6: 5, 7: 6 }],
+                 ['mahjong-setup:script-edits', { 4: 1, 5: 2, 6: 3, 9: 5, 10: 6 }]];
+  const found = older.find(([k]) => load(k)) || [null, {}];
+  const old = found[0] ? load(found[0]) : {};
+  edits = {};
+  Object.entries(old).forEach(([i, e]) => { if (i in found[1]) edits[found[1][i]] = e; });
+}
 const val = (i, f) => edits[i]?.[f] ?? SCRIPT[i][f];
 const isCut = i => !!edits[i]?.cut;
-const saveEdits = () => { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch (e) { /* edits last until the page closes */ } };
-const dice = [3, 5, 2];
+const saveEdits = () => store(KEY, edits);
+
+/* your dice total drives the counting, breaking and dealing; who won drives the next hand */
+let total = Math.min(18, Math.max(3, load('mahjong-setup:sb-total') || 10));
+let winner = load('mahjong-setup:sb-winner') || 'you';
+const diceFor = t => { const a = Math.min(6, t - 2), b = Math.min(6, t - a - 1); return [a, b, t - a - b]; };
+const WINNERS = [['you', 'You'], ['South', 'South'], ['West', 'West'], ['North', 'North'], ['draw', 'Nobody']];
 
 function render() {
   const board = document.getElementById('board');
   let html = '', who = null, n = 0;
   SCRIPT.forEach((s, i) => {
     if (s.who !== who) {
-      html += s.who === 'everyone'
-        ? '<div class="who">Everyone at the table</div>'
+      html += s.who === 'everyone' ? '<div class="who">Everyone at the table</div>'
         : s.who === 'dealer' ? '<div class="who">The dealer</div>' : '<div class="who">After the hand</div>';
       who = s.who;
     }
@@ -172,42 +193,46 @@ function render() {
     const ed = f => edits[i]?.[f] !== undefined && edits[i][f] !== s[f] ? 'edited' : '';
     html += `<article class="card ${isCut(i) ? 'cut' : ''}" data-i="${i}">
       <div class="pic">
-        <div class="stage"><svg></svg></div>
-        <div class="cap" aria-live="polite"><b>1</b><span></span></div>
-        <div class="ctrl"><button class="pp" aria-label="Pause"></button></div>
+        <div class="stage"><svg></svg><div class="dots"></div></div>
+        <div class="cap" aria-live="polite"><span></span></div>
       </div>
       <div class="body">
         <div class="head"><span class="n">${isCut(i) ? '–' : n}</span>
           <div class="title ${ed('title')}" contenteditable="plaintext-only" data-f="title" spellcheck="false">${val(i, 'title')}</div>
           <button class="cutbtn" data-cut="${i}">${isCut(i) ? 'Cut · undo' : 'Cut'}</button></div>
         <div class="text ${ed('text')}" contenteditable="plaintext-only" data-f="text">${val(i, 'text')}</div>
+        ${s.dice ? `<div class="choose"><span class="clbl">Your dice total</span>
+          <div class="stepper"><button data-total="-1" aria-label="Lower">−</button><output>${total}</output><button data-total="1" aria-label="Higher">+</button></div></div>` : ''}
+        ${s.winner ? `<div class="choose"><span class="clbl">Who won?</span>
+          <div class="chips">${WINNERS.map(([k, l]) => `<button class="chip ${k === winner ? 'on' : ''}" data-winner="${k}" aria-pressed="${k === winner}">${l}</button>`).join('')}</div></div>` : ''}
         <div class="lbl">Picture animates</div>
         <div class="anim ${ed('anim')}" contenteditable="plaintext-only" data-f="anim">${val(i, 'anim')}</div>
-        ${s.dice ? '<div class="why">The real app asks for the dice numbers here and works out the rest.</div>' : ''}
       </div></article>`;
   });
   players.forEach(p => p.pause());
   players = [];
   board.innerHTML = html;
+  const dice = diceFor(total);
   board.querySelectorAll('.card').forEach(card => {
     const s = SCRIPT[+card.dataset.i], svg = card.querySelector('.stage svg');
-    const view = new TABLE.TableView(svg), tl = ANIM.TIMELINES[s.tl](dice);
-    const cap = card.querySelector('.cap'), ctrl = card.querySelector('.ctrl'), pp = ctrl.querySelector('.pp');
-    ctrl.insertAdjacentHTML('beforeend', tl.map((_, m) => `<button class="mo" data-m="${m}" aria-label="Moment ${m + 1}">${m + 1}</button>`).join(''));
+    const view = new TABLE.TableView(svg), tl = ANIM.TIMELINES[s.tl](dice, { winner });
+    const cap = card.querySelector('.cap span'), dots = card.querySelector('.dots');
+    // carousel dots over the picture, one per moment, with play/pause first
+    dots.innerHTML = '<button class="pp" aria-label="Pause"></button>' +
+      tl.map((mo, m) => `<button class="dot" data-m="${m}" aria-label="Moment ${m + 1}: ${mo.cap}"></button>`).join('');
+    const pp = dots.querySelector('.pp');
     const p = new ANIM.Player(view, svg, tl, dice, (m, mo) => {
-      cap.querySelector('b').textContent = m + 1;
-      cap.querySelector('span').textContent = mo.cap;
-      ctrl.querySelectorAll('.mo').forEach((b, k) => b.classList.toggle('on', k === m));
+      cap.textContent = mo.cap;
+      dots.querySelectorAll('.dot').forEach((b, k) => b.classList.toggle('on', k === m));
     });
     const setIcon = () => { pp.innerHTML = p.playing ? PAUSE : PLAY; pp.setAttribute('aria-label', p.playing ? 'Pause' : 'Play'); };
     p.userPaused = REDUCED;
     if (REDUCED) p.jump(tl.length - 1);
-    ctrl.addEventListener('click', e => {
-      const mo = e.target.closest('.mo');
-      if (mo) { p.jump(+mo.dataset.m); p.userPaused = true; }
+    dots.addEventListener('click', e => {
+      const d = e.target.closest('.dot');
+      if (d) { p.jump(+d.dataset.m); p.userPaused = true; }
       else if (e.target.closest('.pp')) {
-        if (p.playing) { p.pause(); p.userPaused = true; }
-        else { p.userPaused = false; (p.m === tl.length - 1 && !p.timer) ? p.restart() : p.play(); }
+        if (p.playing) { p.pause(); p.userPaused = true; } else { p.userPaused = false; p.play(); }
       }
       setIcon();
     });
@@ -218,7 +243,7 @@ function render() {
   });
 }
 
-/* each card animates on a loop while it's on screen; pausing or picking a moment holds it */
+/* each card animates on a loop while it's on screen; pausing or picking a dot holds it */
 const PLAY = '<svg viewBox="0 0 12 12"><path d="M2.5 1.2v9.6L10.6 6z" fill="currentColor"/></svg>';
 const PAUSE = '<svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="2.8" height="9" rx=".8" fill="currentColor"/><rect x="7.2" y="1.5" width="2.8" height="9" rx=".8" fill="currentColor"/></svg>';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -240,8 +265,10 @@ document.getElementById('board').addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.closest('.title')) { e.preventDefault(); e.target.blur(); }
 });
 document.getElementById('board').addEventListener('click', e => {
-  const b = e.target.closest('[data-cut]'); if (!b) return;
-  const i = +b.dataset.cut; (edits[i] ||= {}).cut = !isCut(i); saveEdits(); render();
+  const c = e.target.closest('[data-cut]'), t = e.target.closest('[data-total]'), w = e.target.closest('[data-winner]');
+  if (c) { const i = +c.dataset.cut; (edits[i] ||= {}).cut = !isCut(i); saveEdits(); render(); }
+  if (t) { total = Math.min(18, Math.max(3, total + +t.dataset.total)); store('mahjong-setup:sb-total', total); render(); }
+  if (w) { winner = w.dataset.winner; store('mahjong-setup:sb-winner', winner); render(); }
 });
 // Undo asks once in the button itself (no browser dialogs): first tap arms it, second tap clears
 let armed = null;

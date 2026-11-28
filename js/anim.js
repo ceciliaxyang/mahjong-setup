@@ -12,8 +12,7 @@ const ANIM = (() => {
   const TIMELINES = {
     build: d => [
       { cap: 'Pick a dealer. They’re East', frames: [{ s: [0, 3], ms: 1500 }] },
-      { cap: 'Turn every tile face down', frames: [{ s: [1, 0], ms: 1100 }] },
-      { cap: 'Mix them up', frames: [1, 2, 3, 4].map(seed => ({ s: [1, 1], o: { seed }, ms: 380 })) },
+      { cap: 'Mix the tiles face down', frames: [1, 2, 3, 4].map(seed => ({ s: [1, 1], o: { seed }, ms: 380 })) },
       { cap: 'Each player takes 36 tiles', frames: [{ s: [2, 0], ms: 1200 }] },
       { cap: 'Line up 18 in a row', frames: [{ s: [2, 1], ms: 1200 }] },
       { cap: 'Put 18 more on top', frames: [{ s: [2, 2], ms: 1300 }] },
@@ -23,10 +22,13 @@ const ANIM = (() => {
       { cap: 'Roll three dice', frames: TUMBLE.map(t => ({ s: [4, 0], dice: t, o: { tumble: true }, ms: 120 })) },
       { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { land: true }, ms: 2200 }] },
     ],
-    break: d => [
+    wall: d => [
       { cap: 'Count round the table, starting with yourself',
         frames: Array.from({ length: total(d) }, (_, k) => ({ s: [4, 1], o: { count: k + 1 }, ms: 330 })) },
-      { cap: `${total(d)} lands on ${seat(d)}`, frames: [{ s: [4, 2], ms: 1500 }] },
+      { cap: `${total(d)} lands on ${seat(d) === 'East' ? 'you: break your own wall' : seat(d) + ': break their wall'}`, frames: [{ s: [4, 2], ms: 2200 }] },
+    ],
+    split: d => [
+      { cap: `${seat(d) === 'East' ? 'Your' : seat(d) + '’s'} wall`, frames: [{ s: [4, 2], ms: 1000 }] },
       { cap: `Count ${total(d)} stacks from the right end of ${seat(d)}’s wall`,
         frames: Array.from({ length: total(d) }, (_, k) => ({ s: [5, 0], o: { lit: k + 1 }, ms: 230 })) },
       { cap: 'Split the wall there', frames: [{ s: [5, 1], ms: 2000 }] },
@@ -55,11 +57,11 @@ const ANIM = (() => {
       { cap: 'Put any flowers face up', frames: [{ s: [7, 0], ms: 1600 }] },
       { cap: 'Replace each one from the back of the wall', frames: [{ s: [7, 1], ms: 2000 }] },
     ],
-    next: d => [
-      { cap: 'If you won, or nobody won, you deal again', frames: [{ s: [8, 0], ms: 2200 }] },
-      { cap: 'If someone else won, pass the phone to the player on your right', frames: [{ s: [8, 1], ms: 2200 }] },
-      { cap: 'They’re the new East, and every seat name moves round one', frames: [{ s: [8, 2], ms: 2600 }] },
-    ],
+    // who won decides it: you or nobody → you deal again; anyone else → the deal passes to your right
+    next: (d, { winner = 'you' } = {}) => winner === 'you' || winner === 'draw'
+      ? [{ cap: winner === 'you' ? 'You won, so you deal again' : 'Nobody won, so you deal again', frames: [{ s: [8, 0], ms: 2600 }] }]
+      : [{ cap: `${winner} won, so pass the phone to the player on your right`, frames: [{ s: [8, 1], ms: 2400 }] },
+         { cap: 'They’re the new East, and every seat name moves round one', frames: [{ s: [8, 2], ms: 2600 }] }],
     start: d => [
       { cap: 'Ready to play', frames: [{ s: [7, 1], ms: 1200 }] },
       { cap: 'You discard first', frames: [{ s: [7, 2], ms: 2400 }] },

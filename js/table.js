@@ -10,7 +10,7 @@ const TABLE = (() => {
   const OUT = [[0, 12], [12, 0], [0, -12], [-12, 0]];           // walls sit back while being built
   const TO_RIGHT_END = [[4, 0], [0, -4], [-4, 0], [0, 4]];      // the split nudges the back of the wall
   const MY_HAND = [0, 1, 2, 10, 11, 12, 13, 21, 22, 22, 27, 31, 31, 33];   // a sample hand, face up in front of you
-  const FLOWERS = [[34, 39], [], [36], []];
+  const FLOWERS = [[34, 39], [], [], []];                    // only you (the dealer) have flowers, to keep it simple
   const DISCARD = 30;
 
   function stackRect(seat, i) {                                 // the whole footprint of one stack, edge included
