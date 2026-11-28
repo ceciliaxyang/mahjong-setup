@@ -36,33 +36,24 @@ const ANIM = (() => {
       { cap: 'Split the wall there', frames: [{ s: [5, 1], ms: 2000 }] },
     ],
     deal: d => {
-      // turns go East, South, West, North; each takes 2 stacks (4 tiles), 3 times round
-      const hands = [0, 0, 0, 0], rounds = [];
-      for (let r = 0; r < 3; r++) {
-        const frames = [];
-        for (let p = 0; p < 4; p++) {
-          hands[p] += 4;
-          frames.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: `Round ${r + 1}` }, ms: 560 });
-        }
-        frames[3].ms = 800;
-        rounds.push({ cap: r === 0 ? 'Starting with the dealer, each player takes 2 stacks' : `Round ${r + 1}`, frames });
-      }
-      const last = [];
-      [[0, 1], [1, 1], [2, 1], [3, 1], [0, 1]].forEach(([p, n], k) => {
-        hands[p] += n;
-        last.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: k === 4 ? 'Dealer 14 · others 13' : '' }, ms: k === 4 ? 2200 : 560 });
-      });
-      return [...rounds, { cap: 'One more tile each, and the dealer takes 2', frames: last }];
+      // turns go East, South, West, North; each takes 2 stacks (4 tiles), 3 times round, until everyone has 12
+      const hands = [0, 0, 0, 0], frames = [], last = [];
+      const at = () => ({ hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2) });
+      for (let r = 0; r < 3; r++) for (let p = 0; p < 4; p++) { hands[p] += 4; frames.push({ s: [6, 0], o: at(), ms: 600 }); }
+      frames[frames.length - 1].ms = 1200;
+      [0, 1, 2, 3, 0].forEach((p, k) => { hands[p] += 1; last.push({ s: [6, 0], o: at(), ms: k === 4 ? 2400 : 600 }); });
+      return [{ cap: 'Starting with the dealer, each player takes 2 stacks at a time, until everyone has 12', frames },
+              { cap: 'One more tile each, and the dealer takes 2: the dealer has 14, everyone else 13', frames: last }];
     },
     flowers: d => [
-      { cap: 'Everyone has their tiles', frames: [{ s: [6, 2], o: { hands: [14, 13, 13, 13], stacks: 27, label: '' }, ms: 1200 }] },
+      { cap: 'Everyone has their tiles', frames: [{ s: [6, 2], ms: 1200 }] },
       { cap: 'Put any flowers face up', frames: [{ s: [7, 0], ms: 1600 }] },
-      { cap: 'Replace each one from the back of the wall', frames: [{ s: [7, 1], ms: 2000 }] },
+      { cap: 'Replace each one from the end of the wall, just right of the split', frames: [{ s: [7, 1], ms: 2200 }] },
     ],
     // who won decides it: the dealer or nobody → the dealer deals again; anyone else → the deal passes to the dealer's right
-    next: (d, { winner = 'you' } = {}) => winner === 'you' || winner === 'draw'
+    next: (d, { winner = 'you' } = {}) => winner !== 'other'
       ? [{ cap: winner === 'you' ? 'The dealer won, so they deal again' : 'Nobody won, so the dealer deals again', frames: [{ s: [8, 0], ms: 2600 }] }]
-      : [{ cap: `${winner} won, so pass the phone to the player on the dealer’s right`, frames: [{ s: [8, 1], ms: 2400 }] },
+      : [{ cap: 'Another player won, so pass the phone to the player on the dealer’s right', frames: [{ s: [8, 1], ms: 2400 }] },
          { cap: 'They’re the new East, and every seat name moves round one', frames: [{ s: [8, 2], ms: 2600 }] }],
     start: d => [
       { cap: 'Ready to play', frames: [{ s: [7, 1], ms: 1200 }] },

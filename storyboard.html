@@ -136,16 +136,16 @@ const SCRIPT = [
     anim: 'East’s seat is marked as the dealer. Then three dice are thrown from the dealer’s side: they fly up the table spinning, bounce twice and land on the numbers rolled; the total appears.' },
   { who: 'dealer', title: 'Find the wall', tl: 'wall', frame: [4, 2],
     text: 'Count the players counter-clockwise, starting with the dealer as 1, until the count reaches the dice total. That player’s wall is the one to break.',
-    anim: 'Numbers pop up seat by seat until the count lands on a player, and their wall lights up.' },
+    anim: 'Each player’s number updates to the latest count as it goes round, until it lands on a player, and their wall lights up.' },
   { who: 'dealer', title: 'Break the wall', tl: 'split', frame: [5, 1],
     text: 'On that wall, count the same number of stacks from its right end, and split it there.',
-    anim: 'The stacks light up one by one from the right end; then the short piece slides apart.' },
+    anim: 'The stacks light up one by one from the right end; then the wall parts at the split, with the long piece sliding back so nothing overlaps.' },
   { who: 'dealer', title: 'Deal', tl: 'deal', frame: [6, 2],
     text: 'Starting with the dealer, each player in turn takes 2 stacks from just left of the split. Go round 3 times. Then everyone takes 1 more tile, and the dealer takes 2. The dealer has 14, everyone else 13.',
-    anim: 'Two stacks at a time move from the wall into each hand, player by player, 3 rounds; then one more tile each, and a second one for the dealer. The counts show 14 and 13.' },
+    anim: 'Two stacks at a time fly from the wall into each hand, player by player, with each player’s total shown beside their hand; then one more tile each, and a second one for the dealer: 14 and 13.' },
   { who: 'dealer', title: 'Swap flowers', tl: 'flowers', frame: [7, 1],
-    text: 'Put any flowers face up and replace each one from the far end of the split wall.',
-    anim: 'The dealer’s flowers flip up beside their hand; a replacement comes from the back of the wall.' },
+    text: 'Put any flowers face up and replace each one from the end of the wall: the stack just right of the split.',
+    anim: 'The dealer’s flowers flip up beside their hand; the replacements come from the stack just right of the split.' },
   { who: 'dealer', title: 'Start playing', tl: 'start', frame: [7, 2],
     text: 'The dealer discards first. Have fun!',
     anim: 'One tile slides from the dealer’s hand to the middle.' },
@@ -177,8 +177,9 @@ const saveEdits = () => store(KEY, edits);
 /* your dice total drives the counting, breaking and dealing; who won drives the next hand */
 let total = Math.min(18, Math.max(3, load('mahjong-setup:sb-total') || 10));
 let winner = load('mahjong-setup:sb-winner') || 'you';
+if (['South', 'West', 'North'].includes(winner)) winner = 'other';   // the old per-seat choices
 const diceFor = t => { const a = Math.min(6, t - 2), b = Math.min(6, t - a - 1); return [a, b, t - a - b]; };
-const WINNERS = [['you', 'Dealer'], ['South', 'South'], ['West', 'West'], ['North', 'North'], ['draw', 'Nobody']];
+const WINNERS = [['you', 'Dealer'], ['other', 'Another player'], ['draw', 'Nobody']];
 
 function render() {
   const board = document.getElementById('board');

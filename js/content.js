@@ -31,6 +31,6 @@ const STEPS = [
     'Everyone takes 1 more tile, and the dealer takes 2. The dealer has 14, everyone else 13.'] },
   { t: 'Swap flowers', s: 'Replace from the back', subs: [
     'Starting with the dealer, everyone puts any flowers face up beside them.',
-    'For each flower, take a replacement from the back of the wall.',
+    'For each flower, take a replacement from the end of the wall: the stack just right of the split.',
     'The dealer discards first. Start playing!'] },
 ];

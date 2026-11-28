@@ -16,7 +16,9 @@ const TABLE = (() => {
   const W = 11, C = 170, NS = 'http://www.w3.org/2000/svg';
   const D = 2.4;                                                // a tile's 3D edge, drawn below its face
   const OUT = [[0, 12], [12, 0], [0, -12], [-12, 0]];           // walls sit back while being built
-  const TO_RIGHT_END = [[4, 0], [0, -4], [-4, 0], [0, 4]];      // the split nudges the back of the wall
+  // At the split, the long piece slides back toward its own left end, which runs free past the corner (the right
+  // end touches the next wall, so nothing can slide that way without overlapping it)
+  const TO_LEFT_END = [[-4, 0], [0, 4], [4, 0], [0, -4]];
   const HAND = [0, 1, 2, 10, 11, 12, 13, 21, 22, 22, 27, 31, 31, 33];   // a sample hand, face up in front of the dealer
   const FLOWERS = [34, 39];                                      // only the dealer has flowers, to keep it simple
 
@@ -182,15 +184,16 @@ const TABLE = (() => {
           }
           if ((step === 4 && sub === 2) || step === 5) op = s === bs ? 1 : .3;
           if (step >= 5 && s === bs && i >= bi) { if (step === 5 && sub === 0) counted = i >= 18 - (o.lit ?? total); else lite = true; }
-          if (((step === 5 && sub === 1) || step >= 6) && s === bs && i >= bi) shift = TO_RIGHT_END[s];
+          if (((step === 5 && sub === 1) || step >= 6) && s === bs && i < bi) shift = TO_LEFT_END[s];
           if (dealt.has(s + ':' + i)) op = .08;
-          if (step === 7 && sub >= 1 && s === bs && i === 17) op = .08;    // the replacements came from here
+          // replacements come from the end of the wall: the stack just right of the split
+          if (step === 7 && sub >= 1 && s === bs && i === bi) op = .08;
           const g = this.stacks[s][i], top = g.children[2];
           top.style.fill = lite ? 'url(#jadeLite)' : 'url(#jade)';
           top.style.stroke = counted ? 'var(--red)' : 'none';
           top.style.strokeWidth = counted ? '1.4' : '0';
           g.style.opacity = op;
-          g.style.transform = `translate(${shift[0]}px, ${shift[1] - (counted ? 1.5 : 0)}px) rotate(${r}deg)`;
+          g.style.transform = `translate(${shift[0]}px, ${shift[1]}px) rotate(${r}deg)`;
         }
       }
 
@@ -264,18 +267,20 @@ const TABLE = (() => {
       }
       if (step === 2 && sub === 0) [[C, 270], [270, C], [C, 70], [70, C]].forEach(([x, y], s) => o += K(`pl${s}`, x, y, text(0, 4, '36', 'font-size="11" font-weight="600" fill="var(--muted)"')));
       if (step === 2 && sub === 2) o += midLabel('18 stacks × 2');
-      // counting round the table, from the dealer: a red marker hops seat to seat and leaves the numbers behind it
+      // counting round the table, from the dealer: each player's number shows the latest count to reach them
       if (step === 4 && sub >= 1) {
-        const pos = [[C, 236], [236, C + 4], [C, 106], [104, C + 4]], counts = [[], [], [], []];
-        const upTo = opt.count ?? total;
-        for (let n = 1; n <= upTo; n++) counts[(n - 1) % 4].push(n);
-        counts.forEach((c, s) => { if (c.length) o += K(`c${s}`, pos[s][0], pos[s][1] + 16, text(0, 0, c.join(' · '), `font-size="11" font-weight="${s === bs ? 700 : 500}" fill="${s === bs ? 'var(--red)' : 'var(--muted)'}"`)); });
-        const at = (upTo - 1) % 4;
-        o += K('marker', pos[at][0], pos[at][1] - 6, `<circle r="11" fill="var(--red)"/>` + text(0, 4, upTo, 'font-size="11" font-weight="700" fill="#fff"'));
+        const pos = [[C, 230], [230, C + 6], [C, 116], [110, C + 6]], last = [0, 0, 0, 0];
+        const upTo = opt.count ?? total, at = (upTo - 1) % 4, done = upTo === total;
+        for (let n = 1; n <= upTo; n++) last[(n - 1) % 4] = n;
+        last.forEach((n, s) => {
+          if (!n) return;
+          const now = s === at, col = done && s === bs ? 'var(--red)' : now ? 'var(--text)' : 'var(--faint)';
+          o += K(`c${s}`, pos[s][0], pos[s][1], text(0, 0, n, `font-size="${now ? 20 : 16}" font-weight="700" fill="${col}"`));
+        });
       }
       // counting stacks from the right end of the broken wall: the number travels along with the count
       if (step === 5 && sub === 0) {
-        const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);
+        const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);   // (lit stacks are outlined in red, above)
         const [ix, iy] = [[0, -22], [-26, 0], [0, 24], [26, 0]][bs];
         o += K('lit', cx + ix, cy + iy, `<circle r="10" fill="var(--red)"/>` + text(0, 4, lit, 'font-size="11" font-weight="700" fill="#fff"'));
       }
@@ -299,11 +304,11 @@ const TABLE = (() => {
             const x0 = C - ((inRow + (flowering ? 2 : 0)) * (tw + 1) + (flowering ? 6 : 0)) / 2 + tw / 2;
             for (let j = 0; j < Math.min(cnt, flowering ? 12 : cnt); j++) o += K(`h0-${j}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: fromStack(0, j) });
             if (flowering) {
-              const back17 = centre(bs, 17);
+              const tail = centre(bs, bi);
               FLOWERS.forEach((k, f) => o += K(`h0-${12 + f}`, x0 + (inRow + f) * (tw + 1) + 6, row - 4, face(-tw / 2, -th / 2, tw, th, k), { r: -6 }));
               if (sub >= 1) [12, 13].forEach((j, f) => {
                 o += discarding && j === 13 ? K(`rep${f}`, C, C - 2, face(-tw / 2, -th / 2, tw, th, HAND[j]), { sc: 1.5 })
-                  : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: back17 });
+                  : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: tail });
               });
               if (discarding) o += K('disc', C, C + 30, text(0, 0, 'Dealer discards', 'font-size="12" font-weight="500" fill="var(--muted)"'));
             }
@@ -316,7 +321,10 @@ const TABLE = (() => {
             if (s === 3) o += K(`h3-${k}`, 43, C + off, back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5), { from });
           }
         });
-        if (step === 6) o += midLabel(opt.hands ? (opt.label || '') : ['Dealer: 4', 'Everyone: 12', 'Dealer 14 · others 13'][sub], C + 4, 13);
+        // during the deal, each player's total sits beside their hand
+        if (step === 6) [[C + 104, 303], [298, C - 76], [C + 76, 40], [43, C + 76]].forEach(([x, y], s) => {
+          if (n[s]) o += K(`n${s}`, x, y, `<circle r="10" fill="var(--text)"/>` + text(0, 4, n[s], 'font-size="11" font-weight="700" fill="#fff"'));
+        });
       }
       this.place(o);
     }
