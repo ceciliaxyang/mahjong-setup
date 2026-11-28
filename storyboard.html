@@ -84,9 +84,9 @@
     <h2 style="margin-top:28px">Taken out of the old version</h2>
     <p>These were in the first draft. Say if any should come back.</p>
     <ul>
+      <li>Pick a dealer, Shuffle, Build your wall and Push the walls together as four steps. <span>Now one step: “Build the wall”.</span></li>
       <li>Sit four players around a square table. <span>Obvious.</span></li>
       <li>South sits on East’s right, West opposite, North on East’s left. <span>Counting “counter-clockwise” in step 6 covers it.</span></li>
-      <li>Each player takes 36 tiles, lines up 18, then stacks 18 on top. <span>Now one step: “18 long, 2 high”.</span></li>
       <li>Split-off piece is “the back of the wall”. <span>Only needed for flowers, so step 10 says it.</span></li>
     </ul>
   </section>
@@ -100,18 +100,9 @@
 /* The draft script: one action per step. `frame` picks which picture to show for now
    (an older step and sub-step); `anim` describes what the picture should do once it moves. */
 const SCRIPT = [
-  { who: 'everyone', title: 'Pick a dealer', frame: [0, 3],
-    text: 'Decide who deals. That person is East.',
-    anim: 'One seat lights up and is labelled East.' },
-  { who: 'everyone', title: 'Shuffle', frame: [1, 1],
-    text: 'Turn every tile face down and mix them up.',
-    anim: 'Tiles flip face down and swirl around the middle.' },
-  { who: 'everyone', title: 'Build your wall', frame: [2, 2],
-    text: 'Build a wall in front of you, 18 tiles long and 2 tiles high.',
-    anim: 'A row of 18 slides into place, then 18 more stack on top. The count ticks up to 18.' },
-  { who: 'everyone', title: 'Push the walls together', frame: [3, 0],
-    text: 'Push the four walls in until they make a square.',
-    anim: 'All four walls slide in until their corners meet.' },
+  { who: 'everyone', title: 'Build the wall', frame: [3, 0],
+    text: 'Decide who deals (they’re East). Turn every tile face down and mix them up. Each player builds a wall 18 long and 2 high, then push the four walls into a square.',
+    anim: 'Four moments in order: East lights up, the tiles shuffle, each row stacks up 2 high, then the walls slide together.' },
   { who: 'dealer', title: 'Roll the dice', frame: [4, 0], dice: true,
     text: 'Roll three dice and add them up.',
     anim: 'Three dice tumble and land on your numbers; the total appears.' },
@@ -135,10 +126,17 @@ const SCRIPT = [
     anim: 'One tile slides from your hand to the middle.' },
 ];
 
-const KEY = 'mahjong-setup:script-edits';
+const KEY = 'mahjong-setup:script-edits-v2';
 const FIELDS = ['title', 'text', 'anim'];
 let edits = {};
-try { edits = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage blocked: start fresh */ }
+try {
+  edits = JSON.parse(localStorage.getItem(KEY)) || null;
+  if (!edits) {   // edits saved before steps 1–4 were merged: steps 5–11 moved up by 3, steps 1–4 are gone
+    const old = JSON.parse(localStorage.getItem('mahjong-setup:script-edits')) || {};
+    edits = {};
+    Object.entries(old).forEach(([i, e]) => { if (+i >= 4) edits[+i - 3] = e; });
+  }
+} catch (e) { edits = {}; /* storage blocked: start fresh */ }
 const val = (i, f) => edits[i]?.[f] ?? SCRIPT[i][f];
 const isCut = i => !!edits[i]?.cut;
 const saveEdits = () => { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch (e) { /* edits last until the page closes */ } };
