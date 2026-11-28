@@ -44,11 +44,14 @@ ol { list-style: none; }
 .visual.bare > svg { top: calc(52px + env(safe-area-inset-top)); bottom: 8px; height: calc(100% - 60px - env(safe-area-inset-top)); }
 
 /* the two views: the whole timeline, or one step at a time */
-.switch { flex: none; align-self: flex-end; display: flex; gap: 2px; margin: 10px 14px -4px 0; }
-.switch button { padding: 5px 10px; border-radius: 100px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--faint);
-                 transition: background .2s var(--ease), color .2s var(--ease); }
-.switch button:hover { color: var(--muted); }
-.switch button[aria-selected="true"] { background: var(--pill); color: var(--text); }
+/* the floating button that switches views: it names the view it goes to */
+.fab { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 8px;
+       padding: 12px 18px 12px 14px; border-radius: 100px; background: #fff; color: var(--text); font-size: 14px; line-height: 18px; font-weight: 500;
+       box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 6px 20px rgba(0, 0, 0, .16), 0 1px 3px rgba(0, 0, 0, .12); transition: transform .15s ease, bottom .3s var(--ease); }
+.fab:active { transform: scale(.96); }
+.fab svg { width: 16px; height: 16px; flex: none; }
+.panel.stepview .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }   /* above Back / Next */
+#timeline { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }      /* room under the last step */
 .pane { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
 .pane[hidden] { display: none !important; }
 
@@ -189,7 +192,8 @@ p.after { margin-top: 14px; }
   .panel { flex: none; width: 440px; border-top: 0; background: var(--bg); box-shadow: -1px 0 0 var(--hair); }
   .visual.bare { height: auto; }
   .visual.bare > svg { top: 72px; bottom: 40px; height: calc(100% - 112px); }
-  .switch { margin: 20px 24px -6px 0; }
+  .fab { right: 28px; bottom: 28px; }
+  .panel.stepview .fab { bottom: 96px; }
   .pane { padding: 20px 28px 32px; }
   .vrow .pick { padding: 10px 10px 10px 9px; }
   #detail { padding: 20px 32px 32px; }

@@ -20,12 +20,10 @@
     <svg id="table" role="img" aria-label="Top-down view of the mahjong table for this step"></svg>
   </section>
   <section class="panel">
-    <div class="switch" role="tablist" aria-label="View">
-      <button role="tab" data-act="view" data-arg="0" id="tab-tl" aria-controls="timeline">Timeline</button>
-      <button role="tab" data-act="view" data-arg="1" id="tab-st" aria-controls="detail">Step by step</button>
-    </div>
-    <div class="pane" id="timeline" role="tabpanel" aria-labelledby="tab-tl"></div>
-    <div class="pane" id="detail" role="tabpanel" aria-labelledby="tab-st"></div>
+    <div class="pane" id="timeline" aria-label="All the steps"></div>
+    <div class="pane" id="detail" aria-label="One step"></div>
+    <!-- switches between the two views -->
+    <button class="fab" id="fab" data-act="view"></button>
   </section>
 </main>
 <script src="js/content.js"></script>

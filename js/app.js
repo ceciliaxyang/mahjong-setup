@@ -67,6 +67,8 @@ function picture(i, how) {
 const ICONS = {
   pause: '<svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="2.8" height="9" rx=".8" fill="currentColor"/><rect x="7.2" y="1.5" width="2.8" height="9" rx=".8" fill="currentColor"/></svg>',
   play: '<svg viewBox="0 0 12 12"><path d="M2.5 1.2v9.6L10.6 6z" fill="currentColor"/></svg>',
+  list: '<svg viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3.5" r="1.6"/><circle cx="3" cy="8" r="1.6"/><circle cx="3" cy="12.5" r="1.6"/><rect x="6.5" y="2.7" width="8" height="1.6" rx=".8"/><rect x="6.5" y="7.2" width="8" height="1.6" rx=".8"/><rect x="6.5" y="11.7" width="8" height="1.6" rx=".8"/></g></svg>',
+  step: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2" width="11" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="6" height="1.6" rx=".8" fill="currentColor"/><rect x="5" y="8.2" width="4" height="1.6" rx=".8" fill="currentColor"/></svg>',
   replay: '<svg viewBox="0 0 12 12"><path d="M2.2 6a3.8 3.8 0 1 0 1.2-2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2.6.9v2.8h2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 function controls() {
@@ -104,8 +106,11 @@ const say = i => STEPS[i].winner ? `${extra(i)}<p class="after">${STEPS[i].text}
 function render() {
   const { step, view } = state, st = STEPS[step];
 
-  $('#tab-tl').setAttribute('aria-selected', view === 0);
-  $('#tab-st').setAttribute('aria-selected', view === 1);
+  // the floating button offers the other view
+  const fab = $('#fab');
+  fab.dataset.arg = 1 - view;
+  fab.innerHTML = view === 0 ? `${ICONS.step}Step by step` : `${ICONS.list}All steps`;
+  $('.panel').classList.toggle('stepview', view === 1);
   $('#timeline').hidden = view !== 0;
   $('#detail').hidden = view !== 1;
 
