@@ -12,7 +12,7 @@
 <style>
   html, body { height: auto; }
   body { background: var(--page); }
-  .wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 120px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding-block: 40px 120px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
   .top { display: flex; gap: 16px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
   .top h1 { font-size: 40px; line-height: 44px; font-weight: 500; letter-spacing: -1.2px; }
   .top p { color: var(--muted); margin-top: 8px; max-width: 620px; font-size: 15px; line-height: 22px; }
@@ -48,6 +48,8 @@
   [contenteditable]:hover { background: var(--page); }
   [contenteditable]:focus { background: #fff; box-shadow: 0 0 0 2px var(--back-mid); }
   .edited { background: #fff8db; }
+  #copybox { width: 100%; height: 220px; margin-top: 20px; padding: 14px 16px; border: 0; border-radius: 16px; background: #fff; font: 13px/19px ui-monospace, Menlo, monospace;
+             color: var(--text); box-shadow: 0 0 0 2px var(--back-mid); resize: vertical; -webkit-user-select: text; user-select: text; }
   .removed { margin-top: 44px; }
   .removed h2 { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -.3px; }
   .removed p { color: var(--muted); font-size: 14px; line-height: 21px; margin-top: 4px; }
@@ -71,6 +73,7 @@
       <button id="copy">Copy script</button>
     </div>
   </div>
+  <textarea id="copybox" hidden readonly aria-label="Script to copy"></textarea>
   <div id="board"></div>
   <section class="removed">
     <h2>Saved for “traditional” mode</h2>
@@ -88,7 +91,7 @@
     </ul>
   </section>
 </div>
-<div class="toast" id="toast">Copied</div>
+<div class="toast" id="toast" role="status">Copied</div>
 
 <script src="js/content.js"></script>
 <script src="js/tiles.js"></script>
@@ -135,10 +138,10 @@ const SCRIPT = [
 const KEY = 'mahjong-setup:script-edits';
 const FIELDS = ['title', 'text', 'anim'];
 let edits = {};
-try { edits = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+try { edits = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage blocked: start fresh */ }
 const val = (i, f) => edits[i]?.[f] ?? SCRIPT[i][f];
 const isCut = i => !!edits[i]?.cut;
-const saveEdits = () => localStorage.setItem(KEY, JSON.stringify(edits));
+const saveEdits = () => { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch (e) { /* edits last until the page closes */ } };
 const dice = [3, 5, 2];
 
 function render() {
@@ -186,9 +189,16 @@ document.getElementById('board').addEventListener('click', e => {
   const b = e.target.closest('[data-cut]'); if (!b) return;
   const i = +b.dataset.cut; (edits[i] ||= {}).cut = !isCut(i); saveEdits(); render();
 });
-document.getElementById('reset').onclick = () => {
-  if (!Object.keys(edits).length || confirm('Undo all your edits and cuts?')) { edits = {}; saveEdits(); render(); }
+// Undo asks once in the button itself (no browser dialogs): first tap arms it, second tap clears
+let armed = null;
+document.getElementById('reset').onclick = e => {
+  const b = e.currentTarget;
+  if (!Object.keys(edits).length) return;
+  if (!armed) { b.textContent = 'Tap again to undo all'; armed = setTimeout(() => { b.textContent = 'Undo all edits'; armed = null; }, 3000); return; }
+  clearTimeout(armed); armed = null; b.textContent = 'Undo all edits';
+  edits = {}; saveEdits(); render(); toast('All edits undone');
 };
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1600); }
 document.getElementById('copy').onclick = async () => {
   let n = 0, out = 'Mahjong Setup script\n';
   let who = null;
@@ -197,8 +207,11 @@ document.getElementById('copy').onclick = async () => {
     const changed = FIELDS.some(f => edits[i]?.[f] !== undefined && edits[i][f] !== s[f]);
     out += `\n${isCut(i) ? '[CUT] ' : `${++n}. `}${val(i, 'title')}${changed ? '  (edited)' : ''}\n   ${val(i, 'text')}\n   Picture: ${val(i, 'anim')}\n`;
   });
-  await navigator.clipboard.writeText(out);
-  const t = document.getElementById('toast'); t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1400);
+  try { await navigator.clipboard.writeText(out); toast('Script copied'); }
+  catch (e) {   // copying refused: show the script, selected, to copy by hand
+    const box = document.getElementById('copybox'); box.hidden = false; box.value = out; box.focus(); box.select();
+    toast('Press ⌘C to copy');
+  }
 };
 
 render();

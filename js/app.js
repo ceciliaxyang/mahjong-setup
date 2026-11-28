@@ -10,7 +10,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved) Object.assign(state, { step: saved.step, sub: saved.sub, done: new Set(saved.done), dice: saved.dice });
 } catch (e) { /* start fresh */ }
-const save = () => localStorage.setItem(KEY, JSON.stringify({ step: state.step, sub: state.sub, done: [...state.done], dice: state.dice }));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ step: state.step, sub: state.sub, done: [...state.done], dice: state.dice })); } catch (e) { /* storage blocked: progress just isn't kept */ } };
 
 const total = () => state.dice[0] + state.dice[1] + state.dice[2];
 const breakSeat = () => (total() - 1) % 4;
