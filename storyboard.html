@@ -131,8 +131,8 @@ const ANIMS = [
   ['dealer', 'Each player’s number ticks over to the latest count as it goes round, until it lands on a player, and their wall lights up.'],
   ['dealer', 'The stacks light up one by one from the right end; then the wall parts at the split, with the long piece sliding back so nothing overlaps.'],
   ['dealer', 'Two stacks at a time fly from the wall into each hand, player by player, with each player’s total shown beside their hand; then one more tile each, and a second one for the dealer: 14 and 13.'],
-  ['dealer', 'The dealer’s flowers flip up beside their hand; the replacements come from the stack just right of the split.'],
-  ['dealer', 'One tile slides from the dealer’s hand to the middle. Then the next tile in the wall is marked “Draw here”, with an arrow showing play carries on clockwise.'],
+  ['dealer', 'The dealer’s flowers flip up beside their hand. The end of the wall, just right of the split, is marked in red “Draw flowers here” with an arrow; the replacements fly from there, and the mark moves on to the next stack.'],
+  ['dealer', 'The dealer discards in front of them. The next tile in the wall is marked “Draw here”, and a dotted arrow in the middle shows turns going counter-clockwise. South, West and North each draw (the tile flies from the wall to their hand, and the mark moves on clockwise) and discard in front of them; whoever’s turn it is lights up.'],
   ['next', 'Follows who won: the dealer’s seat stays lit if they deal again; otherwise a dotted arrow passes the deal to their right, and every seat name moves round one.'],
 ];
 const SCRIPT = STEPS.map((st, i) => ({ who: ANIMS[i][0], title: st.t, sum: st.s, text: st.text, anim: ANIMS[i][1], tl: st.tl, dice: st.dice, winner: st.winner }));

@@ -18,7 +18,7 @@ const STEPS = [
   { t: 'Swap flowers', s: 'Replace from the end of the wall', tl: 'flowers',
     text: 'Put any flowers face up and replace each one from the end of the wall: the stack just right of the split.' },
   { t: 'Start playing', s: 'The dealer discards first', tl: 'start',
-    text: 'The dealer discards first. Have fun!' },
+    text: 'The dealer discards first. Then turns go counter-clockwise: each player draws the next tile from the wall and discards one. Have fun!' },
   { t: 'Next hand', s: 'Who deals next', tl: 'next', winner: true,
     text: 'If the dealer won, or nobody won, the dealer deals again. If someone else won, pass the phone to the player on the dealer’s right: they’re the new East. Then build the wall again.' },
 ];

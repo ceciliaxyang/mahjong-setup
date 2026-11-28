@@ -46,18 +46,22 @@ const ANIM = (() => {
     },
     flowers: d => [
       { cap: 'Everyone has their tiles', frames: [{ s: [6, 2], ms: 1200 }] },
-      { cap: 'Put any flowers face up', frames: [{ s: [7, 0], ms: 1600 }] },
-      { cap: 'Replace each one from the end of the wall, just right of the split', frames: [{ s: [7, 1], ms: 2200 }] },
+      { cap: 'Put any flowers face up', frames: [{ s: [7, 0], ms: 1400 }] },
+      { cap: 'Replacements come from the end of the wall, just right of the split', frames: [{ s: [7, 0], o: { flowers: true }, ms: 1800 }] },
+      { cap: 'Take one for each flower; the next would come from the stack after it', frames: [{ s: [7, 1], o: { flowers: true }, ms: 2400 }] },
     ],
     // who won decides it: the dealer or nobody → the dealer deals again; anyone else → the deal passes to the dealer's right
     next: (d, { winner = 'you' } = {}) => winner !== 'other'
       ? [{ cap: winner === 'you' ? 'The dealer won, so they deal again' : 'Nobody won, so the dealer deals again', frames: [{ s: [8, 0], ms: 2600 }] }]
       : [{ cap: 'Another player won, so pass the phone to the player on the dealer’s right', frames: [{ s: [8, 1], ms: 2400 }] },
          { cap: 'They’re the new East, and every seat name moves round one', frames: [{ s: [8, 2], ms: 2600 }] }],
+    // the dealer discards, then South, West and North each draw the next tile from the wall and discard
     start: d => [
       { cap: 'Ready to play', frames: [{ s: [7, 1], ms: 1200 }] },
-      { cap: 'The dealer discards first', frames: [{ s: [7, 2], ms: 2200 }] },
-      { cap: 'Each turn, draw the next tile here, carrying on clockwise round the wall', frames: [{ s: [7, 2], o: { draw: true }, ms: 2800 }] },
+      { cap: 'The dealer discards first', frames: [{ s: [7, 2], ms: 1800 }] },
+      { cap: 'Turns go counter-clockwise. Each player draws the next tile from the wall, here', frames: [{ s: [7, 2], o: { draw: true, play: 0 }, ms: 2200 }] },
+      { cap: 'South draws, then discards', frames: [1, 2].map(p => ({ s: [7, 2], o: { draw: true, play: p }, ms: 1200 })) },
+      { cap: 'Then West, then North: the wall is drawn clockwise', frames: [3, 4, 5, 6].map(p => ({ s: [7, 2], o: { draw: true, play: p }, ms: p === 6 ? 2600 : 1200 })) },
     ],
   };
 

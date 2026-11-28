@@ -21,6 +21,9 @@ const TABLE = (() => {
   const TO_LEFT_END = [[-4, 0], [0, 4], [4, 0], [0, -4]];
   const HAND = [0, 1, 2, 10, 11, 12, 13, 21, 22, 22, 27, 31, 31, 33];   // a sample hand, face up in front of the dealer
   const FLOWERS = [34, 39];                                      // only the dealer has flowers, to keep it simple
+  // play: whose turns are shown after the dealer's discard, what each discards, and where (in front of each player)
+  const TURNS = [1, 2, 3], PLAYED = [8, 19, 29];
+  const DISCARD_AT = [[C, C + 44], [C + 44, C], [C, C - 44], [C - 44, C]];
 
   // Tiles are 2:3, like Mahjong Coach's. In a wall they lie face down with the short side along the wall, so from
   // above each stack is a narrow rectangle running toward the middle of the table.
@@ -185,10 +188,12 @@ const TABLE = (() => {
 
       // stacks dealt so far, counted clockwise from the split; seq[n] is the n-th stack taken
       const seq = [];
-      for (let n = 0, s = bs, i = bi - 1; n < 27; n++, i--) { if (i < 0) { s = (s + 3) % 4; i = 17; } seq.push([s, i]); }
+      for (let n = 0, s = bs, i = bi - 1; n < 32; n++, i--) { if (i < 0) { s = (s + 3) % 4; i = 17; } seq.push([s, i]); }
       // tiles dealt so far (53 in all: 14 + 13 × 3): every two empties a stack, and an odd one leaves half a stack
       const hands = o.hands ?? (step === 6 ? [[4, 0, 0, 0], [12, 12, 12, 12], [14, 13, 13, 13]][sub] : [14, 13, 13, 13]);
-      const tilesOut = next || step < 6 ? 0 : hands.reduce((a, b) => a + b, 0);
+      // once play starts, each turn draws one more tile from the same place, carrying on clockwise
+      const draws = step === 7 && sub === 2 ? Math.ceil((o.play || 0) / 2) : 0;
+      const tilesOut = (next || step < 6 ? 0 : hands.reduce((a, b) => a + b, 0)) + draws;
       const full = Math.floor(tilesOut / 2), half = tilesOut % 2 ? seq[full].join(':') : null;
       const dealt = new Set(seq.slice(0, full).map(([s, i]) => s + ':' + i));
 
@@ -262,10 +267,12 @@ const TABLE = (() => {
         if (sub === 1 || sub === 3) o += K('token', C, 312, `<circle r="15" fill="var(--red)"/><text y="5" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="#fff">東</text>`, { cls: 'pop' });
         if (sub === 3) o += K('dealer', C, 288, text(0, 0, 'DEALER', 'font-size="11" font-weight="600" letter-spacing=".04em" fill="var(--red)"'));
       } else if (step >= 4) {                                  // no compass labels while the walls are built
+        // during play, whoever's turn it is lights up
+        const turn = step === 7 && sub === 2 && opt.play !== undefined ? TURNS[Math.max(0, Math.ceil(opt.play / 2) - 1)] : null;
         SEAT_AT.forEach((_, s) => {
-          const hot = s === 0 || (((step === 4 && sub === 2) || step === 5) && s === bs);
+          const hot = turn !== null ? s === turn : s === 0 || (((step === 4 && sub === 2) || step === 5) && s === bs);
           const dealer = s === 0 && step >= 4;
-          o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[s].toUpperCase(), hot && (s !== 0 || dealer));
+          o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[s].toUpperCase(), hot && (s !== 0 || dealer || turn !== null));
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
@@ -331,10 +338,9 @@ const TABLE = (() => {
               const tail = centre(bs, bi);
               FLOWERS.forEach((k, f) => o += K(`h0-${12 + f}`, x0 + (inRow + f) * (tw + 1) + 6, row - 4, face(-tw / 2, -th / 2, tw, th, k), { r: -6 }));
               if (sub >= 1) [12, 13].forEach((j, f) => {
-                o += discarding && j === 13 ? K(`rep${f}`, C, C - 2, face(-tw / 2, -th / 2, tw, th, HAND[j]), { sc: 1.5 })
+                o += discarding && j === 13 ? K(`rep${f}`, ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[j]), { sc: 1.4 })
                   : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: tail });
               });
-              if (discarding && !opt.draw) o += K('disc', C, C + 30, text(0, 0, 'Dealer discards', 'font-size="12" font-weight="500" fill="var(--muted)"'));
             }
             return;
           }
@@ -345,23 +351,42 @@ const TABLE = (() => {
             if (s === 3) o += K(`h3-${k}`, 43, C + off, back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5), { from });
           }
         });
+        // play: after the dealer's discard, South, West and North each draw the next tile from the wall (it joins the
+        // end of their hand), then discard one face up in front of them. opt.play counts the moves: 1 South draws,
+        // 2 South discards, 3 West draws, and so on.
+        if (step === 7 && sub === 2 && opt.play !== undefined) {
+          TURNS.forEach((s, t) => {
+            const drewAt = 2 * t + 1, end = [null, [298, C - 68], [C - 68, 40], [43, C + 68]][s];
+            const [ws, wi] = seq[Math.floor((53 + t) / 2)];
+            if (opt.play === drewAt) o += K(`dr${s}`, ...end, s === 2 ? back(-4, -(12 + D) / 2, 8, 12 + D) : back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5), { from: centre(ws, wi) });
+            if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], face(-tw / 2, -th / 2, tw, th, PLAYED[t]), { r: [0, -90, 180, 90][s], sc: 1.4, from: end });
+          });
+          // turns go counter-clockwise: East → South → West → North
+          o += K('turns', 0, 0, `<path d="M ${C} ${C + 20} A 20 20 0 1 0 ${C - 20} ${C}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3.5" stroke-linecap="round"/>
+            <path d="M ${C - 24} ${C - 5} L ${C - 20} ${C} L ${C - 16} ${C - 5}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`);
+        }
         // during the deal, each player's total sits beside their hand
         if (step === 6) [[C + 104, 303], [298, C - 76], [C + 76, 40], [43, C + 76]].forEach(([x, y], s) => {
           if (n[s]) o += K(`n${s}`, x, y, `<circle r="10" fill="var(--text)"/>` + text(0, 4, n[s], 'font-size="11" font-weight="700" fill="#fff"'));
         });
       }
-      // where play draws from: the next stack after the deal, carrying on clockwise
-      if (opt.draw) {
-        const [ds, di] = seq[full], [cx, cy] = centre(ds, di);   // the tile left on the half-taken stack
-        const g = this.stacks[ds][di].querySelector('.face');
+      // where to draw from, marked in red with an arrow along the wall: during play, the next tile after the deal
+      // (play carries on clockwise); while swapping flowers, the end of the wall just right of the split (replacements
+      // work back from there, the other way)
+      const mark = (ms, mi, words, rev) => {
+        const [cx, cy] = centre(ms, mi);
+        const g = this.stacks[ms][mi].querySelector('.face');
         g.style.stroke = 'var(--red)'; g.style.strokeWidth = '1.6';
-        // the arrow sits just inside the stack, pointing the way play goes; the words sit beyond it
-        const inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][ds], dir = [[-1, 0], [0, 1], [1, 0], [0, -1]][ds];
-        const anchor = ['middle', 'end', 'middle', 'start'][ds], far = ds % 2 ? 26 : 32;
-        o += K('draw', cx + inward[0] * far, cy + inward[1] * far, `<text y="4" text-anchor="${anchor}" font-size="11" font-weight="700" fill="var(--red)">Draw here</text>`);
+        // the arrow sits just inside the stack, pointing the way the draws go; the words sit beyond it
+        const inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][ms], cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][ms];
+        const dir = rev ? [-cw[0], -cw[1]] : cw;
+        const anchor = ['middle', 'end', 'middle', 'start'][ms], far = ms % 2 ? 26 : 32;
+        o += K('draw', cx + inward[0] * far, cy + inward[1] * far, `<text y="4" text-anchor="${anchor}" font-size="11" font-weight="700" fill="var(--red)">${words}</text>`);
         const ax = cx + inward[0] * 16, ay = cy + inward[1] * 16, a = Math.atan2(dir[1], dir[0]) * 180 / Math.PI;
         o += K('drawdir', ax, ay, `<path d="M -7 0 H 6 M 2 -4 L 6 0 L 2 4" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`, { r: a });
-      }
+      };
+      if (opt.draw) mark(...seq[full], 'Draw here', false);   // the tile left on the half-taken stack, or the next one
+      if (opt.flowers) mark(bs, sub === 0 ? bi : bi + 1, 'Draw flowers here', true);
       this.place(o);
     }
   }
