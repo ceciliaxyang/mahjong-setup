@@ -61,20 +61,27 @@ const ANIM = (() => {
     ],
   };
 
-  /* Plays a timeline in a TableView, on a loop. onMoment(index, moment) is called as each moment starts. */
+  /* Plays a timeline in a TableView. onMoment(index, moment) is called as each moment starts.
+     opt.start: 'snap' jumps to the first picture (the storyboard), 'glide' moves there from whatever the table shows
+     (the app, carrying on from the step before), 'end' glides straight to the last picture and holds (opt.snap: jumps there).
+     opt.loop: start over at the end (the storyboard) or stop and call opt.onEnd (the app). */
   class Player {
-    constructor(view, svg, timeline, dice, onMoment) {
-      Object.assign(this, { view, svg, timeline, dice, onMoment, m: 0, f: 0, playing: false, timer: null });
-      this.show(0, 0, true);
+    constructor(view, svg, timeline, dice, onMoment, opt = {}) {
+      Object.assign(this, { view, svg, timeline, dice, onMoment, m: 0, f: 0, playing: false, timer: null,
+                            loop: opt.loop !== false, onEnd: opt.onEnd || (() => {}) });
+      const start = opt.start || 'snap';
+      if (start === 'end') this.show(timeline.length - 1, timeline[timeline.length - 1].frames.length - 1, !!opt.snap);
+      else this.show(0, 0, start === 'snap');
     }
     frame() { return this.timeline[this.m].frames[this.f]; }
+    atEnd() { return this.m === this.timeline.length - 1 && this.f === this.timeline[this.m].frames.length - 1; }
     show(m, f, snap = false) {
       this.m = m; this.f = f;
       const fr = this.frame();
       if (snap) { this.svg.classList.add('snap'); if (m === 0 && f === 0) this.view.over.innerHTML = ''; }
       this.view.render(fr.s[0], fr.s[1], fr.dice || this.dice, fr.o || {});
       if (snap) { this.svg.getBoundingClientRect(); requestAnimationFrame(() => this.svg.classList.remove('snap')); }
-      if (f === 0) this.onMoment(m, this.timeline[m]);
+      if (f === 0 || snap || this.atEnd()) this.onMoment(m, this.timeline[m]);
     }
     tick() {
       clearTimeout(this.timer);
@@ -83,7 +90,8 @@ const ANIM = (() => {
         let { m, f } = this;
         if (f + 1 < this.timeline[m].frames.length) f++;
         else if (m + 1 < this.timeline.length) { m++; f = 0; }
-        else { this.timer = setTimeout(() => { this.show(0, 0, true); this.tick(); }, 900); return; }
+        else if (this.loop) { this.timer = setTimeout(() => { this.show(0, 0, true); this.tick(); }, 900); return; }
+        else { this.playing = false; this.onEnd(); return; }
         this.show(m, f);
         this.tick();
       }, this.frame().ms);

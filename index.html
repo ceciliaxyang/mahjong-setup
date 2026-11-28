@@ -16,8 +16,10 @@
 <body>
 <main class="app">
   <section class="visual" aria-label="The table">
-    <div class="here" id="here" aria-live="polite"></div>
+    <div class="here" id="here"><span class="n"></span><span class="t"></span>
+      <button class="pp" id="pp" aria-label="Pause"></button></div>
     <svg id="table" role="img" aria-label="Top-down view of the mahjong table for this step"></svg>
+    <p class="cap" id="cap" aria-live="polite"></p>
   </section>
   <section class="panel">
     <div class="slider" id="slider">
@@ -29,6 +31,7 @@
 <script src="js/content.js"></script>
 <script src="js/tiles.js"></script>
 <script src="js/table.js"></script>
+<script src="js/anim.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
