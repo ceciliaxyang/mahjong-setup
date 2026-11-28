@@ -181,8 +181,9 @@ const TABLE = (() => {
     //   count: how far the count round the table has got · lit: how many stacks counted from the right
     //   stacks, hands, label: how many stacks have been dealt, each hand's size, and the words in the middle
     render(step, sub, dice, o = {}) {
+      // the next hand keeps the table as play left it; only the seat names (and who deals) change
+      if (step === 8) { o = { ...o, play: 6, nextHand: sub }; step = 7; sub = 2; }
       const total = dice[0] + dice[1] + dice[2], bs = (total - 1) % 4, bi = 18 - total;
-      const next = step === 8;
       // seen straight down while the tiles are loose; tipped toward you (sides showing) once the rows are built
       this.svg.classList.toggle('flat', step <= 1 || (step === 2 && sub === 0));
 
@@ -193,7 +194,7 @@ const TABLE = (() => {
       const hands = o.hands ?? (step === 6 ? [[4, 0, 0, 0], [12, 12, 12, 12], [14, 13, 13, 13]][sub] : [14, 13, 13, 13]);
       // once play starts, each turn draws one more tile from the same place, carrying on clockwise
       const draws = step === 7 && sub === 2 ? Math.ceil((o.play || 0) / 2) : 0;
-      const tilesOut = (next || step < 6 ? 0 : hands.reduce((a, b) => a + b, 0)) + draws;
+      const tilesOut = (step < 6 ? 0 : hands.reduce((a, b) => a + b, 0)) + draws;
       const full = Math.floor(tilesOut / 2), half = tilesOut % 2 ? seq[full].join(':') : null;
       const dealt = new Set(seq.slice(0, full).map(([s, i]) => s + ':' + i));
 
@@ -201,7 +202,7 @@ const TABLE = (() => {
       for (let s = 0; s < 4; s++) {
         const building = step === 2 && sub >= 1;
         const [ox, oy] = building ? OUT[s] : [0, 0];
-        this.walls[s].style.opacity = next ? 0 : 1;
+        this.walls[s].style.opacity = 1;
         this.walls[s].style.transform = `translate(${ox}px, ${oy}px)`;
         for (let i = 0; i < 18; i++) {
           let lite = step === 2 && sub === 1 && !o.layers, counted = false, op = step === 0 ? 0 : 1, shift = [0, 0], r = 0;
@@ -238,27 +239,6 @@ const TABLE = (() => {
         }
       }
 
-      // step 8: the next hand. sub 0: the dealer won (or nobody did) and deals again · 1: the deal passes to the
-      // dealer's right · 2: every seat name moves round one, so the player on the right is the new East
-      if (next) {
-        const pos = [[C, 262], [262, C], [C, 78], [78, C]], lbl = [[C, 304], [306, C], [C, 36], [34, C]];
-        const ZH = ['東', '南', '西', '北'], dealerAt = sub === 0 ? 0 : 1;
-        if (sub === 1) o += K('arrow', 0, 0, `<path d="M ${C + 30} ${262 - 4} Q ${262 - 4} ${262 - 4} ${262 - 4} ${C + 30}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
-          <path d="M ${262 - 12} ${C + 40} l 8 -10 l 8 10" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
-        pos.forEach(([x, y], p) => {
-          const wind = sub === 2 ? (p + 3) % 4 : p, isDealer = p === dealerAt;
-          o += K(`chair${p}`, x, y, `<circle r="22" fill="#fff" stroke="var(--line)" stroke-width="1.5"/>`);
-          o += K(`wind${p}:${wind}`, x, y, `<text y="7" text-anchor="middle" font-family="${SERIF}" font-size="20" font-weight="700" fill="var(--text)">${ZH[wind]}</text>`);
-          const words = SEATS[wind].toUpperCase() + (isDealer ? ' · DEALER' : '');
-          o += K(`nl${p}:${words}`, lbl[p][0], lbl[p][1], text(0, 4, words, `font-size="11" font-weight="600" letter-spacing=".04em" fill="${isDealer ? 'var(--red)' : 'var(--muted)'}"`), { r: SEAT_ROT[p] });
-        });
-        // the dealer's token travels to whoever deals next
-        o += K('token', pos[dealerAt][0], pos[dealerAt][1], `<circle r="22" fill="var(--red)"/><text y="7" text-anchor="middle" font-family="${SERIF}" font-size="20" font-weight="700" fill="#fff">東</text>`);
-        o += midLabel(['Dealer deals again', 'Pass the phone', 'New East deals'][sub], C + 5);
-        this.place(o);
-        return;
-      }
-
       // seats
       if (step === 0 && (sub < 2 || sub === 3)) {               // sub 3: a dealer picked without dice (simple mode)
         [[C, 312], [312, C], [C, 28], [28, C]].forEach(([x, y], s) => {
@@ -266,6 +246,14 @@ const TABLE = (() => {
         });
         if (sub === 1 || sub === 3) o += K('token', C, 312, `<circle r="15" fill="var(--red)"/><text y="5" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="#fff">東</text>`, { cls: 'pop' });
         if (sub === 3) o += K('dealer', C, 288, text(0, 0, 'DEALER', 'font-size="11" font-weight="600" letter-spacing=".04em" fill="var(--red)"'));
+      } else if (opt.nextHand !== undefined) {
+        // next hand. 0: the dealer won (or nobody did) and deals again · 1: the player on the dealer's right lights up
+        // · 2: every seat name moves round one, so they're the new East and dealer
+        const nh = opt.nextHand;
+        SEAT_AT.forEach((_, s) => {
+          const wind = nh === 2 ? (s + 3) % 4 : s, dealer = wind === 0;
+          o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[wind].toUpperCase(), nh === 1 ? s === 1 : dealer);
+        });
       } else if (step >= 4) {                                  // no compass labels while the walls are built
         // during play, whoever's turn it is lights up
         const turn = step === 7 && sub === 2 && opt.play !== undefined ? TURNS[Math.max(0, Math.ceil(opt.play / 2) - 1)] : null;
@@ -361,32 +349,28 @@ const TABLE = (() => {
             if (opt.play === drewAt) o += K(`dr${s}`, ...end, s === 2 ? back(-4, -(12 + D) / 2, 8, 12 + D) : back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5), { from: centre(ws, wi) });
             if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], face(-tw / 2, -th / 2, tw, th, PLAYED[t]), { r: [0, -90, 180, 90][s], sc: 1.4, from: end });
           });
-          // turns go counter-clockwise: East → South → West → North
-          o += K('turns', 0, 0, `<path d="M ${C} ${C + 20} A 20 20 0 1 0 ${C - 20} ${C}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3.5" stroke-linecap="round"/>
-            <path d="M ${C - 24} ${C - 5} L ${C - 20} ${C} L ${C - 16} ${C - 5}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`);
         }
         // during the deal, each player's total sits beside their hand
         if (step === 6) [[C + 104, 303], [298, C - 76], [C + 76, 40], [43, C + 76]].forEach(([x, y], s) => {
           if (n[s]) o += K(`n${s}`, x, y, `<circle r="10" fill="var(--text)"/>` + text(0, 4, n[s], 'font-size="11" font-weight="700" fill="#fff"'));
         });
       }
-      // where to draw from, marked in red with an arrow along the wall: during play, the next tile after the deal
-      // (play carries on clockwise); while swapping flowers, the end of the wall just right of the split (replacements
-      // work back from there, the other way)
-      const mark = (ms, mi, words, rev) => {
+      // where to take tiles from, outlined in red with an arrow along the wall the way the taking goes: while dealing
+      // and in play, the next stack (carrying on clockwise); while swapping flowers, the end of the wall just right
+      // of the split (replacements work back from there, the other way)
+      const mark = (ms, mi, rev) => {
         const [cx, cy] = centre(ms, mi);
         const g = this.stacks[ms][mi].querySelector('.face');
         g.style.stroke = 'var(--red)'; g.style.strokeWidth = '1.6';
-        // the arrow sits just inside the stack, pointing the way the draws go; the words sit beyond it
+        // the arrow sits just inside the stack, pointing the way the taking goes
         const inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][ms], cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][ms];
         const dir = rev ? [-cw[0], -cw[1]] : cw;
-        const anchor = ['middle', 'end', 'middle', 'start'][ms], far = ms % 2 ? 26 : 32;
-        o += K('draw', cx + inward[0] * far, cy + inward[1] * far, `<text y="4" text-anchor="${anchor}" font-size="11" font-weight="700" fill="var(--red)">${words}</text>`);
         const ax = cx + inward[0] * 16, ay = cy + inward[1] * 16, a = Math.atan2(dir[1], dir[0]) * 180 / Math.PI;
         o += K('drawdir', ax, ay, `<path d="M -7 0 H 6 M 2 -4 L 6 0 L 2 4" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`, { r: a });
       };
-      if (opt.draw) mark(...seq[full], 'Draw here', false);   // the tile left on the half-taken stack, or the next one
-      if (opt.flowers) mark(bs, sub === 0 ? bi : bi + 1, 'Draw flowers here', true);
+      if (step === 6 && tilesOut < 53) mark(...seq[full], false);   // dealing: the next stack to take
+      if (opt.draw) mark(...seq[full], false);   // play: the tile left on the half-taken stack, or the next one
+      if (opt.flowers) mark(bs, sub === 0 ? bi : bi + 1, true);
       this.place(o);
     }
   }

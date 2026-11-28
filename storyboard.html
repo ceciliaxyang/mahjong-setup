@@ -130,10 +130,10 @@ const ANIMS = [
   ['dealer', 'Three dice are thrown from the dealer’s side: they fly up the table spinning, bounce twice and land on the numbers rolled; the total appears.'],
   ['dealer', 'Each player’s number ticks over to the latest count as it goes round, until it lands on a player, and their wall lights up.'],
   ['dealer', 'The stacks light up one by one from the right end; then the wall parts at the split, with the long piece sliding back so nothing overlaps.'],
-  ['dealer', 'Two stacks at a time fly from the wall into each hand, player by player, with each player’s total shown beside their hand; then one more tile each, and a second one for the dealer: 14 and 13.'],
-  ['dealer', 'The dealer’s flowers flip up beside their hand. The end of the wall, just right of the split, is marked in red “Draw flowers here” with an arrow; the replacements fly from there, and the mark moves on to the next stack.'],
-  ['dealer', 'The dealer discards in front of them. The next tile in the wall is marked “Draw here”, and a dotted arrow in the middle shows turns going counter-clockwise. South, West and North each draw (the tile flies from the wall to their hand, and the mark moves on clockwise) and discard in front of them; whoever’s turn it is lights up.'],
-  ['next', 'Follows who won: the dealer’s seat stays lit if they deal again; otherwise a dotted arrow passes the deal to their right, and every seat name moves round one.'],
+  ['dealer', 'The next stack to take is outlined in red, with an arrow showing the deal going clockwise; two stacks at a time fly from the wall into each hand, player by player, with each player’s total shown beside their hand; then one more tile each, and a second one for the dealer: 14 and 13.'],
+  ['dealer', 'The dealer’s flowers flip up beside their hand. The end of the wall, just right of the split, is outlined in red with an arrow (no words); the replacements fly from there, and the mark moves on to the next stack.'],
+  ['dealer', 'The dealer discards in front of them. The next tile in the wall is outlined in red with an arrow (no words). South, West and North each draw (the tile flies from the wall to their hand, and the mark moves on clockwise) and discard in front of them; whoever’s turn it is lights up.'],
+  ['next', 'The table stays as play left it. Follows who won: EAST · DEALER stays lit if they deal again; otherwise South lights up, then every seat name moves round one so South is the new East and dealer.'],
 ];
 const SCRIPT = STEPS.map((st, i) => ({ who: ANIMS[i][0], title: st.t, sum: st.s, text: st.text, anim: ANIMS[i][1], tl: st.tl, dice: st.dice, winner: st.winner }));
 
@@ -168,10 +168,10 @@ const WINNERS = [['you', 'The dealer'], ['other', 'Another player'], ['draw', 'N
 /* the same live bits the app shows under these steps */
 function extra(s) {
   const at = (sum() - 1) % 4, lands = at === 0 ? 'the dealer' : SEATS[at], whose = at === 0 ? 'The dealer’s' : SEATS[at] + '’s';
-  if (s.tl === 'roll') return `<div class="dice">${dice.map((d, k) => `<button class="die" data-die="${k}" aria-label="Die ${k + 1}: ${d}. Tap to change">${TABLE.diePips(d)}</button>`).join('')}</div>
-    <p class="hint">Tap the dice to match the roll: ${sum()}</p>`;
+  if (s.tl === 'roll') return `<div class="choose"><span class="clbl">Dice total</span><div class="stepper">
+    <button data-total="-1" aria-label="Lower" ${sum() === 3 ? 'disabled' : ''}>−</button><output>${sum()}</output>
+    <button data-total="1" aria-label="Higher" ${sum() === 18 ? 'disabled' : ''}>+</button></div></div>`;
   if (s.tl === 'wall') return `<div class="callout"><div class="k">${sum()} on the dice</div><div class="v">Lands on ${lands}</div></div>`;
-  if (s.tl === 'split') return `<div class="callout"><div class="k">${sum()} on the dice</div><div class="v">${whose} wall, ${sum()} stacks from the right</div></div>`;
   if (s.tl === 'next') return `<div class="choose"><span class="clbl">Who won?</span>
     <div class="chips">${WINNERS.map(([k, l]) => `<button class="chip ${k === winner ? 'on' : ''}" data-winner="${k}" aria-pressed="${k === winner}">${l}</button>`).join('')}</div></div>`;
   return '';
@@ -273,9 +273,9 @@ document.getElementById('board').addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.closest('.title')) { e.preventDefault(); e.target.blur(); }
 });
 document.getElementById('board').addEventListener('click', e => {
-  const c = e.target.closest('[data-cut]'), t = e.target.closest('[data-die]'), w = e.target.closest('[data-winner]');
+  const c = e.target.closest('[data-cut]'), t = e.target.closest('[data-total]'), w = e.target.closest('[data-winner]');
   if (c) { const i = +c.dataset.cut; (edits[i] ||= {}).cut = !isCut(i); saveEdits(); render(); }
-  if (t) { const k = +t.dataset.die; dice[k] = dice[k] % 6 + 1; store('mahjong-setup:sb-dice', dice); render(); }
+  if (t) { dice = diceFor(Math.min(18, Math.max(3, sum() + +t.dataset.total))); store('mahjong-setup:sb-dice', dice); render(); }
   if (w) { winner = w.dataset.winner; store('mahjong-setup:sb-winner', winner); render(); }
 });
 // Undo asks once in the button itself (no browser dialogs): first tap arms it, second tap clears

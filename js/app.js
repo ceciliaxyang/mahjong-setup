@@ -15,6 +15,7 @@ try {
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: progress just isn't kept */ } };
 
 const total = () => state.dice[0] + state.dice[1] + state.dice[2];
+const diceFor = t => { const a = Math.min(6, t - 2), b = Math.min(6, t - a - 1); return [a, b, t - a - b]; };
 const breakSeat = () => (total() - 1) % 4;
 const last = STEPS.length - 1;
 const WINNERS = [['you', 'The dealer'], ['other', 'Another player'], ['draw', 'Nobody']];
@@ -24,7 +25,8 @@ const actions = {
   view(v) { state.view = v; },
   next() { state.step = state.step < last ? state.step + 1 : 0; },   // after the next hand, build the wall again
   prev() { if (state.step > 0) state.step--; },
-  die(k) { state.dice[k] = state.dice[k] % 6 + 1; },
+  // the dice total, 3 to 18; the picture throws three dice that add up to it
+  total(d) { state.dice = diceFor(Math.min(18, Math.max(3, total() + d))); },
   winner(k) { state.winner = WINNERS[k][0]; },
 };
 function act(name, arg) {
@@ -83,13 +85,12 @@ $('#pp').addEventListener('click', () => {
 /* ═════════ live bits under some steps ═════════ */
 function extra(i) {
   const lands = breakSeat() === 0 ? 'the dealer' : SEATS[breakSeat()];
-  const whose = breakSeat() === 0 ? 'The dealer’s' : SEATS[breakSeat()] + '’s';
   const tl = STEPS[i].tl;
   if (tl === 'roll')
-    return `<div class="dice">${state.dice.map((d, k) => `<button class="die" data-act="die" data-arg="${k}" aria-label="Die ${k + 1}: ${d}. Tap to change">${TABLE.diePips(d)}</button>`).join('')}</div>
-            <p class="hint">Tap the dice to match the roll: ${total()}</p>`;
+    return `<div class="choose"><span class="clbl">Dice total</span><div class="stepper">
+      <button data-act="total" data-arg="-1" aria-label="Lower" ${total() === 3 ? 'disabled' : ''}>−</button><output aria-live="polite">${total()}</output>
+      <button data-act="total" data-arg="1" aria-label="Higher" ${total() === 18 ? 'disabled' : ''}>+</button></div></div>`;
   if (tl === 'wall') return `<div class="callout"><div class="k">${total()} on the dice</div><div class="v">Lands on ${lands}</div></div>`;
-  if (tl === 'split') return `<div class="callout"><div class="k">${total()} on the dice</div><div class="v">${whose} wall, ${total()} stacks from the right</div></div>`;
   if (tl === 'next')
     return `<div class="choose"><span class="clbl">Who won?</span><div class="chips">${WINNERS.map(([k, l], j) =>
       `<button class="chip ${k === state.winner ? 'on' : ''}" data-act="winner" data-arg="${j}" aria-pressed="${k === state.winner}">${l}</button>`).join('')}</div></div>`;
@@ -97,6 +98,9 @@ function extra(i) {
 }
 
 /* ═════════ render ═════════ */
+// a step's words and its inputs; on the next hand, who won comes first
+const say = i => STEPS[i].winner ? `${extra(i)}<p class="after">${STEPS[i].text}</p>` : `<p>${STEPS[i].text}</p>${extra(i)}`;
+
 function render() {
   const { step, view } = state, st = STEPS[step];
 
@@ -114,7 +118,7 @@ function render() {
   tl.querySelectorAll('.vrow').forEach((row, i) => {
     const on = i === step, full = row.querySelector('.full');
     row.classList.toggle('on', on);
-    if (on) { row.setAttribute('aria-current', 'step'); full.firstChild.innerHTML = `<p>${STEPS[i].text}</p>${extra(i)}`; }
+    if (on) { row.setAttribute('aria-current', 'step'); full.firstChild.innerHTML = say(i); }
     else row.removeAttribute('aria-current');
     full.inert = !on;
   });
@@ -125,7 +129,7 @@ function render() {
   $('#detail').innerHTML = `
     <div class="d-top"><span>Step ${step + 1} of ${STEPS.length}</span></div>
     <h2>${st.t}</h2>
-    <div class="say"><p>${st.text}</p>${extra(step)}</div>
+    <div class="say">${say(step)}</div>
     <div class="nav">
       <button class="btn light" data-act="prev" ${step === 0 ? 'disabled' : ''}>Back</button>
       <button class="btn" data-act="next">${step === last ? 'Next hand' : 'Next step'}</button>

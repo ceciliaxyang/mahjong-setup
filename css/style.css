@@ -70,7 +70,15 @@ ol { list-style: none; }
 .vrow.on .full { grid-template-rows: 1fr; }
 .vrow.on .full > div { padding-bottom: 14px; }
 .vrow .full p { font-size: 15px; line-height: 21px; font-weight: 500; color: var(--fg); }
-.vrow .callout, .vrow .chip:not(.on) { background: #fff; }
+.vrow .callout, .vrow .chip:not(.on), .vrow .stepper { background: #fff; }
+/* a number to step up and down (the dice total) */
+.stepper { display: flex; align-items: center; background: var(--pill); border-radius: 32px; }
+.stepper button { width: 40px; height: 40px; font-size: 20px; line-height: 1; text-align: center; color: var(--text); border-radius: 50%; }
+.stepper button:hover { background: var(--pill-hover); }
+.stepper button:disabled { opacity: .3; cursor: default; background: none; }
+.stepper output { min-width: 30px; text-align: center; font-size: 17px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.say .choose:first-child, .vrow .full .choose:first-child { margin-top: 2px; }
+p.after { margin-top: 14px; }
 
 /* ═════════ summary ═════════ */
 .sum-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 10px; }
