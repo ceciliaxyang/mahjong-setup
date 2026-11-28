@@ -13,11 +13,14 @@ const TABLE = (() => {
   const FLOWERS = [[34, 39], [], [], []];                    // only you (the dealer) have flowers, to keep it simple
   const DISCARD = 30;
 
+  // Tiles are 2:3, like Mahjong Coach's. In a wall they lie face down with the short side along the wall, so from
+  // above each stack is a narrow rectangle running toward the middle of the table.
+  const LONG = 15;                                                // a tile's long side (its short side is W - 1 = 10)
   function stackRect(seat, i) {                                 // the whole footprint of one stack, edge included
-    if (seat === 0) return [LO + i * W, 271, W - 1, 11];          // bottom: East
-    if (seat === 1) return [271, HI - (i + 1) * W, 11, W];        // right: South
-    if (seat === 2) return [HI - (i + 1) * W, 58, W - 1, 11];     // top: West
-    return [58, LO + i * W, 11, W];                                // left: North
+    if (seat === 0) return [LO + i * W, 271, W - 1, LONG + D];    // bottom: East
+    if (seat === 1) return [271, HI - (i + 1) * W, LONG, W];      // right: South
+    if (seat === 2) return [HI - (i + 1) * W, 69 - LONG - D, W - 1, LONG + D];   // top: West
+    return [69 - LONG, LO + i * W, LONG, W];                      // left: North
   }
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
 
@@ -162,14 +165,14 @@ const TABLE = (() => {
         for (let n = 0; n < 48; n++) {
           const neat = sub === 0;
           const sd = opt.seed || 0;
-          const x = neat ? C - 52 + (n % 8) * 13 : 96 + ((n * 53 + sd * 37) % 140), y = neat ? C - 40 + Math.floor(n / 8) * 14 : 96 + ((n * 37 + sd * 59) % 140);
-          o += back(x, y, 10, 13, neat ? '' : `transform="rotate(${(n * 29 + sd * 41) % 90} ${x + 5} ${y + 6})"`);
+          const x = neat ? C - 52 + (n % 8) * 13 : 96 + ((n * 53 + sd * 37) % 140), y = neat ? C - 54 + Math.floor(n / 8) * 18 : 96 + ((n * 37 + sd * 59) % 136);
+          o += back(x, y, 10, 15 + D, neat ? '' : `transform="rotate(${(n * 29 + sd * 41) % 90} ${x + 5} ${y + 8})"`);
         }
       }
       // piles of 36 before building
       if (step === 2 && sub === 0) {
         [[C, 262], [262, C], [C, 78], [78, C]].forEach(([cx, cy]) => {
-          for (let n = 0; n < 12; n++) o += back(cx - 27 + (n % 6) * 9, cy - 10 + Math.floor(n / 6) * 11, 8, 11);
+          for (let n = 0; n < 12; n++) o += back(cx - 27 + (n % 6) * 9, cy - 14 + Math.floor(n / 6) * 15, 8, 12 + D);
           o += text(cx, cy + 26, '36', 'font-size="11" font-weight="600" fill="var(--muted)"');
         });
       }
@@ -195,21 +198,21 @@ const TABLE = (() => {
           if (s === 0) {
             const tw = 12, all = cnt + fl.length;
             const x0 = C - (all * (tw + 1) + (fl.length ? 5 : 0)) / 2;
-            MY_HAND.slice(0, cnt).forEach((k, j) => o += face(x0 + j * (tw + 1), 287, tw, 19, k));
-            fl.forEach((k, j) => o += face(x0 + (cnt + j) * (tw + 1) + 5, 287, tw, 19, k, flc));
+            MY_HAND.slice(0, cnt).forEach((k, j) => o += face(x0 + j * (tw + 1), 293, tw, 18 + D, k));
+            fl.forEach((k, j) => o += face(x0 + (cnt + j) * (tw + 1) + 5, 293, tw, 18 + D, k, flc));
             return;
           }
           for (let k = 0; k < cnt; k++) {
             const off = (k - (cnt - 1) / 2) * 9;
-            if (s === 1) o += back(291, C - off - 4, 11, 9);
-            if (s === 2) o += back(C - off - 4, 36, 8, 12);
-            if (s === 3) o += back(38, C + off - 4, 11, 9);
+            if (s === 1) o += back(292, C - off - 4, 12, 8 + D * .5);
+            if (s === 2) o += back(C - off - 4, 34, 8, 12 + D);
+            if (s === 3) o += back(37, C + off - 4, 12, 8 + D * .5);
           }
           fl.forEach((k, j) => {                                   // flowers set face up beside the hand
             const off = ((cnt - 1) / 2 + 1.6 + j) * 9;
-            if (s === 2) o += face(C - off - 5, 34, 10, 15, k, flc);
-            if (s === 1) o += face(291, C - off - 6, 10, 15, k, flc);
-            if (s === 3) o += face(38, C + off - 6, 10, 15, k, flc);
+            if (s === 2) o += face(C - off - 5, 31, 10, 15 + D, k, flc);
+            if (s === 1) o += face(292, C - off - 6, 10, 15 + D, k, flc);
+            if (s === 3) o += face(37, C + off - 6, 10, 15 + D, k, flc);
           });
         });
         if (step === 6) o += text(C, C + 4, opt.hands ? (opt.label || '') : ['You: 4', 'Everyone: 12', 'You 14 · others 13'][sub], 'font-size="13" font-weight="600" fill="var(--text)"');
