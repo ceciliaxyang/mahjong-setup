@@ -19,11 +19,16 @@ const TABLE = (() => {
   // Tiles are 2:3, like Mahjong Coach's. In a wall they lie face down with the short side along the wall, so from
   // above each stack is a narrow rectangle running toward the middle of the table.
   const LONG = 15;                                              // a tile's long side (its short side is W - 1 = 10)
+  // Pushed together, the walls make a pinwheel (a # shape), as at a real table: each wall runs past the corner on
+  // its builder's left and stops short on their right, where the next wall's end crosses in front of it.
+  // The inside of the square is IN to IN2. Each wall is 18 stacks long (198): one end touches the next wall's
+  // inside edge, and the other runs right across the corner and about a tile's length past it.
+  const IN = 87, IN2 = 253, LEN = 18 * W;
   function stackRect(seat, i) {                                 // the whole footprint of one stack, edge included
-    if (seat === 0) return [LO + i * W, 271, W - 1, LONG + D];    // bottom: East
-    if (seat === 1) return [271, HI - (i + 1) * W, LONG, W];      // right: South
-    if (seat === 2) return [HI - (i + 1) * W, 69 - LONG - D, W - 1, LONG + D];   // top: West
-    return [69 - LONG, LO + i * W, LONG, W];                      // left: North
+    if (seat === 0) return [IN2 - LEN + i * W, IN2, W - 1, LONG + D];             // bottom: East, overhangs on the left
+    if (seat === 1) return [IN2, IN + LEN - (i + 1) * W, LONG, W];                // right: South, overhangs at the bottom
+    if (seat === 2) return [IN + LEN - (i + 1) * W, IN - LONG - D, W - 1, LONG + D]; // top: West, overhangs on the right
+    return [IN - LONG, IN2 - LEN + i * W, LONG, W];                               // left: North, overhangs at the top
   }
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
 
