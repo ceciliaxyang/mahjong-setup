@@ -66,7 +66,6 @@
   <div class="top">
     <div>
       <h1>Script and storyboard</h1>
-      <p>Every step on one page: the picture, the instruction, and what the picture should animate. Click any text to edit it, and use Cut on steps we don't need. Edits stay in this browser. “Copy script” copies the whole script with your edits so you can paste it to Claude.</p>
     </div>
     <div class="tools">
       <button class="ghost" id="reset">Undo all edits</button>
@@ -86,8 +85,11 @@
     <ul>
       <li>Pick a dealer, Shuffle, Build your wall and Push the walls together as four steps. <span>Now one step: “Build the wall”.</span></li>
       <li>Sit four players around a square table. <span>Obvious.</span></li>
-      <li>South sits on East’s right, West opposite, North on East’s left. <span>Counting “counter-clockwise” in step 6 covers it.</span></li>
-      <li>Split-off piece is “the back of the wall”. <span>Only needed for flowers, so step 10 says it.</span></li>
+      <li>Count to a wall, and Break the wall, as two steps. <span>Now one step: “Break the wall”.</span></li>
+      <li>Deal 4 at a time, and Last tiles, as two steps. <span>Now one step: “Deal”.</span></li>
+      <li>The “Hand the phone to the dealer” bar. <span>Cut.</span></li>
+      <li>South sits on East’s right, West opposite, North on East’s left. <span>Counting “counter-clockwise” in Break the wall covers it.</span></li>
+      <li>Split-off piece is “the back of the wall”. <span>Only needed for flowers, so Swap flowers says it.</span></li>
     </ul>
   </section>
 </div>
@@ -106,18 +108,12 @@ const SCRIPT = [
   { who: 'dealer', title: 'Roll the dice', frame: [4, 0], dice: true,
     text: 'Roll three dice and add them up.',
     anim: 'Three dice tumble and land on your numbers; the total appears.' },
-  { who: 'dealer', title: 'Count to a wall', frame: [4, 2],
-    text: 'Count the players counter-clockwise, starting with yourself as 1. Stop at your total.',
-    anim: 'Numbers pop up seat by seat, round the table, until the count stops on one wall.' },
   { who: 'dealer', title: 'Break the wall', frame: [5, 1],
-    text: 'On that wall, count the same number of stacks from its right end, and split it there.',
-    anim: 'Stacks light up one by one from the right end; then the short piece slides apart.' },
-  { who: 'dealer', title: 'Deal 4 at a time', frame: [6, 1],
-    text: 'Starting with you, each player in turn takes 2 stacks from just left of the split. Go round 3 times.',
-    anim: 'Two stacks at a time move from the wall into each hand, player by player, 3 rounds.' },
-  { who: 'dealer', title: 'Last tiles', frame: [6, 2],
-    text: 'Everyone takes 1 more tile, and you take 2. You have 14, everyone else 13.',
-    anim: 'One tile goes to each hand; you get a second one. The counts show 14 and 13.' },
+    text: 'Count the players counter-clockwise, starting with yourself as 1, until you reach your total. On that player’s wall, count the same number of stacks from the right end and split it there.',
+    anim: 'Numbers pop up seat by seat until the count lands on a wall; then its stacks light up one by one from the right end, and the short piece slides apart.' },
+  { who: 'dealer', title: 'Deal', frame: [6, 2],
+    text: 'Starting with you, each player in turn takes 2 stacks from just left of the split. Go round 3 times. Then everyone takes 1 more tile, and you take 2. You have 14, everyone else 13.',
+    anim: 'Two stacks at a time move from the wall into each hand, player by player, 3 rounds; then one more tile each, and a second one for you. The counts show 14 and 13.' },
   { who: 'dealer', title: 'Swap flowers', frame: [7, 1],
     text: 'Put any flowers face up and replace each one from the far end of the split wall.',
     anim: 'Flowers flip up beside each hand; replacements slide in from the back of the wall.' },
@@ -126,15 +122,17 @@ const SCRIPT = [
     anim: 'One tile slides from your hand to the middle.' },
 ];
 
-const KEY = 'mahjong-setup:script-edits-v2';
+const KEY = 'mahjong-setup:script-edits-v3';
 const FIELDS = ['title', 'text', 'anim'];
 let edits = {};
 try {
   edits = JSON.parse(localStorage.getItem(KEY)) || null;
-  if (!edits) {   // edits saved before steps 1–4 were merged: steps 5–11 moved up by 3, steps 1–4 are gone
-    const old = JSON.parse(localStorage.getItem('mahjong-setup:script-edits')) || {};
+  if (!edits) {   // carry edits from earlier drafts onto the same steps; merged steps start fresh
+    const load = k => JSON.parse(localStorage.getItem(k)) || null;
+    const v2 = load('mahjong-setup:script-edits-v2'), v1 = load('mahjong-setup:script-edits');
+    const [old, map] = v2 ? [v2, { 0: 0, 1: 1, 6: 4, 7: 5 }] : [v1 || {}, { 4: 1, 9: 4, 10: 5 }];
     edits = {};
-    Object.entries(old).forEach(([i, e]) => { if (+i >= 4) edits[+i - 3] = e; });
+    Object.entries(old).forEach(([i, e]) => { if (i in map) edits[map[i]] = e; });
   }
 } catch (e) { edits = {}; /* storage blocked: start fresh */ }
 const val = (i, f) => edits[i]?.[f] ?? SCRIPT[i][f];
@@ -149,7 +147,7 @@ function render() {
     if (s.who !== who) {
       html += s.who === 'everyone'
         ? '<div class="who">Everyone at the table</div>'
-        : '<div class="handoff">Hand the phone to the dealer (East). From here, the steps talk to them.</div><div class="who">The dealer</div>';
+        : '<div class="who">The dealer</div>';
       who = s.who;
     }
     if (!isCut(i)) n++;
@@ -201,7 +199,7 @@ document.getElementById('copy').onclick = async () => {
   let n = 0, out = 'Mahjong Setup script\n';
   let who = null;
   SCRIPT.forEach((s, i) => {
-    if (s.who !== who) { out += s.who === 'everyone' ? '\n— Everyone —\n' : '\n— Hand the phone to the dealer —\n'; who = s.who; }
+    if (s.who !== who) { out += s.who === 'everyone' ? '\n— Everyone —\n' : '\n— The dealer —\n'; who = s.who; }
     const changed = FIELDS.some(f => edits[i]?.[f] !== undefined && edits[i][f] !== s[f]);
     out += `\n${isCut(i) ? '[CUT] ' : `${++n}. `}${val(i, 'title')}${changed ? '  (edited)' : ''}\n   ${val(i, 'text')}\n   Picture: ${val(i, 'anim')}\n`;
   });
