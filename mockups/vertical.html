@@ -13,6 +13,8 @@
      every step is a row on it, so all 8 are always in view. Drag along the line to scrub. */
   .v-app { height: 100%; display: flex; flex-direction: column; }
   .v-app .visual { flex: none; height: min(44dvh, calc(100vw + 40px)); min-height: 270px; }
+  /* the picture has no words of its own: the timeline says what's happening */
+  .v-app .visual > svg { bottom: 8px; height: calc(100% - 52px - env(safe-area-inset-top)); }
   .visual > svg.snap-all .wall, .visual > svg.snap-all .stk, .visual > svg.snap-all .over > g { transition: none !important; }
 
   .steps-v { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)) 12px; }
@@ -27,7 +29,6 @@
   .rail-wrap.drag .knob { transform: scale(1.25); }
 
   .vrow { position: relative; display: flex; gap: 12px; padding: 6px 0; min-height: 38px; cursor: pointer; }
-  .vrow small { display: none !important; }   /* phones: titles only, so all 8 fit */
   .vrow .dot { position: relative; z-index: 1; flex: none; width: 42px; display: flex; justify-content: center; padding-top: 1px; }
   .vrow .dot span { width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--line); color: var(--muted);
                     display: grid; place-items: center; font-size: 12px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums;
@@ -36,7 +37,6 @@
   .vrow.on .dot span { background: var(--text); color: #fff; box-shadow: 0 0 0 4px rgba(0, 0, 0, .08); }
   .vrow .tx { flex: 1; min-width: 0; padding-top: 2px; }
   .vrow b { display: block; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--muted); transition: color .2s; }
-  .vrow small { display: block; font-size: 12px; line-height: 16px; color: var(--faint); margin-top: 1px; }
   .vrow.past b { color: var(--text); }
   .vrow.on b { color: var(--fg); font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.2px; }
   /* the step being played opens to its full instruction (not while dragging, so the rows hold still under the finger) */
@@ -44,26 +44,22 @@
   .vrow .full > div { overflow: hidden; }
   .vrow .full p { font-size: 15px; line-height: 21px; font-weight: 500; color: var(--fg); padding: 4px 0 6px; }
   .vrow.open .full { grid-template-rows: 1fr; }
-  .vrow.open small { display: none; }
 
   @media (min-width: 860px) {
     body { background: var(--felt); }
     .v-app { flex-direction: row; max-width: 1280px; margin: 0 auto; }
     .v-app .visual { flex: 1; height: auto; }
+    .v-app .visual > svg { top: 72px; bottom: 40px; height: calc(100% - 112px); }
     .steps-v { flex: none; width: 420px; background: var(--bg); box-shadow: -1px 0 0 var(--hair); padding: 36px 28px 32px 20px; }
-    .vrow { min-height: 64px; padding: 7px 0; }
-    .vrow small { display: block !important; }
-    .vrow.open small { display: none !important; }
+    .vrow { min-height: 48px; padding: 7px 0; }
   }
 </style>
 </head>
 <body>
 <main class="v-app">
   <section class="visual" aria-label="The table">
-    <div class="here" id="here"><span class="n"></span><span class="t"></span>
-      <button class="pp" id="pp" aria-label="Play"></button></div>
+    <div class="here" id="here"><button class="pp" id="pp" aria-label="Play"></button></div>
     <svg id="table" role="img" aria-label="Top-down view of the mahjong table"></svg>
-    <p class="cap" id="cap" aria-live="polite"></p>
   </section>
   <section class="steps-v">
     <div class="rail-wrap" id="rail" role="slider" tabindex="0" aria-label="Scrub through the setup">
@@ -99,7 +95,7 @@ const frameAt = t => { let k = 0; while (k + 1 < frames.length && frames[k + 1].
 $('#rows').innerHTML = STEPS.map((s, i) => `
   <div class="vrow" data-step="${i}">
     <div class="dot"><span>${i + 1}</span></div>
-    <div class="tx"><b>${s.t}</b><small>${s.s}</small><div class="full"><div><p>${s.text}</p></div></div></div>
+    <div class="tx"><b>${s.t}</b><div class="full"><div><p>${s.text}</p></div></div></div>
   </div>`).join('');
 const rows = [...document.querySelectorAll('.vrow')];
 
@@ -132,12 +128,9 @@ function seek(t, big = false) {
     view.render(fr.s[0], fr.s[1], fr.dice || dice, fr.o || {});
     if (svg.classList.contains('snap-all')) { svg.getBoundingClientRect(); requestAnimationFrame(() => svg.classList.remove('snap-all')); }
     shown = k;
-    $('#cap').textContent = fr.cap;
   }
   if (fr.step !== shownStep) {
     shownStep = fr.step;
-    $('#here .n').textContent = fr.step + 1;
-    $('#here .t').textContent = STEPS[fr.step].t;
     rows.forEach((r, i) => { r.classList.toggle('on', i === fr.step); r.classList.toggle('past', i < fr.step); });
     if (!dragging) openCurrent();
   }
