@@ -37,14 +37,14 @@ const TABLE = (() => {
   const PIPS = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]],
     4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]], 5: [[.26, .26], [.74, .26], [.5, .5], [.26, .74], [.74, .74]],
     6: [[.28, .24], [.72, .24], [.28, .5], [.72, .5], [.28, .76], [.72, .76]] };
-  function die(x, y, s, n) {
-    let o = `<rect x="${x}" y="${y + 3}" width="${s}" height="${s}" rx="${s * .22}" fill="#c2c2ba"/>` +
+  function die(x, y, s, n, rot = 0, cls = '') {
+    let o = `<g class="${cls}" transform="rotate(${rot} ${x + s / 2} ${y + s / 2})">` + `<rect x="${x}" y="${y + 3}" width="${s}" height="${s}" rx="${s * .22}" fill="#c2c2ba"/>` +
             `<rect x="${x}" y="${y + 2}" width="${s}" height="${s}" rx="${s * .22}" fill="#dcdcd6"/>` +
             `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * .22}" fill="url(#ivory)" stroke="rgba(0,0,0,.08)" stroke-width=".6"/>`;
-    if (n === '?') return o + text(x + s / 2, y + s * .68, '?', `font-size="${s * .5}" font-weight="600" fill="var(--muted)"`);
+    if (n === '?') return o + text(x + s / 2, y + s * .68, '?', `font-size="${s * .5}" font-weight="600" fill="var(--muted)"`) + '</g>';
     const red = n === 1 || n === 4;
     PIPS[n].forEach(([px, py]) => o += `<circle cx="${x + px * s}" cy="${y + py * s}" r="${s * (n === 1 ? .15 : .085)}" fill="${red ? '#c8141c' : '#111'}"/>`);
-    return o;
+    return o + '</g>';
   }
 
   class TableView {
@@ -75,11 +75,15 @@ const TABLE = (() => {
     }
 
     // step, sub: where you are. dice: the three dice.
-    render(step, sub, dice) {
+    // o (optional) draws the moments in between, for animations:
+    //   seed: another shuffle layout · tumble: dice mid-roll (shown tilted) · land: dice just landed
+    //   count: how far the count round the table has got · lit: how many stacks counted from the right
+    //   stacks, hands, label: how many stacks have been dealt, each hand's size, and the words in the middle
+    render(step, sub, dice, o = {}) {
       const total = dice[0] + dice[1] + dice[2], bs = (total - 1) % 4, bi = 18 - total;
 
       // stacks dealt so far, counted clockwise from the split
-      const dealtN = step === 6 ? [2, 24, 27][sub] : step === 7 ? 27 : 0;
+      const dealtN = o.stacks ?? (step === 6 ? [2, 24, 27][sub] : step === 7 ? 27 : 0);
       const dealt = new Set();
       for (let n = 0, s = bs, i = bi - 1; n < dealtN; n++, i--) { if (i < 0) { s = (s + 3) % 4; i = 17; } dealt.add(s + ':' + i); }
 
@@ -91,7 +95,7 @@ const TABLE = (() => {
         for (let i = 0; i < 18; i++) {
           let lite = step === 2 && sub === 1, counted = false, op = 1, shift = [0, 0];
           if ((step === 4 && sub === 2) || step === 5) op = s === bs ? 1 : .3;
-          if (step >= 5 && s === bs && i >= bi) { if (step === 5 && sub === 0) counted = true; else lite = true; }
+          if (step >= 5 && s === bs && i >= bi) { if (step === 5 && sub === 0) counted = i >= 18 - (o.lit ?? total); else lite = true; }
           if (((step === 5 && sub === 1) || step >= 6) && s === bs && i >= bi) shift = TO_RIGHT_END[s];
           if (dealt.has(s + ':' + i)) op = .1;
           if (step === 7 && sub >= 1 && s === bs && i === 17) op = .1;    // a replacement taken from the back
@@ -104,7 +108,7 @@ const TABLE = (() => {
         }
       }
 
-      let o = '';
+      const opt = o; o = '';
       // seats
       if (step === 0 && (sub < 2 || sub === 3)) {               // sub 3: a dealer picked without dice (simple mode)
         [[C, 312], [312, C], [C, 28], [28, C]].forEach(([x, y], s) => {
@@ -128,15 +132,17 @@ const TABLE = (() => {
       // dice in the middle
       if (step === 0 && sub === 1) [0, 1, 2].forEach(k => o += die(C - 46 + k * 33, C - 16, 26, '?'));
       if (step === 4 && sub === 0) {
-        dice.forEach((d, k) => o += die(C - 46 + k * 33, C - 16, 26, d));
-        o += text(C, C + 34, `= ${total}`, 'font-size="14" font-weight="600" fill="var(--text)"');
+        dice.forEach((d, k) => o += die(C - 46 + k * 33, C - 16 + (opt.tumble ? ((k * 7 + d * 5) % 9) - 4 : 0), 26, d,
+          opt.tumble ? ((d * 47 + k * 61) % 70) - 35 : 0, opt.land ? 'pop' : ''));
+        if (!opt.tumble) o += text(C, C + 34, `= ${total}`, `font-size="14" font-weight="600" fill="var(--text)" class="${opt.land ? 'pop' : ''}"`);
       }
       // shuffle: face down in the middle, neat then mixed
       if (step === 1) {
         for (let n = 0; n < 48; n++) {
           const neat = sub === 0;
-          const x = neat ? C - 52 + (n % 8) * 13 : 96 + ((n * 53) % 140), y = neat ? C - 40 + Math.floor(n / 8) * 14 : 96 + ((n * 37) % 140);
-          o += back(x, y, 10, 13, neat ? '' : `transform="rotate(${(n * 29) % 90} ${x + 5} ${y + 6})"`);
+          const sd = opt.seed || 0;
+          const x = neat ? C - 52 + (n % 8) * 13 : 96 + ((n * 53 + sd * 37) % 140), y = neat ? C - 40 + Math.floor(n / 8) * 14 : 96 + ((n * 37 + sd * 59) % 140);
+          o += back(x, y, 10, 13, neat ? '' : `transform="rotate(${(n * 29 + sd * 41) % 90} ${x + 5} ${y + 6})"`);
         }
       }
       // piles of 36 before building
@@ -150,7 +156,7 @@ const TABLE = (() => {
       // counting round the table
       if (step === 4 && sub >= 1) {
         const pos = [[C, 252], [234, C + 4], [C, 96], [106, C + 4]], counts = [[], [], [], []];
-        for (let n = 1; n <= total; n++) counts[(n - 1) % 4].push(n);
+        for (let n = 1; n <= (opt.count ?? total); n++) counts[(n - 1) % 4].push(n);
         counts.forEach((c, s) => o += text(pos[s][0], pos[s][1], c.join(' · '), `font-size="12" font-weight="${s === bs ? 700 : 500}" fill="${s === bs ? 'var(--red)' : 'var(--muted)'}"`));
       }
       // the count on the broken wall
@@ -158,18 +164,18 @@ const TABLE = (() => {
         const [x, y, w, h] = stackRect(bs, bi), [x2, y2, w2, h2] = stackRect(bs, 17);
         const mx = (Math.min(x, x2) + Math.max(x + w, x2 + w2)) / 2, my = (Math.min(y, y2) + Math.max(y + h, y2 + h2)) / 2;
         const inX = [0, -30, 0, 30][bs], inY = [-22, 0, 26, 0][bs];
-        o += text(mx + inX, my + inY + 4, total, 'font-size="15" font-weight="700" fill="var(--red)"');
+        o += text(mx + inX, my + inY + 4, opt.lit ?? total, 'font-size="15" font-weight="700" fill="var(--red)"');
       }
       // hands: yours face up in front of you, the others' standing (you see their backs)
       if (step >= 6) {
-        const n = step === 6 ? [[4, 0, 0, 0], [12, 12, 12, 12], [14, 13, 13, 13]][sub] : [14, 13, 13, 13];
+        const n = opt.hands ?? (step === 6 ? [[4, 0, 0, 0], [12, 12, 12, 12], [14, 13, 13, 13]][sub] : [14, 13, 13, 13]);
         n.forEach((cnt, s) => {
-          const fl = step === 7 ? FLOWERS[s] : [];
+          const fl = step === 7 ? FLOWERS[s] : [], flc = step === 7 && sub === 0 ? 'class="pop"' : '';
           if (s === 0) {
             const tw = 12, all = cnt + fl.length;
             const x0 = C - (all * (tw + 1) + (fl.length ? 5 : 0)) / 2;
             MY_HAND.slice(0, cnt).forEach((k, j) => o += face(x0 + j * (tw + 1), 287, tw, 19, k));
-            fl.forEach((k, j) => o += face(x0 + (cnt + j) * (tw + 1) + 5, 287, tw, 19, k));
+            fl.forEach((k, j) => o += face(x0 + (cnt + j) * (tw + 1) + 5, 287, tw, 19, k, flc));
             return;
           }
           for (let k = 0; k < cnt; k++) {
@@ -180,14 +186,14 @@ const TABLE = (() => {
           }
           fl.forEach((k, j) => {                                   // flowers set face up beside the hand
             const off = ((cnt - 1) / 2 + 1.6 + j) * 9;
-            if (s === 2) o += face(C - off - 5, 34, 10, 15, k);
-            if (s === 1) o += face(291, C - off - 6, 10, 15, k);
-            if (s === 3) o += face(38, C + off - 6, 10, 15, k);
+            if (s === 2) o += face(C - off - 5, 34, 10, 15, k, flc);
+            if (s === 1) o += face(291, C - off - 6, 10, 15, k, flc);
+            if (s === 3) o += face(38, C + off - 6, 10, 15, k, flc);
           });
         });
-        if (step === 6) o += text(C, C + 4, ['You: 4', 'Everyone: 12', 'You 14 · others 13'][sub], 'font-size="13" font-weight="600" fill="var(--text)"');
+        if (step === 6) o += text(C, C + 4, opt.hands ? (opt.label || '') : ['You: 4', 'Everyone: 12', 'You 14 · others 13'][sub], 'font-size="13" font-weight="600" fill="var(--text)"');
       }
-      if (step === 7 && sub === 2) o += face(C - 9, C - 14, 18, 27, DISCARD) + text(C, C + 30, 'You discard', 'font-size="12" font-weight="500" fill="var(--muted)"');
+      if (step === 7 && sub === 2) o += face(C - 9, C - 14, 18, 27, DISCARD, 'class="slide"') + text(C, C + 30, 'You discard', 'font-size="12" font-weight="500" fill="var(--muted)"');
       this.over.innerHTML = o;
     }
   }

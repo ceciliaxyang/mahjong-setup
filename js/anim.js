@@ -1,0 +1,98 @@
+/* Animations for each setup step, as timelines of moments.
+   A moment is one thing that happens, with a caption; its frames are the table pictures it plays through
+   (s: [old step, sub-step] for TableView.render, o: its in-between options, ms: how long the frame holds).
+   Each timeline takes the dice so the counting and breaking match the roll. */
+
+const ANIM = (() => {
+  const total = d => d[0] + d[1] + d[2];
+  const seat = d => SEATS[(total(d) - 1) % 4];
+  // made-up dice for the tumble, before they land
+  const TUMBLE = [[2, 6, 4], [5, 1, 3], [6, 3, 1], [1, 4, 6], [4, 2, 5], [3, 6, 2]];
+
+  const TIMELINES = {
+    build: d => [
+      { cap: 'Pick a dealer. They’re East', frames: [{ s: [0, 3], ms: 1500 }] },
+      { cap: 'Turn every tile face down', frames: [{ s: [1, 0], ms: 1100 }] },
+      { cap: 'Mix them up', frames: [1, 2, 3, 4].map(seed => ({ s: [1, 1], o: { seed }, ms: 380 })) },
+      { cap: 'Each player takes 36 tiles', frames: [{ s: [2, 0], ms: 1200 }] },
+      { cap: 'Line up 18 in a row', frames: [{ s: [2, 1], ms: 1200 }] },
+      { cap: 'Put 18 more on top', frames: [{ s: [2, 2], ms: 1300 }] },
+      { cap: 'Push the walls into a square', frames: [{ s: [3, 0], ms: 2000 }] },
+    ],
+    roll: d => [
+      { cap: 'Roll three dice', frames: TUMBLE.map(t => ({ s: [4, 0], dice: t, o: { tumble: true }, ms: 120 })) },
+      { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { land: true }, ms: 2200 }] },
+    ],
+    break: d => [
+      { cap: 'Count round the table, starting with yourself',
+        frames: Array.from({ length: total(d) }, (_, k) => ({ s: [4, 1], o: { count: k + 1 }, ms: 330 })) },
+      { cap: `${total(d)} lands on ${seat(d)}`, frames: [{ s: [4, 2], ms: 1500 }] },
+      { cap: `Count ${total(d)} stacks from the right end of ${seat(d)}’s wall`,
+        frames: Array.from({ length: total(d) }, (_, k) => ({ s: [5, 0], o: { lit: k + 1 }, ms: 230 })) },
+      { cap: 'Split the wall there', frames: [{ s: [5, 1], ms: 2000 }] },
+    ],
+    deal: d => {
+      // turns go East, South, West, North; each takes 2 stacks (4 tiles), 3 times round
+      const hands = [0, 0, 0, 0], rounds = [];
+      for (let r = 0; r < 3; r++) {
+        const frames = [];
+        for (let p = 0; p < 4; p++) {
+          hands[p] += 4;
+          frames.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: `Round ${r + 1}` }, ms: 420 });
+        }
+        frames[3].ms = 700;
+        rounds.push({ cap: r === 0 ? 'Starting with you, each player takes 2 stacks' : `Round ${r + 1}`, frames });
+      }
+      const last = [];
+      [[0, 1], [1, 1], [2, 1], [3, 1], [0, 1]].forEach(([p, n], k) => {
+        hands[p] += n;
+        last.push({ s: [6, 0], o: { hands: [...hands], stacks: Math.ceil(hands.reduce((a, b) => a + b) / 2), label: k === 4 ? 'You 14 · others 13' : '' }, ms: k === 4 ? 2200 : 420 });
+      });
+      return [...rounds, { cap: 'One more tile each, and you take 2', frames: last }];
+    },
+    flowers: d => [
+      { cap: 'Everyone has their tiles', frames: [{ s: [6, 2], o: { hands: [14, 13, 13, 13], stacks: 27, label: '' }, ms: 1200 }] },
+      { cap: 'Put any flowers face up', frames: [{ s: [7, 0], ms: 1600 }] },
+      { cap: 'Replace each one from the back of the wall', frames: [{ s: [7, 1], ms: 2000 }] },
+    ],
+    start: d => [
+      { cap: 'Ready to play', frames: [{ s: [7, 1], ms: 1200 }] },
+      { cap: 'You discard first', frames: [{ s: [7, 2], ms: 2400 }] },
+    ],
+  };
+
+  /* Plays a timeline in a TableView, on a loop. onMoment(index, moment) is called as each moment starts. */
+  class Player {
+    constructor(view, svg, timeline, dice, onMoment) {
+      Object.assign(this, { view, svg, timeline, dice, onMoment, m: 0, f: 0, playing: false, timer: null });
+      this.show(0, 0, true);
+    }
+    frame() { return this.timeline[this.m].frames[this.f]; }
+    show(m, f, snap = false) {
+      this.m = m; this.f = f;
+      const fr = this.frame();
+      if (snap) this.svg.classList.add('snap');
+      this.view.render(fr.s[0], fr.s[1], fr.dice || this.dice, fr.o || {});
+      if (snap) { this.svg.getBoundingClientRect(); requestAnimationFrame(() => this.svg.classList.remove('snap')); }
+      if (f === 0) this.onMoment(m, this.timeline[m]);
+    }
+    tick() {
+      clearTimeout(this.timer);
+      if (!this.playing) return;
+      this.timer = setTimeout(() => {
+        let { m, f } = this;
+        if (f + 1 < this.timeline[m].frames.length) f++;
+        else if (m + 1 < this.timeline.length) { m++; f = 0; }
+        else { this.timer = setTimeout(() => { this.show(0, 0, true); this.tick(); }, 900); return; }
+        this.show(m, f);
+        this.tick();
+      }, this.frame().ms);
+    }
+    play() { this.playing = true; this.tick(); }
+    pause() { this.playing = false; clearTimeout(this.timer); }
+    jump(m) { this.pause(); this.show(m, this.timeline[m].frames.length - 1, true); }
+    restart() { this.show(0, 0, true); this.play(); }
+  }
+
+  return { TIMELINES, Player };
+})();
