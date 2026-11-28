@@ -63,6 +63,9 @@ ol { list-style: none; }
 .back { font-size: 15px; font-weight: 600; padding: 8px 12px 8px 6px; margin-left: -6px; border-radius: 99px; }
 .back:hover { background: var(--pill); }
 #detail h2 { font-size: 23px; font-weight: 700; letter-spacing: -.01em; margin: 8px 0 10px; }
+.note { display: flex; gap: 10px; align-items: flex-start; background: #fdf1ef; color: #8a2420; border-radius: 14px; padding: 12px 14px;
+        font-size: 14.5px; line-height: 1.45; font-weight: 500; margin-bottom: 8px; }
+.note::before { content: ""; flex: none; width: 16px; height: 22px; margin-top: -1px; border: 2px solid currentColor; border-radius: 4px; }
 .subs { flex: 1; }
 .subs li { display: flex; gap: 12px; padding: 8px 0; }
 .subs .l { flex: none; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; display: grid; place-items: center;
@@ -85,7 +88,7 @@ ol { list-style: none; }
 .die { width: 52px; height: 52px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; font-size: 23px; font-weight: 700;
        display: grid; place-items: center; user-select: none; transition: transform .15s var(--ease); }
 .die:active { transform: scale(.92); }
-.hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.hint, .subs li.cur p.hint { font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 8px; }
 
 /* table picture */
 .wall { transition: transform .5s var(--ease), opacity .4s var(--ease); }

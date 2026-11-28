@@ -46,11 +46,11 @@ function act(name, arg) { actions[name](arg); save(); render(); }
 
 /* ═════════ live bits under some sub-steps ═════════ */
 function extra(step, sub) {
-  const whose = breakSeat() === 0 ? 'East’s own' : SEATS[breakSeat()] + '’s';
+  const whose = breakSeat() === 0 ? 'Your own' : SEATS[breakSeat()] + '’s';
   if (step === 4 && sub === 0)
     return `<div class="dice">${state.dice.map((d, k) => `<button class="die" data-act="die" data-arg="${k}" aria-label="Die ${k + 1}: ${d}. Tap to change">${d}</button>`).join('')}</div>
             <p class="hint">Tap the dice to match your roll</p>`;
-  if (step === 4) return `<div class="callout"><div class="k">${total()} on the dice</div><div class="v">Lands on ${SEATS[breakSeat()]}</div></div>`;
+  if (step === 4) return `<div class="callout"><div class="k">${total()} on the dice</div><div class="v">Lands on ${breakSeat() === 0 ? 'you' : SEATS[breakSeat()]}</div></div>`;
   if (step === 5) return `<div class="callout"><div class="k">${total()} on the dice</div><div class="v">${whose} wall, ${total()} stacks from the right</div></div>`;
   return '';
 }
@@ -87,6 +87,7 @@ function render() {
   $('#detail').innerHTML = `
     <div class="d-top"><button class="back" data-act="close">‹ All steps</button><span>Step ${step + 1} of ${STEPS.length}</span></div>
     <h2>${st.t}</h2>
+    ${st.note ? `<p class="note">${st.note}</p>` : ''}
     <ol class="subs">${st.subs.map((t, k) => `
       <li class="${k < sub ? 'past' : k === sub ? 'cur' : ''}" ${k === sub ? 'aria-current="step"' : ''}>
         <button class="l" data-act="sub" data-arg="${k}" aria-label="Go to ${LETTERS[k]}">${LETTERS[k]}</button>

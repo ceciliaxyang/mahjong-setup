@@ -71,7 +71,7 @@ const TABLE = (() => {
         [[C, 330], [328, C], [C, 16], [12, C]].forEach(([x, y], s) => {
           const rot = s === 1 ? `transform="rotate(-90 ${x} ${y})"` : s === 3 ? `transform="rotate(90 ${x} ${y})"` : '';
           const hot = s === 0 || (((step === 4 && sub === 2) || step === 5) && s === bs);
-          o += text(x, y + 4, SEATS[s].toUpperCase(), `${rot} font-size="11" font-weight="700" letter-spacing=".06em" fill="${hot ? 'var(--red)' : 'var(--muted)'}"`);
+          o += text(x, y + 4, s === 0 && step >= 4 ? 'EAST · YOU' : SEATS[s].toUpperCase(), `${rot} font-size="11" font-weight="700" letter-spacing=".06em" fill="${hot ? 'var(--red)' : 'var(--muted)'}"`);
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
@@ -129,9 +129,9 @@ const TABLE = (() => {
             if (s === 3) o += tile(39, C + off - 4, 11, 8, isF);
           }
         });
-        if (step === 6) o += text(C, C + 4, ['East: 4', 'Everyone: 12', 'East 14 · others 13'][sub], 'font-size="13" font-weight="700" fill="var(--text)"');
+        if (step === 6) o += text(C, C + 4, ['You: 4', 'Everyone: 12', 'You 14 · others 13'][sub], 'font-size="13" font-weight="700" fill="var(--text)"');
       }
-      if (step === 7 && sub === 2) o += `<rect x="${C - 6}" y="${C - 8}" width="12" height="16" rx="2" fill="#fff" stroke="#9d9d95"/>` + text(C, C + 30, 'East discards', 'font-size="12" font-weight="600" fill="var(--muted)"');
+      if (step === 7 && sub === 2) o += `<rect x="${C - 6}" y="${C - 8}" width="12" height="16" rx="2" fill="#fff" stroke="#9d9d95"/>` + text(C, C + 30, 'You discard', 'font-size="12" font-weight="600" fill="var(--muted)"');
       this.over.innerHTML = o;
     }
   }
