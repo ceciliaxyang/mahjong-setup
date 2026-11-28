@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "mahjong-setup", "runtimeExecutable": "npx", "runtimeArgs": ["-y", "serve@14", "-l", "3100", "."], "port": 3100 }
+    { "name": "mahjong-setup", "runtimeExecutable": "npx", "runtimeArgs": ["-y", "serve@14", "--", "-l", "3100", "."], "port": 3100 }
   ]
 }
