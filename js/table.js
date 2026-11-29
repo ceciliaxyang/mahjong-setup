@@ -14,7 +14,7 @@
 
 const TABLE = (() => {
   const W = 11, C = 170, NS = 'http://www.w3.org/2000/svg';
-  const OUT = [[0, 12], [12, 0], [0, -12], [-12, 0]];           // walls sit back while being built
+  const OUT = [[0, 28], [28, 0], [0, -28], [-28, 0]];           // walls sit back while being built (clear of the pile)
   // At the split, the long piece slides back toward its own left end, which runs free past the corner (the right
   // end touches the next wall, so nothing can slide that way without overlapping it)
   const TO_LEFT_END = [[-10, 0], [0, 10], [10, 0], [0, -10]];   // a clear gap at the split
@@ -110,17 +110,62 @@ const TABLE = (() => {
   const centre = (s, i) => { const [x, y, w, h] = stackRect(s, i); return [x + w / 2, y + h / 2]; };
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
 
-  /* The pile of face-down tiles, mixed up: a loose grid with a little jitter and a slight turn to each tile, but a
-     spot of its own for every tile, roomy enough for its edges too, so no two overlap. k picks the spot (shuffled by
-     seed). The full pile holds all 144; once the first layer has gone out to the walls, the 72 left gather into a
-     smaller one. */
-  const FULL_PILE = { n: 144, cols: 12, cw: 17, ch: 23, turn: 15 }, HALF_PILE = { n: 72, cols: 9, cw: 15, ch: 21, turn: 10 };
-  function pileSpot(k, P, sd) {
-    const rows = Math.ceil(P.n / P.cols), slot = (k * 61 + sd * 29) % P.n;   // 61 shares no factor with 144 or 72
-    const col = slot % P.cols, row = Math.floor(slot / P.cols);
-    const jx = ((k * 37 + sd * 13) % 3) - 1, jy = ((k * 53 + sd * 7) % 3) - 1;
-    return [C + (col - (P.cols - 1) / 2) * P.cw + jx, C + (row - (rows - 1) / 2) * P.ch + jy,
-            ((k * 29 + sd * 41) % (2 * P.turn + 1)) - P.turn];
+  /* The pile of face-down tiles, mixed up: a round heap at random angles, every tile in a spot of its own, edges and
+     all, so no two overlap. It grows from the middle out: each tile goes in the free spot nearest the middle out of
+     many random tries. Worked out once per seed (the same heap every time).
+     As at a real table, each player builds their first row from the outside of the heap on their side (the 72 tiles
+     furthest out, split by side), and the second layer from what's left in the middle, which is why the heap shrinks
+     as the first rows go out. pile(sd) gives { bottom: spot of each stack's tile, top: spot of each top-layer tile },
+     indexed seat * 18 + index, each [x, y, turn]. */
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // what a tile covers on the page when lying at (x, y) turned by deg: its top and its sweep down along E
+  function footprint(x, y, deg) {
+    const pts = [[-5.5, -8], [5.5, -8], [5.5, 8], [-5.5, 8]].map(q => { const [u, v] = turnVec(q, deg); return [x + u, y + v]; });
+    return hull(pts.concat(pts.map(([u, v]) => [u + E[0] * T, v + E[1] * T])));
+  }
+  function apart(A, B) {                                        // separating-axis test for two convex outlines
+    for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length], nx = b[1] - a[1], ny = a[0] - b[0];
+      let amin = Infinity, amax = -Infinity, bmin = Infinity, bmax = -Infinity;
+      for (const q of A) { const d = q[0] * nx + q[1] * ny; amin = Math.min(amin, d); amax = Math.max(amax, d); }
+      for (const q of B) { const d = q[0] * nx + q[1] * ny; bmin = Math.min(bmin, d); bmax = Math.max(bmax, d); }
+      if (amax < bmin || bmax < amin) return true;
+    }
+    return false;
+  }
+  const piles = new Map();
+  function pile(sd) {
+    if (piles.has(sd)) return piles.get(sd);
+    const rand = rng(sd * 7919 + 144), spots = [], outl = [];
+    let reach = 10;
+    while (spots.length < 144) {
+      let best = null;
+      for (let t = 0; t < 250; t++) {
+        const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * (reach + 14), deg = rand() * 180 - 90;
+        if (best && d >= best.d) continue;
+        const x = C + Math.cos(a) * d, y = C + Math.sin(a) * d, fp = footprint(x, y, deg);
+        if (spots.every(([sx, sy], i) => Math.abs(sx - x) > 24 || Math.abs(sy - y) > 26 || apart(outl[i], fp))) best = { x, y, deg, d, fp };
+      }
+      if (!best) { reach += 2; continue; }
+      spots.push([best.x, best.y, best.deg]); outl.push(best.fp); reach = Math.max(reach, best.d);
+    }
+    // outermost half for the first rows, the middle for the second layer; each split by side of the table, then
+    // ordered along that player's wall, so tiles go to the nearest places
+    const dist = q => Math.hypot(q[0] - C, q[1] - C), byDist = spots.slice().sort((a, b) => dist(b) - dist(a));
+    const share = group => {
+      const out = new Array(72), ang = q => (Math.atan2(q[1] - C, q[0] - C) * 180 / Math.PI + 135 + 360) % 360;
+      const sorted = group.slice().sort((a, b) => ang(a) - ang(b));
+      // angles from the top-left corner, going clockwise on the page: West's side, South's, East's (the dealer), North's
+      [2, 1, 0, 3].forEach((seat, n) => {
+        const mine = sorted.slice(n * 18, n * 18 + 18);
+        const along = [q => q[0], q => -q[1], q => -q[0], q => q[1]][seat];   // order of the stacks along that wall
+        mine.sort((a, b) => along(a) - along(b)).forEach((q, i) => out[seat * 18 + i] = q);
+      });
+      return out;
+    };
+    const res = { bottom: share(byDist.slice(0, 72)), top: share(byDist.slice(72)) };
+    piles.set(sd, res);
+    return res;
   }
   // where each stack sits before the walls exist: g is 0–71 (seat * 18 + index)
   function loose(step, sub, o, s, i) {
@@ -130,7 +175,7 @@ const TABLE = (() => {
       return [C + (col - 4) * 13, C + (row - 3.5) * 19, turn];
     }
     if (step === 1) {                                           // mixed up: the bottom layer's spots in the whole pile
-      const [x, y, r] = pileSpot(g, FULL_PILE, o.seed || 0);
+      const [x, y, r] = pile(o.seed || 0).bottom[g];
       return [x, y, r + turn];
     }
     // each player's 36 tiles (18 stacks), gathered in front of them in two rows of nine
@@ -152,13 +197,28 @@ const TABLE = (() => {
   const PIPS = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]],
     4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]], 5: [[.26, .26], [.74, .26], [.5, .5], [.26, .74], [.74, .74]],
     6: [[.28, .24], [.72, .24], [.28, .5], [.72, .5], [.28, .76], [.72, .76]] };
-  const DIE = ['#e2e1d8', '#cfcec5'];
+  /* A die: an ivory cube with rounded edges, drawn like every other block. Its top shows the number rolled; its two
+     visible sides show their own numbers (opposite faces add up to 7), squashed onto the sides. The sides are shaded
+     (the right-hand one darker), the top has a soft sheen and a light rim, and the pips are cut in: dark in the middle,
+     lighter at the edge. */
+  const PIP = (n, cls) => `url(#${n === 1 || n === 4 ? 'pipRed' : 'pipDark'})`;
+  function pipsAt(n, size, r) {                                 // pips for face n on a size × size square at 0, 0
+    return PIPS[n].map(([px, py]) => `<circle cx="${(px * size).toFixed(2)}" cy="${(py * size).toFixed(2)}" r="${(size * (n === 1 ? .15 : .085) * r).toFixed(2)}" fill="${PIP(n)}"/>`).join('');
+  }
   function die(n, s = 18) {
-    const x = -s / 2, y = -s / 2;
-    let o = body(x, y, s, s, s * .22, [[0, s * .38, DIE, '']]) +
-            `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * .22}" fill="url(#ivory)" stroke="rgba(0,0,0,.08)" stroke-width=".5"/>`;
-    if (n === '?') return o + text(0, s * .18, '?', `font-size="${s * .5}" font-weight="600" fill="var(--muted)"`);
-    PIPS[n].forEach(([px, py]) => o += `<circle cx="${x + px * s}" cy="${y + py * s}" r="${s * (n === 1 ? .15 : .085)}" fill="${n === 1 || n === 4 ? '#c8141c' : '#111'}"/>`);
+    const x = -s / 2, y = -s / 2, H = s * .5, rr = s * .2, ex = E[0] * H, ey = E[1] * H;
+    if (n === '?') n = 1;
+    const near = [2, 3, 1, 5, 4, 6].find(v => v !== n && v !== 7 - n), right = [3, 1, 2, 6, 4, 5].find(v => v !== n && v !== 7 - n && v !== near && v !== 7 - near);
+    // the body, then each visible side face (a sheared square, inset to sit inside the rounded edges) with its pips
+    let o = body(x, y, s, s, rr, [[0, H, ['#cfcdc3'], '']]);
+    const face = (ox, oy, ux, uy, k, fill) => `<g transform="matrix(${ux[0]} ${ux[1]} ${uy[0] / s} ${uy[1] / s} ${ox} ${oy})">` +
+      `<rect x="${rr * .6}" y="0" width="${s - rr * 1.2}" height="${s}" fill="${fill}"/>${pipsAt(k, s, .8)}</g>`;
+    // near face: across the bottom edge, down along E · right face: down the right edge, along E
+    o += face(x, y + s, [1, 0], [ex, ey], near, 'url(#dieNear)');
+    o += `<g transform="matrix(0 1 ${ex / s} ${ey / s} ${x + s} ${y})"><rect x="${rr * .6}" y="0" width="${s - rr * 1.2}" height="${s}" fill="url(#dieRight)"/>${pipsAt(right, s, .8)}</g>`;
+    o += `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${rr}" fill="url(#dieTop)" stroke="rgba(0,0,0,.1)" stroke-width=".4"/>` +
+         `<rect x="${x + .8}" y="${y + .6}" width="${s - 1.6}" height="${s - 1.6}" rx="${rr - .6}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".7"/>` +
+         `<g transform="translate(${x} ${y})">${pipsAt(n, s, 1)}</g>`;
     return o;
   }
   // one keyed piece at (x, y), optionally turned (r, degrees) and scaled (sc); from: [x, y] it flies in from
@@ -180,6 +240,11 @@ const TABLE = (() => {
       svg.setAttribute('viewBox', '0 0 340 340');
       svg.innerHTML = `<defs>
           <linearGradient id="jade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#127a5b"/><stop offset="1" stop-color="#0d6649"/></linearGradient>
+          <radialGradient id="dieTop" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f6f5f0"/><stop offset="1" stop-color="#e9e8e1"/></radialGradient>
+          <linearGradient id="dieNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecebe4"/><stop offset="1" stop-color="#d3d1c8"/></linearGradient>
+          <linearGradient id="dieRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d7ce"/><stop offset="1" stop-color="#c3c1b7"/></linearGradient>
+          <radialGradient id="pipDark" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#000"/><stop offset=".75" stop-color="#1b1b1b"/><stop offset="1" stop-color="#5a5a5a"/></radialGradient>
+          <radialGradient id="pipRed" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#9e0d14"/><stop offset=".75" stop-color="#c8141c"/><stop offset="1" stop-color="#e86a6e"/></radialGradient>
           <linearGradient id="jadePale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ddd5"/><stop offset="1" stop-color="#bed4cb"/></linearGradient>
           <linearGradient id="jadeLite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb89c"/><stop offset="1" stop-color="#5aa58a"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f3f3f0"/></linearGradient>
@@ -311,8 +376,8 @@ const TABLE = (() => {
           const [, , w, h] = stackRect(s, i), [cx, cy] = centre(s, i);
           let x, y, r = 0, placed = false;
           // the top layer: the rest of the full pile, then (once the first layer has gone to the walls) a smaller pile
-          if (step === 1 || (step === 2 && sub === 0)) [x, y, r] = pileSpot(72 + s * 18 + i, FULL_PILE, opt.seed || 0);
-          else if (step === 2 && sub === 1) [x, y, r] = pileSpot(s * 18 + i, HALF_PILE, opt.seed || 0);
+          // the top layer stays in the middle of the heap until it goes onto the rows
+          if (step === 1 || (step === 2 && sub <= 1)) [x, y, r] = pile(opt.seed || 0).top[s * 18 + i];
           else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy; placed = true; }
           if (!placed && s % 2) r += 90;   // side walls' tiles turn to match the others
           // once on its stack, only its top: the stack underneath (now 2 high) draws the sides
@@ -405,7 +470,8 @@ const TABLE = (() => {
             const flowering = step === 7, discarding = step === 7 && sub === 2;
             const inRow = flowering ? (sub >= 1 ? 14 - (discarding ? 1 : 0) : 12) : cnt;
             const x0 = C - ((inRow + (flowering ? 2 : 0)) * (tw + 1) + (flowering ? 6 : 0)) / 2 + tw / 2;
-            for (let j = 0; j < Math.min(cnt, flowering ? 12 : cnt); j++) o += K(`h0-${j}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: fromStack(0, j) });
+            // (the dealer's last two tiles are the flowers, so they're already in hand when the flowers step sets them aside)
+            for (let j = 0; j < Math.min(cnt, flowering ? 12 : cnt); j++) o += K(`h0-${j}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, j >= 12 ? FLOWERS[j - 12] : HAND[j]), { from: fromStack(0, j) });
             if (flowering) {
               const tail = centre(bs, bi);
               FLOWERS.forEach((k, f) => o += K(`h0-${12 + f}`, x0 + (inRow + f) * (tw + 1) + 6, row, face(-tw / 2, -th / 2, tw, th, k)));
@@ -460,6 +526,13 @@ const TABLE = (() => {
       }
       if (opt.draw) mark(...seq[full], false);   // play: the tile left on the half-taken stack, or the next one
       if (opt.flowers) mark(bs, sub === 0 ? bi : bi + 1, true);
+      // where flowers are replaced from: a flower just below the arrow at the end of the wall, which stays there for
+      // the rest of the hand (where the first replacement came from, even as the arrow moves on)
+      if (step === 7 && (opt.flowers || sub >= 1)) {
+        const [cx, cy] = centre(bs, bi), inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][bs];
+        const petals = [0, 72, 144, 216, 288].map(a => { const [px, py] = turnVec([0, -2.7], a); return `<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="2.3" fill="#d9577f"/>`; }).join('');
+        o += K('flowerspot', cx + inward[0] * 16, cy + inward[1] * 16 + 13, `<circle r="6.5" fill="#fff" stroke="rgba(0,0,0,.08)" stroke-width=".5"/>${petals}<circle r="1.6" fill="#f2c14e"/>`);
+      }
       this.place(o);
     }
   }
