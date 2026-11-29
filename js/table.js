@@ -189,7 +189,7 @@ const TABLE = (() => {
   // way the art faces (0 toward the dealer; 90 / -90 / 180 for tiles in front of the other players)
   const face = (x, y, w, h, k, turn = 0) => {
     const sideways = Math.abs(turn) === 90, aw = sideways ? h : w, ah = sideways ? w : h;   // the art's own width and height
-    return `<g>${body(x, y, w, h, RR, up1(thick(w, h)))}` +
+    return `<g data-art="${k}" data-turn="${turn}" data-w="${w}" data-h="${h}">${body(x, y, w, h, RR, up1(thick(w, h)))}` +
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)" stroke="rgba(0,0,0,.06)" stroke-width=".5"/>` +
       `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(${turn})"><svg x="${-aw * .44}" y="${-ah * .42}" width="${aw * .88}" height="${ah * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g></g>`;
   };
@@ -571,5 +571,7 @@ const TABLE = (() => {
   // the pips alone, for the dice buttons in the steps
   const diePips = n => `<svg viewBox="0 0 100 100" aria-hidden="true">${PIPS[n].map(([px, py]) =>
     `<circle cx="${px * 100}" cy="${py * 100}" r="${n === 1 ? 15 : 8.5}" fill="${n === 1 || n === 4 ? '#c8141c' : '#111'}"/>`).join('')}</svg>`;
-  return { TableView, diePips };
+  // the drawing pieces, for exporting the design (e.g. to Figma)
+  const parts = { body, jadeTop, face, die, lying, faceBody, STACK2, STACK2_PALE, up1, down1, thick, E, T, G, W, LONG, RR, C, stackRect, PIPS };
+  return { TableView, diePips, parts };
 })();
