@@ -239,7 +239,8 @@ const TABLE = (() => {
             shift = [lx - cx, ly - cy]; r = lr;
           }
           if ((step === 4 && sub === 2) || step === 5) op = s === bs ? 1 : .3;
-          if (step >= 5 && s === bs && i >= bi) { if (step === 5 && sub === 0) counted = i >= 18 - (o.lit ?? total); else lite = true; }
+          // the short piece right of the split: counted out in red, then lighter while the wall breaks (only in that step)
+          if (step === 5 && s === bs && i >= bi) { if (sub === 0) counted = i >= 18 - (o.lit ?? total); else lite = true; }
           if (((step === 5 && sub === 1) || step >= 6) && s === bs && i < bi) shift = TO_LEFT_END[s];
           if (dealt.has(s + ':' + i)) op = 0;   // taken: gone from the wall, no ghost
           // replacements come from the end of the wall: the stack just right of the split
