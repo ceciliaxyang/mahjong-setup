@@ -100,7 +100,7 @@ html:has(.app.start) body { background: var(--beige); }
    scrolled: at rest the first step sits right at the top) */
 .pane.scrolled { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px); mask-image: linear-gradient(to bottom, transparent, #000 32px); }
 #timeline { padding-top: 12px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }   /* 12 under the picture, as in Figma */      /* room under the last step */
-.pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
+.pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
 .pane[hidden] { display: none !important; }
 
 /* timeline: all the steps down a line; only the selected one opens to its instruction */
@@ -165,6 +165,9 @@ p.after { margin-top: 14px; }
 .roll-t { font-size: 14px; line-height: 22px; font-weight: 500; color: var(--text); letter-spacing: -.012em; }
 .roll-t .seat { color: var(--red); }
 .btn.again { margin: 26px 0 -2px; flex: none; width: 100%; }   /* as in Figma's step 8: 28 from the button to the card's edge */
+.note-slot { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .35s var(--ease), opacity .3s var(--ease); }
+.note-slot.shown { grid-template-rows: 1fr; opacity: 1; }
+.note-slot > div { min-height: 0; overflow: hidden; }
 .hand-note { display: flex; align-items: center; gap: 4px; padding: 8px 12px 8px 16px; margin: 0 0 10px; border-radius: 12px;   /* 16 at the left: the 東 lines up with the step numbers below */
              background: rgba(223, 220, 214, .4); font-size: 13px; line-height: 18px; color: var(--muted); }   /* Figma's Setup / Hand note */
 .hand-note.new { gap: 8px; }

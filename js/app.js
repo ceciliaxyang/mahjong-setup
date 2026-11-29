@@ -38,11 +38,27 @@ const actions = {
   total(d) { state.dice = diceFor(Math.min(18, Math.max(3, total() + d))); },
   winner(k) { state.winner = WINNERS[k][0]; },
 };
+/* Starting the next hand, in the step list: every step closes and the list goes back to the top, then the new hand's
+   note (who deals) comes in, and then the first step opens. opening: 1 while all the steps are closed (and the last
+   hand's note, if any, goes), 2 once the new note is in, 0 the rest of the time. */
+let opening = 0, openTimers = [];
 function act(name, arg) {
+  openTimers.forEach(clearTimeout); openTimers = []; opening = 0;
   const before = { step: state.step, dice: total(), winner: state.winner };
+  if (name === 'newHand') {
+    opening = 1;
+    actions.newHand(); save(); render();
+    reshuffle();
+    // (one after another: a smooth scroll started while a card is still closing gets cut short)
+    openTimers = [
+      setTimeout(() => $('#timeline').scrollTo({ top: 0, behavior: 'smooth' }), 350),   // once the steps have closed, back to the top
+      setTimeout(() => { opening = 2; render(); }, 750),    // the new hand's note comes in
+      setTimeout(() => { opening = 0; render(); }, 1200),   // then the first step opens
+    ];
+    return;
+  }
   actions[name](arg); save(); render();
-  if (name === 'newHand') reshuffle();
-  else if (state.step !== before.step) picture(state.step);
+  if (state.step !== before.step) picture(state.step);
   else if (total() !== before.dice || state.winner !== before.winner) picture(state.step, 'redo');
 }
 
@@ -151,9 +167,12 @@ function render() {
   if (!tl.firstChild) tl.innerHTML = `<div class="note-slot"></div><ol class="tl">${STEPS.map((s, i) => `
     <li class="vrow"><button class="pick" data-act="pick" data-arg="${i}"><span class="dot">${i + 1}</span><b>${s.t}</b></button>
       <div class="full"><div></div></div></li>`).join('')}</ol>`;
-  tl.querySelector('.note-slot').innerHTML = handNote();
+  // the hand note opens and closes (see opening): while every step is closed it keeps the last hand's words as it goes
+  const slot = tl.querySelector('.note-slot'), note = handNote();
+  if (opening !== 1) slot.innerHTML = `<div>${note}</div>`;
+  slot.classList.toggle('shown', opening !== 1 && !!note);
   tl.querySelectorAll('.vrow').forEach((row, i) => {
-    const on = i === step, full = row.querySelector('.full');
+    const on = !opening && i === step, full = row.querySelector('.full');
     row.classList.toggle('on', on);
     if (on) { row.setAttribute('aria-current', 'step'); full.firstChild.innerHTML = say(i, true); }
     else row.removeAttribute('aria-current');
