@@ -39,31 +39,56 @@ const TABLE = (() => {
     if (seat === 2) return [IN + LEN - (i + 1) * W, IN - LONG - 2 * T, W - 1, LONG]; // top: West
     return [IN - LONG, IN2 - LEN + i * W, LONG, W - 1];                              // left: North
   }
-  // a stack: top face, then the side of the top tile (l2) and of the bottom tile (l1). A single tile ("single")
-  // drops its face by one tile and hides l2. Laid flat (before the walls exist) the sides fold away.
-  const side = (x, y, w, cls) => `<g class="${cls}"><rect x="${x}" y="${y}" width="${w}" height="${G + .2}" fill="#0b5a43"/>` +
-    `<rect x="${x}" y="${y + G}" width="${w}" height="${T - G}" rx=".6" fill="#e9e8e0" stroke="rgba(0,0,0,.08)" stroke-width=".4"/></g>`;
-  // The side walls run toward the dealer, so from the dealer's seat you also see each one's inner face (the long side
-  // facing the middle), leaning in: lean is +1 for the left wall (its inner face on the right), -1 for the right
-  // wall. The face shows the two tiles' layers (green back, ivory body, twice) as stripes along the wall, and the
-  // near end's sides lean the same way.
-  const LEAN = 9;   // how far the base of a 2-high stack sits toward the middle of the table, past its top
-  function inner(x, y, h, lean) {
-    const dx = lean * LEAN, dy = 2 * T;
-    const bands = [[0, G, '#0b5a43', 'in2'], [G, T, '#e9e8e0', 'in2'], [T, T + G, '#0b5a43', 'in1'], [T + G, 2 * T, '#e9e8e0', 'in1']];
-    return '<g class="in">' + bands.map(([a, b, fill, cls]) => {
-      const f0 = a / dy, f1 = b / dy, P = (f, yy) => `${(x + f * dx).toFixed(2)},${(yy + f * dy).toFixed(2)}`;
-      return `<polygon class="${cls}" points="${P(f0, y)} ${P(f0, y + h)} ${P(f1, y + h)} ${P(f1, y)}" fill="${fill}"${fill === '#e9e8e0' ? ' stroke="rgba(0,0,0,.06)" stroke-width=".3"' : ''}/>`;
-    }).join('') + '</g>';
+  /* THE PROJECTION. Every solid thing on the table (wall stacks, loose tiles, hands, discards, dice) is a block, drawn
+     the same way, as if from one seat: its top face where it lies, and its height running from the top toward its
+     base along E (down the page and a little to the right). So every block shows the faces that look that way, its
+     near side and its right-hand side, and only those, however it's turned. */
+  const E = [.5, 1];
+  const turnVec = ([x, y], deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; };
+  const rectPts = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];   // clockwise on the page
+  const pt = (q, e, z) => `${(q[0] + e[0] * z).toFixed(2)},${(q[1] + e[1] * z).toFixed(2)}`;
+  // colours for a block's sides: [facing you, facing right] (the right-hand faces a shade darker)
+  const GREEN = ['#0b5a43', '#084534'], IVORY = ['#e9e8e0', '#d6d5cc'], IVORY_UP = ['#d9d8ce', '#c6c5bb'], BACK = ['#0e6a4e', '#0a5640'];
+  // The visible sides of a block whose top outline is pts (in the piece's own frame; r: how far the piece is turned,
+  // so its height still runs along E on the page). bands: its layers down from the top, [from, to, colours, class];
+  // or fills: one colour pair per edge of pts (for a tile standing up, whose faces differ).
+  function sides(pts, bands, r = 0, fills = null) {
+    const e = turnVec(E, -r), n = pts.length; let out = '';
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n], nx = b[1] - a[1], ny = a[0] - b[0];   // the edge's outward normal
+      const ln = Math.hypot(nx, ny), dot = (nx * e[0] + ny * e[1]) / ln;
+      if (dot <= .02) continue;                                                     // it faces away
+      const shade = Math.abs(turnVec([nx, ny], r)[0]) > Math.abs(turnVec([nx, ny], r)[1]) ? 1 : 0;   // on the page: right-facing or near-facing
+      (fills ? [[0, bands, fills[i], '']] : bands).forEach(([z0, z1, col, cls]) => {
+        const f = col[shade];
+        out += `<polygon${cls ? ` class="${cls}"` : ''} points="${pt(a, e, z0)} ${pt(b, e, z0)} ${pt(b, e, z1)} ${pt(a, e, z1)}" fill="${f}" stroke="${f}" stroke-width=".25" stroke-linejoin="round"/>`;
+      });
+    }
+    return out;
   }
-  const stack = (x, y, w, h, extra = '', lean = 0) => `<g ${extra}>` + (lean ? inner(lean > 0 ? x + w : x, y, h, lean) : '') +
-    // the sides hang below the top (leaning with the wall, on the side walls)
-    `<g${lean ? ` transform="matrix(1 0 ${(lean * LEAN / (2 * T)).toFixed(4)} 1 ${(-lean * LEAN / (2 * T) * (y + h)).toFixed(3)} 0)"` : ''}>${side(x, y + h + T, w, 'l1')}${side(x, y + h, w, 'l2')}</g>` +
-    `<g class="fc"><rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
-    `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/></g></g>`;
-  // one loose tile of the top layer (drawn around 0, 0): a face and one tile's side
-  const tile = (w, h, covered = false) => `<g class="stk single-tile${covered ? ' covered' : ''}">${side(-w / 2, h / 2, w, 'l1')}<g class="fc"><rect class="face" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
-    `<rect x="${-w / 2 + 1}" y="${-h / 2 + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/></g></g>`;
+  // the layers of a 2-high stack, face down (green back, ivory body, twice: t2 is the top tile, t1 the bottom one)
+  const STACK2 = [[0, G, GREEN, 't2'], [G, T, IVORY, 't2'], [T, T + G, GREEN, 't1'], [T + G, 2 * T, IVORY, 't1']];
+  const thick = (w, h) => T * Math.min(w, h) / 10;              // a tile's thickness goes with its size
+  const down1 = t => [[0, t * G / T, GREEN, ''], [t * G / T, t, IVORY, '']];          // one tile, face down
+  const up1 = t => [[0, t - t * G / T, IVORY_UP, ''], [t - t * G / T, t, GREEN, '']]; // one tile, face up
+  const jadeTop = (x, y, w, h, cls = '') => `<rect class="face${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
+    `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/>`;
+  // a wall stack: its sides (filled in by render, which knows how the stack is turned) and its top. A single tile
+  // ("single") hides the top tile's layers and its top drops one tile along E.
+  const stack = (x, y, w, h, extra = '') => `<g ${extra}><g class="sd"></g><g class="fc">${jadeTop(x, y, w, h)}</g></g>`;
+  // one loose tile of the top layer, drawn around (0, 0); once it sits on its stack only its top shows (the stack
+  // underneath draws the sides)
+  const tile = (w, h, r = 0, topOnly = false) => `<g class="stk single-tile">${topOnly ? '' : sides(rectPts(-w / 2, -h / 2, w, h), down1(T), r)}` +
+    `<g class="fc">${jadeTop(-w / 2, -h / 2, w, h)}</g></g>`;
+  // back of the table first: blocks whose rows overlap go left to right, otherwise top to bottom of the page
+  const behind = (a, b) => {
+    const [ax, ay, , ah] = stackRect(...a), [bx, by, , bh] = stackRect(...b);
+    const overlap = Math.min(ay + ah, by + bh) - Math.max(ay, by);
+    return overlap > 2 ? ax - bx : ay - by;
+  };
+  const WALL_ORDER = [];
+  for (let s = 0; s < 4; s++) for (let i = 0; i < 18; i++) WALL_ORDER.push([s, i]);
+  WALL_ORDER.sort(behind);
   const centre = (s, i) => { const [x, y, w, h] = stackRect(s, i); return [x + w / 2, y + h / 2]; };
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
 
@@ -83,50 +108,36 @@ const TABLE = (() => {
     return [[C + u, 232 + v], [232 + v, C - u], [C - u, 108 - v], [108 - v, C + u]][s].concat(0);
   }
 
-  // Every tile is drawn the same way as the wall: its top, then below it (toward the dealer, who's looking from the
-  // bottom of the table) its edge, as thick as a tile — a green back and an ivory body. Face down, the green is on
-  // top; face up, it's underneath. A tile's thickness goes with its size (the wall's tiles: 10 wide, T thick).
-  const edge = (x, y, w, t, faceUp) => {
-    // the ivory body: a shade darker under a face-up tile, so its side reads apart from the ivory top
-    const g = t * G / T, ivory = (yy, hh) => `<rect x="${x}" y="${yy}" width="${w}" height="${hh}" rx=".6" fill="${faceUp ? '#d9d8ce' : '#e9e8e0'}" stroke="rgba(0,0,0,.08)" stroke-width=".4"/>`;
-    return faceUp ? ivory(y, t - g + .3) + `<rect x="${x}" y="${y + t - g}" width="${w}" height="${g}" rx=".6" fill="#0b5a43"/>`
-                  : `<rect x="${x}" y="${y}" width="${w}" height="${g + .3}" fill="#0b5a43"/>` + ivory(y + g, t - g);
-  };
-  const thick = (w, h) => T * Math.min(w, h) / 10;
-  // a tile standing up in another player's hand, drawn around (0, 0). lean 0: West's, its back toward you;
-  // 1: North's (back leaning right, toward the middle); -1: South's (leaning left)
-  const STAND = 11, TT = 3;                                   // how tall it stands, and how thick it is
-  function standing(lean) {
-    const ivory = 'fill="#e9e8e0" stroke="rgba(0,0,0,.1)" stroke-width=".4"', green = 'fill="#0b5a43"';
-    if (!lean) return `<rect x="-4" y="${-TT - 3}" width="8" height="${TT}" rx=".8" ${ivory}/>` +
-      `<rect x="-4" y="${-4.2}" width="8" height="1.2" ${green}/>` +
-      `<rect x="-4" y="-3" width="8" height="${STAND}" rx="1.4" fill="url(#jade)"/><rect x="-3" y="-2.5" width="6" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/>`;
-    const dx = lean * STAND * LEAN / (2 * T), e = lean * TT / 2;   // the back runs from the top's inner edge, down and inward
-    return `<polygon points="${e},-4 ${e},4 ${e + dx},${4 + STAND} ${e + dx},${-4 + STAND}" fill="url(#jade)"/>` +
-      `<rect x="${-TT / 2}" y="-4" width="${TT}" height="8" rx=".8" ${ivory}/>` +
-      `<rect x="${lean > 0 ? TT / 2 - 1.2 : -TT / 2}" y="-4" width="1.2" height="8" ${green}/>`;
+  // A tile standing up in another player's hand, drawn around (0, 0), its front (the carved face) toward its owner:
+  // 'n' West's (at the top), 'w' North's (left), 'e' South's (right). From the dealer's seat you see its thin top
+  // and whichever of its faces look your way: West's and North's green backs, South's ivory fronts.
+  const STAND = 9, TT = 3;                                    // how tall a tile stands, and how thick it is
+  function standing(front) {
+    const along = front === 'n';                              // West's row runs across the page; the others' down it
+    const pts = along ? rectPts(-4, -TT / 2, 8, TT) : rectPts(-TT / 2, -4, TT, 8);
+    // edges in order: top, right, bottom, left
+    const fills = along ? [IVORY, IVORY, BACK, IVORY] : front === 'w' ? [IVORY, BACK, IVORY, IVORY] : [IVORY, IVORY, IVORY, BACK];
+    const gw = 1.1, top = along ? `<rect x="-4" y="${-TT / 2}" width="8" height="${TT}" rx=".7" fill="${IVORY[0]}"/><rect x="-4" y="${TT / 2 - gw}" width="8" height="${gw}" fill="${GREEN[0]}"/>`
+      : `<rect x="${-TT / 2}" y="-4" width="${TT}" height="8" rx=".7" fill="${IVORY[0]}"/><rect x="${front === 'w' ? TT / 2 - gw : -TT / 2}" y="-4" width="${gw}" height="8" fill="${GREEN[0]}"/>`;
+    return sides(pts, STAND, 0, fills) + top;
   }
-  // a face-down tile: jade top with a light rim, its edge below
-  const back = (x, y, w, h, extra = '') =>
-    `<g ${extra}>${edge(x, y + h - 1, w, thick(w, h) + 1, false)}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
-    `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/></g>`;
-  // a face-up tile: ivory top with the real art, its edge below. turn: which way the art faces (0 = toward the
-  // dealer; 90 / -90 / 180 for tiles lying in front of the other players), so only the art turns, never the edge
+  // a face-up tile: its sides (ivory body, green back underneath), then its ivory top with the real art. turn: which
+  // way the art faces (0 toward the dealer; 90 / -90 / 180 for tiles in front of the other players)
   const face = (x, y, w, h, k, turn = 0) => {
-    const side = Math.abs(turn) === 90, aw = side ? h : w, ah = side ? w : h;   // the art's own width and height
-    return `<g>${edge(x, y + h - 1, w, thick(w, h) + 1, true)}` +
+    const sideways = Math.abs(turn) === 90, aw = sideways ? h : w, ah = sideways ? w : h;   // the art's own width and height
+    return `<g>${sides(rectPts(x, y, w, h), up1(thick(w, h)))}` +
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h) * .16}" fill="url(#ivory)" stroke="rgba(0,0,0,.06)" stroke-width=".5"/>` +
       `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(${turn})"><svg x="${-aw * .44}" y="${-ah * .42}" width="${aw * .88}" height="${ah * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g></g>`;
   };
-  // Hong Kong dice: ivory, with the 1 and 4 in red. Drawn around (0, 0).
+  // Hong Kong dice: ivory cubes, with the 1 and 4 in red. Drawn around (0, 0), the same way as everything else.
   const PIPS = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]],
     4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]], 5: [[.26, .26], [.74, .26], [.5, .5], [.26, .74], [.74, .74]],
     6: [[.28, .24], [.72, .24], [.28, .5], [.72, .5], [.28, .76], [.72, .76]] };
-  function die(n, s = 26) {
+  const DIE = ['#e2e1d8', '#cfcec5'];
+  function die(n, s = 18) {
     const x = -s / 2, y = -s / 2;
-    let o = `<rect x="${x}" y="${y + 3}" width="${s}" height="${s}" rx="${s * .22}" fill="#c2c2ba"/>` +
-            `<rect x="${x}" y="${y + 2}" width="${s}" height="${s}" rx="${s * .22}" fill="#dcdcd6"/>` +
-            `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * .22}" fill="url(#ivory)" stroke="rgba(0,0,0,.08)" stroke-width=".6"/>`;
+    let o = sides(rectPts(x, y, s, s), [[0, s * .7, DIE, '']]) +
+            `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * .2}" fill="url(#ivory)" stroke="rgba(0,0,0,.08)" stroke-width=".5"/>`;
     if (n === '?') return o + text(0, s * .18, '?', `font-size="${s * .5}" font-weight="600" fill="var(--muted)"`);
     PIPS[n].forEach(([px, py]) => o += `<circle cx="${x + px * s}" cy="${y + py * s}" r="${s * (n === 1 ? .15 : .085)}" fill="${n === 1 || n === 4 ? '#c8141c' : '#111'}"/>`);
     return o;
@@ -155,31 +166,15 @@ const TABLE = (() => {
         </defs><g class="walls"></g><g class="over"></g>`;
       this.svg = svg;
       this.over = svg.querySelector('.over');
-      this.walls = []; this.stacks = [];
+      this.stacks = [[], [], [], []];
       const walls = svg.querySelector('.walls');
-      // the four walls go in from the back of the table forward (West, then the side walls, then the dealer's own),
-      // so a nearer wall always covers the edge of one behind it
-      const groups = [0, 1, 2, 3].map(() => document.createElementNS(NS, 'g'));
-      [2, 1, 3, 0].forEach(s => walls.appendChild(groups[s]));
-      for (let s = 0; s < 4; s++) {
-        const wg = groups[s];
-        wg.setAttribute('class', 'wall'); this.walls.push(wg);
-        // draw each wall from the back of the table forward, so every stack's edge sits over the one behind it
-        const order = [...Array(18).keys()];
-        if (s === 1) order.reverse();
-        const els = [];
-        for (const i of order) {
-          const [x, y, w, h] = stackRect(s, i);
-          // (where a side wall runs past a corner, its stacks beside the other wall's end have their inner face up
-          // against it, so there's none to see: the top of the left wall beside West's, and the stacks of the right
-          // wall beside the end of the dealer's)
-          const lean = s === 3 ? (y + h > IN ? 1 : 0) : s === 1 ? (y + h > IN2 && y < IN2 + LONG ? 0 : -1) : 0;
-          // side walls' stacks lean, so a single tile's top drops along the lean (see .lean-r / .lean-l in the CSS)
-          wg.insertAdjacentHTML('beforeend', stack(x, y, w, h, `class="stk${s === 3 ? ' lean-r' : s === 1 ? ' lean-l' : ''}"`, lean));
-          els[i] = wg.lastElementChild;
-        }
-        this.stacks.push(els);
-      }
+      // All 72 stacks, drawn from the back of the table forward so a nearer block always covers the sides of one
+      // behind it: by how far down the page each sits, and side by side (overlapping rows), left to right.
+      WALL_ORDER.forEach(([s, i]) => {
+        const [x, y, w, h] = stackRect(s, i);
+        walls.insertAdjacentHTML('beforeend', stack(x, y, w, h, 'class="stk"'));
+        this.stacks[s][i] = walls.lastElementChild;
+      });
     }
 
     /* Swap in the new pieces: keep and move the ones whose key is still there; new ones fly in from where they
@@ -245,15 +240,12 @@ const TABLE = (() => {
       const dealt = new Set(seq.slice(0, full).map(([s, i]) => s + ':' + i));
 
       // the walls (and, before they exist, the loose tiles)
-      const look = [[], [], [], []];   // each stack's opacity, offset and height, to work out which edges show
+      const loosePhase = step <= 1 || (step === 2 && sub === 0);
       for (let s = 0; s < 4; s++) {
-        const building = step === 2 && sub >= 1;
-        const [ox, oy] = building ? OUT[s] : [0, 0];
-        this.walls[s].style.opacity = 1;
-        this.walls[s].style.transform = `translate(${ox}px, ${oy}px)`;
+        const [ox, oy] = step === 2 && sub >= 1 ? OUT[s] : [0, 0];   // walls sit back while being built
         for (let i = 0; i < 18; i++) {
-          let lite = step === 2 && sub === 1 && !o.layers, counted = false, op = step === 0 ? 0 : 1, shift = [0, 0], r = 0;
-          if (step <= 1 || (step === 2 && sub === 0)) {
+          let lite = step === 2 && sub === 1 && !o.layers, counted = false, op = step === 0 ? 0 : 1, shift = [ox, oy], r = 0;
+          if (loosePhase) {
             const [lx, ly, lr] = loose(step, sub, o, s, i), [cx, cy] = centre(s, i);
             shift = [lx - cx, ly - cy]; r = lr;
           }
@@ -264,42 +256,38 @@ const TABLE = (() => {
           // replacements come from the end of the wall: the stack just right of the split
           if (step === 7 && sub >= 1 && s === bs && i === bi) op = .08;
           const g = this.stacks[s][i], top = g.querySelector('.face');
-          g.classList.toggle('single', (!!o.layers && step === 2 && sub === 1) || half === s + ':' + i);
+          // one tile high: loose in the middle, a first row with its second layer still to come, or a half-taken stack
+          const single = loosePhase || (!!o.layers && step === 2 && sub === 1) || half === s + ':' + i;
+          g.classList.toggle('single', single);
+          // its sides follow how it's turned, so its height always runs along E on the page
+          if (g.dataset.r !== String(r)) {
+            const [x, y, w, h] = stackRect(s, i);
+            g.querySelector('.sd').innerHTML = sides(rectPts(x, y, w, h), STACK2, r);
+            g.dataset.r = r;
+          }
+          const e = turnVec(E, -r);
+          g.querySelector('.fc').style.transform = single ? `translate(${(e[0] * T).toFixed(2)}px, ${(e[1] * T).toFixed(2)}px)` : '';
           top.style.fill = lite ? 'url(#jadeLite)' : 'url(#jade)';
           top.style.stroke = counted ? 'var(--red)' : 'none';
           top.style.strokeWidth = counted ? '1.4' : '0';
           g.style.opacity = op;
           g.classList.toggle('gone', op < .1);   // taken: just a faint outline of where it stood
           g.style.transform = `translate(${shift[0]}px, ${shift[1]}px) rotate(${r}deg)`;
-          look[s][i] = { op, shift: shift.join(','), single: g.classList.contains('single') };
         }
       }
-      // In the side walls the stacks run toward you, one in front of the next, so a stack's edge is hidden by the
-      // stack in front of it (otherwise it peeks out between them as stripes). It shows only where nothing stands in
-      // front: at the near end, or once that stack has been taken or moved apart at the split.
-      const walled = step >= 3 || (step === 2 && sub >= 1);
-      [1, 3].forEach(s => {
-        for (let i = 0; i < 18; i++) {
-          const ni = s === 1 ? i - 1 : i + 1, me = look[s][i], nb = look[s][ni];
-          const hidden = walled && !!nb && !nb.single && nb.shift === me.shift && nb.op >= me.op;
-          this.stacks[s][i].classList.toggle('covered', hidden);
-        }
-      });
 
       const opt = o; o = '';
 
       // the top layer of each wall, as its own tiles: loose in the scattered group until it's placed on its row
       if (opt.layers && step >= 1 && step <= 3) {
-        // back of the table first, and each side wall from its far end, so nearer tiles cover the edges behind them
-        for (const s of [2, 1, 3, 0]) for (let n = 0; n < 18; n++) {
-          const i = s === 1 ? 17 - n : n;
+        // in the same back-to-front order as the walls
+        for (const [s, i] of WALL_ORDER) {
           const [, , w, h] = stackRect(s, i), [cx, cy] = centre(s, i);
           let x, y, r = 0, placed = false;
           if (step === 1 || (step === 2 && sub <= 1)) [x, y, r] = loose(1, 1, { seed: (opt.seed || 0) + 3 }, s, i);
           else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy; placed = true; }
-          // on a side wall, a placed tile's edge shows only at the near end
-          const covered = placed && s % 2 === 1 && i !== (s === 1 ? 0 : 17);
-          o += K(`top${s}-${i}`, x, y, tile(w, h, covered), { r });
+          // once on its stack, only its top: the stack underneath (now 2 high) draws the sides
+          o += K(`top${s}-${i}`, x, y, tile(w, h, r, placed), { r });
         }
       }
 
@@ -343,7 +331,7 @@ const TABLE = (() => {
           // in the hand → high in the air → first bounce → up a little → second bounce → (rests at x, y)
           const path = [[C - 14 + k * 14, 236, spin * -340 - k * 40, 1.5], [x + [-10, 6, 14][k], y + 34, spin * -130, 1.05],
             [x + [-3, 1, 5][k], y + 18, spin * -70, 1.22], [x + [4, -3, -5][k], y + 6, spin * -22, 1], [x + [2, -1, -2][k], y + 2, spin * -8, 1.07]];
-          o += K(`d${k}`, x, y, `<ellipse cx="2" cy="16" rx="13" ry="3.5" fill="rgba(0,0,0,.12)"/>` + die(d), throwing ? { path } : {});
+          o += K(`d${k}`, x, y, die(d), throwing ? { path } : {});
         });
         if (!throwing) o += K('sum', C, C + 34, text(0, 0, `= ${total}`, 'font-size="14" font-weight="600" fill="var(--text)"'));
       }
@@ -378,10 +366,9 @@ const TABLE = (() => {
           return [x, y];
         };
         const tw = 11, th = 16.5, row = 297 + th / 2;   // below the side walls' near ends, edges and all
-        // the others' tiles stand up facing them, backs to the middle of the table: from the dealer's seat you see
-        // each one's thin top (ivory face side, green back side) and its green back. West's backs face you; North's
-        // and South's lean toward the middle, like the inner faces of their walls.
-        const HANDBACK = [null, standing(-1), standing(0), standing(1)];
+        // the others' tiles stand up facing them, backs to the middle of the table (see standing). Each hand fills
+        // from the back of the table forward, so every tile covers the sides of the one behind it.
+        const HANDBACK = [null, standing('e'), standing('n'), standing('w')];
         n.forEach((cnt, s) => {
           if (s === 0) {
             // step 7: two tiles are flowers (set aside at the right), replaced from the back of the wall; then the
@@ -402,8 +389,8 @@ const TABLE = (() => {
           }
           for (let k = 0; k < cnt; k++) {
             const off = (k - (cnt - 1) / 2) * 9, from = fromStack(s, k);
-            if (s === 1) o += K(`h1-${k}`, 298, C - off, HANDBACK[1], { from });
-            if (s === 2) o += K(`h2-${k}`, C - off, 40, HANDBACK[2], { from });
+            if (s === 1) o += K(`h1-${k}`, 298, C + off, HANDBACK[1], { from });
+            if (s === 2) o += K(`h2-${k}`, C + off, 40, HANDBACK[2], { from });
             if (s === 3) o += K(`h3-${k}`, 43, C + off, HANDBACK[3], { from });
           }
         });
@@ -412,7 +399,7 @@ const TABLE = (() => {
         // 2 South discards, 3 West draws, and so on.
         if (step === 7 && sub === 2 && opt.play !== undefined) {
           TURNS.forEach((s, t) => {
-            const drewAt = 2 * t + 1, end = [null, [298, C - 68], [C - 68, 40], [43, C + 68]][s];
+            const drewAt = 2 * t + 1, end = [null, [298, C + 68], [C + 68, 40], [43, C + 68]][s];
             const [ws, wi] = seq[Math.floor((53 + t) / 2)];
             if (opt.play === drewAt) o += K(`dr${s}`, ...end, HANDBACK[s], { from: centre(ws, wi) });
             if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], s % 2 ? face(-th / 2, -tw / 2, th, tw, PLAYED[t], [0, -90, 180, 90][s]) : face(-tw / 2, -th / 2, tw, th, PLAYED[t], 180), { sc: 1.4, from: end });

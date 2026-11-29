@@ -163,21 +163,10 @@ p.after { margin-top: 14px; }
 .hint, .subs li.cur p.hint { font-size: 12px; line-height: 16px; color: var(--muted); font-weight: 400; margin-top: 8px; }
 
 /* table picture */
-.wall { transition: transform .5s var(--ease), opacity .4s var(--ease); }
-/* each stack's sides (its two tiles) fold away while the tiles lie loose, and show once the rows are built */
-.stk .l1, .stk .l2 { transform-box: fill-box; transform-origin: top; transition: transform .6s var(--ease), opacity .4s var(--ease); }
-.flat .stk .l1, .flat .stk .l2 { transform: scaleY(0); }
+/* a stack's sides (filled in by table.js); one tile high, the top tile's layers go and its top drops (inline) */
+.stk .sd polygon { transition: opacity .4s var(--ease); }
 .stk .fc { transition: transform .5s var(--ease); }
-.stk.single .fc { transform: translateY(4.6px); }   /* one tile's thickness (T in table.js) */
-/* on the side walls, which lean toward the middle, it also moves half the lean (LEAN / 2 in table.js) that way */
-.stk.single.lean-r .fc { transform: translate(4.5px, 4.6px); }
-.stk.single.lean-l .fc { transform: translate(-4.5px, 4.6px); }
-.stk.single .l2 { opacity: 0; }
-.stk.covered .l1, .stk.covered .l2 { opacity: 0; }
-/* a side wall's inner face: hidden while the tiles lie loose; only the bottom tile's layers on a single tile */
-.stk .in polygon { transition: opacity .4s var(--ease); }
-.flat .stk .in polygon, .stk.single .in .in2 { opacity: 0; }
-.stk.gone .l1, .stk.gone .l2, .stk.gone .in polygon { opacity: 0; }   /* a taken stack: no edges, just a ghost of its top */   /* a side-wall stack's edge, hidden by the stack in front */
+.stk.single .t2, .stk.gone .sd polygon { opacity: 0; }   /* gone: a taken stack, just a ghost of its top */
 /* stacks turn about their own middle when they're loose (shuffling, piles) */
 .stk { transform-box: fill-box; transform-origin: center; transition: fill .35s var(--ease), opacity .45s var(--ease), transform .65s var(--ease); }
 /* things that arrive in an animation: they pop in, or (the discard) slide up from your hand */
@@ -186,7 +175,7 @@ p.after { margin-top: 14px; }
 @keyframes popIn { from { transform: scale(.3); opacity: 0; } }
 @keyframes slideUp { from { transform: translateY(120px) scale(.6); opacity: 0; } }
 /* jump straight to a frame (when an animation starts over) */
-.snap .wall, .snap .stk, .snap .over > g { transition: none !important; }
+.snap .stk, .snap .stk .fc, .snap .stk .sd polygon, .snap .over > g { transition: none !important; }
 /* every loose piece glides to its next place, and fades in or out */
 .over > g { transition: transform .6s var(--ease), opacity .4s var(--ease); }
 
