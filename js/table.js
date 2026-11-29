@@ -108,19 +108,8 @@ const TABLE = (() => {
     return [[C + u, 232 + v], [232 + v, C - u], [C - u, 108 - v], [108 - v, C + u]][s].concat(0);
   }
 
-  // A tile standing up in another player's hand, drawn around (0, 0), its front (the carved face) toward its owner:
-  // 'n' West's (at the top), 'w' North's (left), 'e' South's (right). From the dealer's seat you see its thin top
-  // and whichever of its faces look your way: West's and North's green backs, South's ivory fronts.
-  const STAND = 9, TT = 3;                                    // how tall a tile stands, and how thick it is
-  function standing(front) {
-    const along = front === 'n';                              // West's row runs across the page; the others' down it
-    const pts = along ? rectPts(-4, -TT / 2, 8, TT) : rectPts(-TT / 2, -4, TT, 8);
-    // edges in order: top, right, bottom, left
-    const fills = along ? [IVORY, IVORY, BACK, IVORY] : front === 'w' ? [IVORY, BACK, IVORY, IVORY] : [IVORY, IVORY, IVORY, BACK];
-    const gw = 1.1, top = along ? `<rect x="-4" y="${-TT / 2}" width="8" height="${TT}" rx=".7" fill="${IVORY[0]}"/><rect x="-4" y="${TT / 2 - gw}" width="8" height="${gw}" fill="${GREEN[0]}"/>`
-      : `<rect x="${-TT / 2}" y="-4" width="${TT}" height="8" rx=".7" fill="${IVORY[0]}"/><rect x="${front === 'w' ? TT / 2 - gw : -TT / 2}" y="-4" width="${gw}" height="8" fill="${GREEN[0]}"/>`;
-    return sides(pts, STAND, 0, fills) + top;
-  }
+  // a tile lying face down, drawn around (0, 0): green top with a light rim, its sides below like any block
+  const lying = (w, h) => sides(rectPts(-w / 2, -h / 2, w, h), down1(thick(w, h))) + jadeTop(-w / 2, -h / 2, w, h);
   // a face-up tile: its sides (ivory body, green back underneath), then its ivory top with the real art. turn: which
   // way the art faces (0 toward the dealer; 90 / -90 / 180 for tiles in front of the other players)
   const face = (x, y, w, h, k, turn = 0) => {
@@ -366,9 +355,9 @@ const TABLE = (() => {
           return [x, y];
         };
         const tw = 11, th = 16.5, row = 297 + th / 2;   // below the side walls' near ends, edges and all
-        // the others' tiles stand up facing them, backs to the middle of the table (see standing). Each hand fills
-        // from the back of the table forward, so every tile covers the sides of the one behind it.
-        const HANDBACK = [null, standing('e'), standing('n'), standing('w')];
+        // the others' tiles lie face down in a row in front of them, lengthwise like their wall. Each hand fills from
+        // the back of the table forward, so every tile covers the sides of the one behind it.
+        const HANDBACK = [null, lying(11, 8), lying(8, 11), lying(11, 8)];
         n.forEach((cnt, s) => {
           if (s === 0) {
             // step 7: two tiles are flowers (set aside at the right), replaced from the back of the wall; then the
