@@ -13,13 +13,16 @@
 /* ── Timeline · Up next ──
    No Next step button in the open step. Instead the step after it is the one thing that looks tappable: raised on a
    frosted, see-through card (the timeline's line shows faintly through it), with a grey "Up next" over its title. */
-.upnext .vrow .next-step:not(.again) { display: none; }
+.upnext .vrow .next-step:not(.again), .eyebrow .vrow .next-step:not(.again) { display: none; }
 .upnext .vrow.on + .vrow { margin-top: 10px; border-radius: 16px; background: rgba(255, 255, 255, .5);
                            -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
                            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75), 0 4px 16px rgba(0, 0, 0, .05), 0 0 0 1px rgba(0, 0, 0, .03); }
 .upnext .vrow.on + .vrow .pick { padding: 12px 16px 12px 16px; transition: transform .15s var(--ease); }
 .upnext .vrow.on + .vrow .pick:active { transform: scale(.98); }
-.upnext .vrow.on + .vrow b { display: flex; flex-direction: column; }
-.upnext .vrow.on + .vrow b::before { content: "Up next"; margin-bottom: 2px; font-family: "SF Pro Display", -apple-system, system-ui, sans-serif;
+.upnext .vrow.on + .vrow b, .eyebrow .vrow.on + .vrow b { display: flex; flex-direction: column; }
+.upnext .vrow.on + .vrow b::before, .eyebrow .vrow.on + .vrow b::before { content: "Up next"; margin-bottom: 2px; font-family: "SF Pro Display", -apple-system, system-ui, sans-serif;
                                      font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0; color: #6c6c6c; }   /* (the grey of the steps' words) */
 .upnext .vrow.on + .vrow + .vrow { margin-top: 10px; }   /* (the same room under the card as over it) */
+
+/* ── Timeline · Eyebrow ──
+   The same, with only the grey "Up next" over the next step's title: no card, nothing else (the rules above, .eyebrow) */
