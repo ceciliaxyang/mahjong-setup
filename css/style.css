@@ -57,9 +57,10 @@ html, body { overflow: hidden; }
 /* the picture has no words of its own: the steps say what's happening */
 /* 410 tall on every phone, as in Figma (the 315px table inside stays readable on small phones, and big ones don't
    gain empty picture); plus the notch, where there is one */
-/* the picture: tall enough for the table to fill the width (465, plus the notch) where the screen has room, keeping
-   about 340 under it for the steps; on shorter screens it gives way, down to 410 */
-.visual.bare { height: calc(clamp(410px, 100dvh - 340px, 465px) + env(safe-area-inset-top)); min-height: 0; }
+/* the picture: as tall as the screen allows (up to 465, plus the notch), keeping about 340 under it for the steps, and
+   never so big the side players' names (just outside the table) run off the screen's edges (95.7vw + 49: the table's
+   width less room for them; the table is the picture's height less 95); never under 410 */
+.visual.bare { height: calc(max(410px, min(100dvh - 340px, 465px, 95.7vw + 49px)) + env(safe-area-inset-top)); min-height: 0; }
 .visual.bare > svg { top: calc(50px + env(safe-area-inset-top)); bottom: 45px; height: calc(100% - 95px - env(safe-area-inset-top)); }
 
 /* the starting screen (.app.start), as in the Figma mock: on beige, the heap of tiles close up and cropped by the top
