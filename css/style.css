@@ -106,7 +106,7 @@ html:has(.app.start) body { background: var(--beige); }
 /* timeline: all the steps down a line; only the selected one opens to its instruction */
 .tl { position: relative; }
 /* As in Figma (step 2): rows 16 apart, the selected step a white card with a soft shadow */
-.tl::before { content: ""; position: absolute; left: 29px; top: 22px; bottom: 22px; width: 1px; background: #dfdcd6; }
+.tl::before { content: ""; position: absolute; left: 28.5px; top: 22px; bottom: 22px; width: 1px; background: #dfdcd6; }
 .tl > li + li { margin-top: 16px; }
 .vrow { position: relative; border-radius: 20px; transition: background .25s var(--ease), box-shadow .25s var(--ease), padding .25s var(--ease); }
 .vrow.on { background: #fff; padding: 16px 0; box-shadow: 0 8px 24px rgba(0, 0, 0, .1), 0 2px 16px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .02); }
@@ -285,7 +285,7 @@ p.after { margin-top: 14px; }
   body { background: var(--beige); }
   .app { flex-direction: row; max-width: 1280px; margin: 0 auto; }
   .visual { flex: 1; height: auto; padding: 0; }
-  .visual > svg { left: 40px; right: 40px; top: 88px; bottom: 96px; width: calc(100% - 80px); height: calc(100% - 184px); }
+  .visual > svg { left: 96px; right: 40px; top: 88px; bottom: 96px; width: calc(100% - 136px); height: calc(100% - 184px); }   /* more room at the left */
   .visual .cap { left: 40px; right: 40px; bottom: 36px; font-size: 16px; line-height: 22px; }
   .here { top: 36px; left: 40px; right: 40px; font-size: 16px; line-height: 20px; }
   .here .n { width: 28px; height: 28px; font-size: 13px; }
@@ -303,7 +303,11 @@ p.after { margin-top: 14px; }
   .fab { right: 28px; bottom: 28px; }
   .panel.stepview .fab { bottom: 96px; }
   .pane { padding: 20px 28px 32px; }
-  .vrow .pick { padding: 10px 10px 10px 9px; }
+  /* the steps sit in the middle of the window, top to bottom (from the top once they're taller than it) */
+  #timeline { display: flex; flex-direction: column; }
+  #timeline { padding-bottom: 32px; }   /* (no floating switch here for now, so no room kept for it) */
+  #timeline > .note-slot { margin-top: auto; }   /* (with the hand note, when there is one, as one group) */
+  #timeline > .tl { margin-bottom: auto; }
   #detail { padding: 20px 32px 32px; }
   #detail h2 { font-size: 28px; line-height: 32px; letter-spacing: -.8px; }
 }
