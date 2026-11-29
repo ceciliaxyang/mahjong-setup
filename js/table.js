@@ -256,10 +256,10 @@ const TABLE = (() => {
      words. The dealer (or whoever's lit up: the wall being broken, whose turn it is) has a red circle with the wind in
      white. Sizes are Figma's pixels in the picture's units (the 368-unit table is 315px wide on a phone: ×1.17). At
      the sides, East · Dealer goes on two lines to fit. SEAT_AT: the middle of each circle. */
-  const SEAT_AT = [[C, 323.6], [338.8, C - 8.2], [C, 0], [0.6, C - 8.2]], SEAT_ROT = [0, 0, 0, 0];
-  // once hands are on the table (the deal on), the bottom player's label moves to the right of their hand (their
-  // hand row would cover it; the left end is where they draw tiles)
-  const seatAt = (s, hands) => hands && s === 0 ? [282, 312] : SEAT_AT[s];
+  // (out at the edges of the picture, as in Figma: past the table's own margin, so the svg lets them show)
+  const SEAT_AT = [[C, 335.3], [362.2, C - 7.6], [C, -21], [-22.8, C - 7.6]], SEAT_ROT = [0, 0, 0, 0];
+  // (the same place whether or not hands are on the table: at the edges they're clear of them)
+  const seatAt = (s, hands) => SEAT_AT[s];
   // each player's hand total during the deal: beside the circle at the top and bottom, under the name at the sides
   // (beside it would sit on their hand). [x, y, text-anchor]
   const UNDER_SEAT = [0, 1, 2, 3].map(s => { const [x, y] = seatAt(s, true); return s % 2 ? [x, y + 46, 'middle'] : [x + 21, y, 'start']; });
@@ -512,7 +512,7 @@ const TABLE = (() => {
           const [ws, wi] = seq[Math.min(m, 26)], [x, y] = centre(ws, wi);
           return [x, y];
         };
-        const tw = W - 1, th = LONG, row = 305 + th / 2;   // every tile is the wall's size; the row sits below the side walls' near ends
+        const tw = W - 1, th = LONG, row = 300 + th / 2;   // every tile is the wall's size; the row sits below the side walls' near ends, clear of the label under it
         // the others' tiles lie face down in a row in front of them, lengthwise like their wall. Each hand fills from
         // the back of the table forward, so every tile covers the sides of the one behind it.
         const HANDBACK = [null, lying(th, tw), lying(tw, th), lying(th, tw)];

@@ -26,6 +26,7 @@ ol { list-style: none; }
 .visual > svg { position: absolute; left: 10px; right: 10px; top: calc(44px + env(safe-area-inset-top)); bottom: 46px;
               width: calc(100% - 20px); height: calc(100% - 90px - env(safe-area-inset-top)); transition: opacity .2s var(--ease); }
 .visual > svg.fade { opacity: 0; }
+.visual > svg { overflow: visible; }   /* the player labels sit out past the table's margin */
 /* what's happening in the picture right now */
 .visual .cap { position: absolute; left: 16px; right: 16px; bottom: 6px; height: 40px; display: flex; align-items: center; justify-content: center;
        text-align: center; font-size: 14px; line-height: 19px; font-weight: 500; color: var(--text); text-wrap: balance; }
@@ -79,7 +80,7 @@ html:has(.app.start) body { background: var(--beige); }
 .fab button[aria-pressed="true"] { background: var(--text); color: #fff; }
 .fab svg { width: 16px; height: 16px; }
 .panel.stepview .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }   /* above Back / Next */
-#timeline { padding-right: 10px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }   /* the card reaches 10 from the edge, as in Figma */      /* room under the last step */
+#timeline { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }      /* room under the last step */
 .pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
 .pane[hidden] { display: none !important; }
 
@@ -101,7 +102,7 @@ html:has(.app.start) body { background: var(--beige); }
 .vrow.on b { font-size: 21px; line-height: 22px; font-weight: 400; color: var(--text); letter-spacing: -.012em; }
 .vrow .full { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease); }
 /* the instruction lines up under the title */
-.vrow .full > div { overflow: hidden; padding: 0 14px 0 52px; }
+.vrow .full > div { overflow: hidden; padding: 0 32px 0 51px; }
 .vrow.on .full { grid-template-rows: 1fr; }
 .vrow.on .full > div { padding-bottom: 14px; }
 .vrow .full p { font-size: 16px; line-height: 18px; font-weight: 400; letter-spacing: -.002em; color: #6c6c6c; }
@@ -116,6 +117,11 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; font-weight: 600; letter-sp
 .vrow .stepper button:hover { background: var(--pill-hover); }
 .vrow .stepper output { min-width: 36px; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--text); }
 .vrow .roll { margin-top: 14px; }
+/* Next step, at the bottom of the open step: small and dark, like a chip that's on */
+.next-step { display: inline-flex; margin-top: 22px; padding: 10px 14px; border-radius: 32px; background: var(--text); color: #fff;
+             font-size: 14px; line-height: 18px; font-weight: 500; transition: transform .15s ease, opacity .15s ease; }
+.next-step:hover { opacity: .85; }
+.next-step:active { transform: scale(.97); }
 /* a number to step up and down (the dice total) */
 .stepper { display: flex; align-items: center; background: var(--pill); border-radius: 32px; }
 .stepper button { width: 40px; height: 40px; font-size: 20px; line-height: 1; text-align: center; color: var(--text); border-radius: 50%; }
