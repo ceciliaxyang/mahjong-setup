@@ -24,10 +24,10 @@
   });
   apply();
 
-  // a second switch: how things move (Natural is the app's; Natural + walls, a trial: table.js wallHint)
+  // a second switch: how things move (Natural + walls is the app's: table.js glide, wallHint)
   const MKEY = 'mahjong-setup-lab-motion', svg = document.getElementById('table');
   const MOTIONS = { current: false, natural: true, walls: 'walls' };
-  let mode = localStorage.getItem(MKEY); if (!(mode in MOTIONS)) mode = 'natural';
+  let mode = localStorage.getItem(MKEY); if (!(mode in MOTIONS)) mode = 'walls';   // (the app's)
   const motion = document.createElement('div');
   motion.className = 'lab lab-motion'; motion.setAttribute('role', 'group'); motion.setAttribute('aria-label', 'Motion');
   motion.innerHTML = '<span>Motion</span><button data-m="current">Current</button><button data-m="natural">Natural</button><button data-m="walls">Natural + walls</button>';

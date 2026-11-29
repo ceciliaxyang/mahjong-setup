@@ -88,7 +88,7 @@ const $ = s => document.querySelector(s);
 const svg = $('#table');
 const table = new TABLE.TableView(svg);
 // natural motion: moves timed by distance, a small stagger, a lift and a settle, beats paced like a person (table.js glide, anim.js beat)
-table.natural = true; svg.classList.add('nat');
+table.natural = 'walls'; svg.classList.add('nat');   // ('walls': building the wall too, row by row and wall by wall: table.js wallHint)
 let player = null, shown = null, fading = null;
 
 function picture(i, how) {

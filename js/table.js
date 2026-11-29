@@ -342,7 +342,7 @@ const TABLE = (() => {
     ], { duration: dur, delay, easing: 'cubic-bezier(.45, 0, .25, 1)', fill: 'backwards' });
     el._nat.onfinish = () => { el._nat = null; };
   }
-  /* "Natural + walls" (view.natural === 'walls', a trial): building the wall the way people do. Each player lays their
+  /* Natural + walls (view.natural === 'walls', on in the app; still to be tuned): building the wall the way people do. Each player lays their
      row one stack after another along it (and the top layer after, the same way), all four at once give or take a
      moment; pushing the walls in, each wall slides as one piece, a moment apart from the others, with no lift. */
   function wallHint(view, step, s, i) {
