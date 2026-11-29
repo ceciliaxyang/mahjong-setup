@@ -43,7 +43,22 @@ const TABLE = (() => {
   // drops its face by one tile and hides l2. Laid flat (before the walls exist) the sides fold away.
   const side = (x, y, w, cls) => `<g class="${cls}"><rect x="${x}" y="${y}" width="${w}" height="${G + .2}" fill="#0b5a43"/>` +
     `<rect x="${x}" y="${y + G}" width="${w}" height="${T - G}" rx=".6" fill="#e9e8e0" stroke="rgba(0,0,0,.08)" stroke-width=".4"/></g>`;
-  const stack = (x, y, w, h, extra = '') => `<g ${extra}>${side(x, y + h + T, w, 'l1')}${side(x, y + h, w, 'l2')}` +
+  // The side walls run toward the dealer, so from the dealer's seat you also see each one's inner face (the long side
+  // facing the middle), leaning in: lean is +1 for the left wall (its inner face on the right), -1 for the right
+  // wall. The face shows the two tiles' layers (green back, ivory body, twice) as stripes along the wall, and the
+  // near end's sides lean the same way.
+  const LEAN = 9;   // how far the base of a 2-high stack sits toward the middle of the table, past its top
+  function inner(x, y, h, lean) {
+    const dx = lean * LEAN, dy = 2 * T;
+    const bands = [[0, G, '#0b5a43', 'in2'], [G, T, '#e9e8e0', 'in2'], [T, T + G, '#0b5a43', 'in1'], [T + G, 2 * T, '#e9e8e0', 'in1']];
+    return '<g class="in">' + bands.map(([a, b, fill, cls]) => {
+      const f0 = a / dy, f1 = b / dy, P = (f, yy) => `${(x + f * dx).toFixed(2)},${(yy + f * dy).toFixed(2)}`;
+      return `<polygon class="${cls}" points="${P(f0, y)} ${P(f0, y + h)} ${P(f1, y + h)} ${P(f1, y)}" fill="${fill}"${fill === '#e9e8e0' ? ' stroke="rgba(0,0,0,.06)" stroke-width=".3"' : ''}/>`;
+    }).join('') + '</g>';
+  }
+  const stack = (x, y, w, h, extra = '', lean = 0) => `<g ${extra}>` + (lean ? inner(lean > 0 ? x + w : x, y, h, lean) : '') +
+    // the sides hang below the top (leaning with the wall, on the side walls)
+    `<g${lean ? ` transform="matrix(1 0 ${(lean * LEAN / (2 * T)).toFixed(4)} 1 ${(-lean * LEAN / (2 * T) * (y + h)).toFixed(3)} 0)"` : ''}>${side(x, y + h + T, w, 'l1')}${side(x, y + h, w, 'l2')}</g>` +
     `<g class="fc"><rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
     `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/></g></g>`;
   // one loose tile of the top layer (drawn around 0, 0): a face and one tile's side
@@ -142,7 +157,10 @@ const TABLE = (() => {
         const els = [];
         for (const i of order) {
           const [x, y, w, h] = stackRect(s, i);
-          wg.insertAdjacentHTML('beforeend', stack(x, y, w, h, 'class="stk"'));
+          // (where the left wall runs past the corner, its inner face is up against the end of West's wall, so
+          // there's none to see; the right wall's near end is covered by the dealer's wall in front of it)
+          const lean = s === 3 ? (y + h > IN ? 1 : 0) : s === 1 ? -1 : 0;
+          wg.insertAdjacentHTML('beforeend', stack(x, y, w, h, 'class="stk"', lean));
           els[i] = wg.lastElementChild;
         }
         this.stacks.push(els);

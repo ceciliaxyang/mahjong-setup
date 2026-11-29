@@ -170,7 +170,10 @@ p.after { margin-top: 14px; }
 .stk .fc { transition: transform .5s var(--ease); }
 .stk.single .fc { transform: translateY(4.6px); }   /* one tile's thickness (T in table.js) */
 .stk.single .l2 { opacity: 0; }
-.stk.covered .l1, .stk.covered .l2 { opacity: 0; }   /* a side-wall stack's edge, hidden by the stack in front */
+.stk.covered .l1, .stk.covered .l2 { opacity: 0; }
+/* a side wall's inner face: hidden while the tiles lie loose; only the bottom tile's layers on a single tile */
+.stk .in polygon { transition: opacity .4s var(--ease); }
+.flat .stk .in polygon, .stk.single .in .in2 { opacity: 0; }   /* a side-wall stack's edge, hidden by the stack in front */
 /* stacks turn about their own middle when they're loose (shuffling, piles) */
 .stk { transform-box: fill-box; transform-origin: center; transition: fill .35s var(--ease), opacity .45s var(--ease), transform .65s var(--ease); }
 /* things that arrive in an animation: they pop in, or (the discard) slide up from your hand */
