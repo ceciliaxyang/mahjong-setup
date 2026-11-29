@@ -164,6 +164,8 @@ function render() {
     const row = tl.querySelector('.vrow.on');
     const show = () => {   // (it only scrolls when it needs to)
       if (!row || !row.classList.contains('on')) return;
+      // the first step (as a new hand starts): right back to the top of the list, the hand note above it included
+      if (state.step === 0) { if (tl.scrollTop > 0) tl.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       const top = row.getBoundingClientRect().top - tl.getBoundingClientRect().top + tl.scrollTop, bottom = top + row.offsetHeight + 88;   // 88: room for the floating switch
       // (its top kept below the list's faded top edge, 32 deep)
       if (top < tl.scrollTop + 32 && tl.scrollTop > 0) tl.scrollTo({ top: Math.max(0, top - 32), behavior: 'smooth' });
