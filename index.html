@@ -11,6 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Klee+One:wght@600&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC%E7%A2%B0%E6%A7%93%E5%90%83%E4%B8%9C%E5%8F%91%E5%85%B0%E6%9D%A0%E8%90%AC">
+<!-- the starting screen's title: Instrument Serif, as in the Figma mock -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap&text=Mahjong%20Setup">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -18,10 +20,13 @@
   <section class="visual bare" aria-label="The table">
     <div class="here" id="here"><button class="pp" id="pp" aria-label="Pause"></button></div>
     <svg id="table" role="img" aria-label="Top-down view of the mahjong table for this step"></svg>
-    <!-- the starting screen: the tiles shuffling face down, the name above them and Get started below -->
+    <!-- the starting screen: the tiles close up, then the name, a line on what this is, and Get started -->
     <div class="intro" id="intro">
-      <h1>Mahjong Setup</h1>
-      <button class="btn" id="go">Get started</button>
+      <div class="copy">
+        <h1>Mahjong Setup</h1>
+        <p>A step-by-step guide to setting up a real game of Hong Kong mahjong.</p>
+        <button class="btn" id="go">Get started</button>
+      </div>
     </div>
   </section>
   <section class="panel">

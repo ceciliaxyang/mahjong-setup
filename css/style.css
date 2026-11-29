@@ -3,6 +3,7 @@
   --line: #ddd; --hair: #ebebeb; --pill: #f2f2f2; --pill-hover: #e8e8e8; --red: #c8302c;
   --back: #0e6a4e; --face: #f7f7f5; --edge: #dcdcd6; --spring: cubic-bezier(.34, 1.56, .64, 1); --back-mid: #5e9c86; --back-soft: #e3f0eb; --felt: #f7f7f7;
   --ease: cubic-bezier(.2, .8, .2, 1);
+  --beige: #f4f2ec; --title-green: #114e38; --start-red: #d7251c;   /* the starting screen */
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
@@ -43,21 +44,29 @@ ol { list-style: none; }
 .visual.bare { height: min(44dvh, calc(100vw + 20px)); min-height: 260px; }
 .visual.bare > svg { top: calc(52px + env(safe-area-inset-top)); bottom: 8px; height: calc(100% - 60px - env(safe-area-inset-top)); }
 
-/* the starting screen (.app.start): the picture fills the screen with the tiles shuffling, the name above them and
-   Get started below. Pressing it, the picture shrinks back to its place (the tiles with it, into the first step's
-   heap) and the steps come up from underneath */
-.visual, .visual > svg { transition: height .7s var(--ease), top .7s var(--ease), opacity .2s var(--ease); }
+/* the starting screen (.app.start), as in the Figma mock: on beige, the heap of tiles close up and cropped by the top
+   of the screen, with the name, a line on what this is and Get started below it. The heap is sized by the screen's
+   height (1.75 times it, its middle a little above the top), so it sits the same way on any screen. Pressing Get
+   started, the picture shrinks back to its place (the tiles with it, into the first step's heap), the beige goes to
+   the table's grey, and the steps come up from underneath */
+.visual { overflow: hidden; }
+.visual, .visual > svg { transition: height .7s var(--ease), top .7s var(--ease), left .7s var(--ease), width .7s var(--ease),
+                         background-color .7s var(--ease), opacity .2s var(--ease); }
 .panel > * { transition: opacity .4s var(--ease) .35s; }
-.app.start .visual.bare { height: 100dvh; min-height: 100dvh; }
-.app.start .visual.bare > svg { top: calc(112px + env(safe-area-inset-top)); height: calc(100% - 112px - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.app.start .visual.bare { height: 100dvh; min-height: 100dvh; background: var(--beige); }
+html:has(.app.start) body { background: var(--beige); }
+.app.start .visual.bare > svg { top: -92.5dvh; left: calc(50% - 87.5dvh); width: 175dvh; height: 175dvh; }
 .app.start .here, .app.start .panel > * { opacity: 0; pointer-events: none; transition: none; }
 .intro { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity .3s var(--ease), visibility 0s .3s; }
 .app:not(.start) .intro { opacity: 0; visibility: hidden; }
 .app.start .intro { transition: opacity .5s var(--ease); }
-.intro h1 { position: absolute; left: 16px; right: 16px; top: calc(52px + env(safe-area-inset-top)); text-align: center;
-            font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -.8px; color: var(--fg); }
-.intro .btn { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: calc(52px + env(safe-area-inset-bottom)); width: min(280px, calc(100% - 48px));
-              pointer-events: auto; }
+.intro .copy { position: absolute; left: 0; right: 0; bottom: calc(51px + env(safe-area-inset-bottom)); display: flex; flex-direction: column;
+               align-items: center; text-align: center; }
+.intro h1 { font-family: "Instrument Serif", Georgia, serif; font-size: min(72px, 18vw); line-height: .96; font-weight: 400; letter-spacing: -.04em;
+            color: var(--title-green); white-space: nowrap; }
+.intro p { margin-top: 12px; width: 260px; font-size: 16px; line-height: 18px; letter-spacing: -.2px; color: #6c6c6c; }
+.intro .btn { flex: none; margin-top: 32px; padding: 14px 40px; min-width: 168px; font-size: 16px; line-height: 20px; font-weight: 500;
+              background: var(--start-red); color: #fff; pointer-events: auto; }
 
 /* the two views: the whole timeline, or one step at a time */
 /* the floating toggle between the two views: two icons, the current one filled */
@@ -229,11 +238,11 @@ p.after { margin-top: 14px; }
   .visual.bare > svg { top: 72px; bottom: 40px; height: calc(100% - 112px); }
   .panel { transition: width .7s var(--ease); }
   .app.start .visual.bare { height: auto; min-height: 0; }
-  .app.start .visual.bare > svg { top: 140px; height: calc(100% - 140px - 150px); }
   .app.start .panel { width: 0; box-shadow: none; }
   .panel > .pane { min-width: 440px; }   /* the steps keep their width while the panel slides open */
-  .intro h1 { top: 64px; font-size: 32px; line-height: 36px; }
-  .intro .btn { bottom: 64px; }
+  .intro .copy { bottom: 64px; }
+  .intro h1 { font-size: 96px; }
+  .intro p { width: 320px; font-size: 18px; line-height: 22px; }
   .fab { right: 28px; bottom: 28px; }
   .panel.stepview .fab { bottom: 96px; }
   .pane { padding: 20px 28px 32px; }
