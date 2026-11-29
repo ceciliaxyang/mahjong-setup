@@ -292,7 +292,7 @@ p.after { margin-top: 14px; }
   .here .of { font-size: 14px; line-height: 18px; }
   .panel { flex: none; width: 440px; border-top: 0; background: var(--bg); }   /* no line between the picture and the steps: one beige page */
   .visual.bare { height: auto; }
-  .visual.bare > svg { top: 72px; bottom: 40px; height: calc(100% - 112px); }
+  .visual.bare > svg { top: 48px; bottom: 24px; height: calc(100% - 72px); }   /* as much room for the tiles as the window gives */
   .panel { transition: width .7s var(--ease); }
   .app.start .visual.bare { height: auto; min-height: 0; }
   .app.start .panel { width: 0; box-shadow: none; }

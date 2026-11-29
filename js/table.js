@@ -270,6 +270,14 @@ const TABLE = (() => {
   const seatAt = (s, hands) => SEAT_AT[s];
   // count: during the deal, how many tiles the player ends up with, in red in their label (as in Figma's step 5): after
   // the name at the top and bottom, on a line of its own under it at the sides
+  // On a phone the picture is 315px wide; on desktop it's drawn much bigger, so the labels are scaled back down to
+  // the size they are on a phone (the tiles get the extra room). The size the picture will settle at, from the layout
+  // (not measured, since it may be mid-transition): see the desktop rules in style.css.
+  const labelScale = () => {
+    if (!matchMedia('(min-width: 860px)').matches) return 1;
+    const visualW = Math.min(innerWidth, 1280) - 440, size = Math.min(visualW - 136, innerHeight - 48 - 24);
+    return Math.min(1, 315 / size);
+  };
   const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s], count = 0) => {
     const words = dealer ? 'East · Dealer' : SEATS[wind];
     const lines = s % 2 && dealer ? words.split(' · ') : [words];
@@ -281,7 +289,7 @@ const TABLE = (() => {
       lines.map((l, j) => `<text x="0" y="${39.2 + j * 14}" text-anchor="middle" ${name}>${l}${tiles && !(s % 2) && j === lines.length - 1 ? ` <tspan ${red}>${tiles}</tspan>` : ''}</text>`).join('') +
       (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" font-size="14" letter-spacing="-.002em" ${red}>${tiles}</text>` : '');
     // (keyed by seat and name only, so lighting up is redrawn in place: one red label at a time, no crossfade)
-    return K(`seat${s}:${words}`, x, y, inner, { r: SEAT_ROT[s] });
+    return K(`seat${s}:${words}`, x, y, inner, { r: SEAT_ROT[s], sc: labelScale() });
   };
   // Figma's Setup / Flower marker (24 × 24): five red petals round a white middle
   const FLOWER = [[12, 7.37], [16.4, 10.58], [14.73, 15.74], [9.27, 15.74], [7.59, 10.58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.94" fill="#c8302c"/>`).join('') +
