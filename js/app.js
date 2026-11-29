@@ -340,11 +340,11 @@ $('#go').addEventListener('click', () => {
 });
 
 /* ═════════ developer settings ═════════
-   Kept on this device, apart from the game: how the steps are shown, as cards (the default) or as the timeline.
+   Kept on this device, apart from the game: how the steps are shown, as the timeline (the default) or as cards.
    Opened by tapping three times, quickly, in the empty space under the last step (an invisible strip the width of
    the list). */
 const DEV_KEY = 'mahjong-setup-dev';
-const dev = (() => { try { return { steps: 'cards', ...JSON.parse(localStorage.getItem(DEV_KEY)) }; } catch (e) { return { steps: 'cards' }; } })();
+const dev = (() => { try { return { steps: 'timeline', ...JSON.parse(localStorage.getItem(DEV_KEY)) }; } catch (e) { return { steps: 'timeline' }; } })();   // (the timeline by default; cards in developer settings)
 const applyDev = () => $('.app').classList.toggle('cards', dev.steps === 'cards');
 applyDev();
 // (hidden: an invisible spot under the last step, tapped three times within a second and a half)
