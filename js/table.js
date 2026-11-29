@@ -59,7 +59,10 @@ const TABLE = (() => {
       const ln = Math.hypot(nx, ny), dot = (nx * e[0] + ny * e[1]) / ln;
       if (dot <= .02) continue;                                                     // it faces away
       const shade = Math.abs(turnVec([nx, ny], r)[0]) > Math.abs(turnVec([nx, ny], r)[1]) ? 1 : 0;   // on the page: right-facing or near-facing
-      (fills ? [[0, bands, fills[i], '']] : bands).forEach(([z0, z1, col, cls]) => {
+      // the first layer starts a little up under the top face, so the sides meet the top's rounded corners
+      // without a notch or a seam (the top, drawn after, covers the overlap)
+      (fills ? [[0, bands, fills[i], '']] : bands).forEach(([z0, z1, col, cls], k) => {
+        if (k === 0) z0 -= 1.2;
         const f = col[shade];
         out += `<polygon${cls ? ` class="${cls}"` : ''} points="${pt(a, e, z0)} ${pt(b, e, z0)} ${pt(b, e, z1)} ${pt(a, e, z1)}" fill="${f}" stroke="${f}" stroke-width=".25" stroke-linejoin="round"/>`;
       });
@@ -71,7 +74,7 @@ const TABLE = (() => {
   const thick = (w, h) => T * Math.min(w, h) / 10;              // a tile's thickness goes with its size
   const down1 = t => [[0, t * G / T, GREEN, ''], [t * G / T, t, IVORY, '']];          // one tile, face down
   const up1 = t => [[0, t - t * G / T, IVORY_UP, ''], [t - t * G / T, t, GREEN, '']]; // one tile, face up
-  const jadeTop = (x, y, w, h, cls = '') => `<rect class="face${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
+  const jadeTop = (x, y, w, h, cls = '') => `<rect class="face${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2" fill="url(#jade)"/>` +
     `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/>`;
   // a wall stack: its sides (filled in by render, which knows how the stack is turned) and its top. A single tile
   // ("single") hides the top tile's layers and its top drops one tile along E.
