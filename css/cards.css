@@ -12,3 +12,5 @@
 .cards .vrow.on b { font-size: 24px; line-height: 26px; }
 .cards .vrow .full > div { padding: 0 16px 0 52px; }        /* lined up with the title (16 + 24 + 12) */
 .cards .vrow.on .full > div { padding-bottom: 12px; }
+/* no Next step buttons here: tap a card to go to that step (Start the next hand, on the last card, stays) */
+.cards .vrow .next-step { display: none; }
