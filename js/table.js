@@ -230,14 +230,16 @@ const TABLE = (() => {
     `${fade ? ' data-fade="1"' : ''}${exit ? ` data-exit="${tf(exit[0], exit[1])}"` : ''}` +
     `${path ? ` data-path="${path.map(p => tf(...p)).join('|')}"` : ''}><g class="${cls}">${inner}</g></g>`;
   // seat labels sit outside the walls, turned to face their side of the table
-  const SEAT_AT = [[C, 330], [328, C], [C, 16], [12, C]], SEAT_ROT = [0, -90, 0, 90];
+  const SEAT_AT = [[C, 330], [328, C], [C, 6], [12, C]], SEAT_ROT = [0, -90, 0, 90];
+  // just under each name (in its own reading direction): where that player's hand total goes during the deal
+  const UNDER_SEAT = [[C, 346], [344, C], [C, 22], [-4, C]];
   const seatLabel = (s, words, hot) => K(`seat${s}:${words}:${hot}`, SEAT_AT[s][0], SEAT_AT[s][1],
     text(0, 4, words, `font-size="11" font-weight="600" letter-spacing=".04em" fill="${hot ? 'var(--red)' : 'var(--muted)'}"`), { r: SEAT_ROT[s] });
   const midLabel = (words, y = C + 4, size = 14) => words ? K(`mid:${words}`, C, y, text(0, 0, words, `font-size="${size}" font-weight="600" fill="var(--text)"`)) : '';
 
   class TableView {
     constructor(svg) {
-      svg.setAttribute('viewBox', '0 0 340 340');
+      svg.setAttribute('viewBox', '-14 -14 368 368');   // a margin round the table for each player's total under their name
       svg.innerHTML = `<defs>
           <linearGradient id="jade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#127a5b"/><stop offset="1" stop-color="#0d6649"/></linearGradient>
           <radialGradient id="dieTop" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f6f5f0"/><stop offset="1" stop-color="#e9e8e1"/></radialGradient>
@@ -519,10 +521,10 @@ const TABLE = (() => {
           });
         }
         // during the deal, each player's total sits beside their hand
-        if (step === 6) [[C + 104, 304], [298, C - 90], [C + 90, 40], [43, C + 90]].forEach(([x, y], s) => {
-          // plain numbers, styled like the counts round the table, ticking over as each player's hand grows
+        if (step === 6) UNDER_SEAT.forEach(([x, y], s) => {
+          // plain numbers under each player's name, turned with it, ticking over as their hand grows
           const cnt = n[(s - D + 4) % 4];
-          if (cnt) o += K(`n${s}:${cnt}`, x, y, text(0, 5, cnt, 'font-size="16" font-weight="700" fill="var(--text)"'), { fade: true, from: [x, y + 8], exit: [x, y - 8] });
+          if (cnt) o += K(`n${s}:${cnt}`, x, y, text(0, 5, cnt, 'font-size="14" font-weight="700" fill="var(--text)"'), { r: SEAT_ROT[s], fade: true });
         });
       }
       // where to take tiles from, outlined in red with an arrow along the wall the way the taking goes: while dealing
