@@ -12,15 +12,14 @@
 
 /* ── Timeline · Up next ──
    No Next step button in the open step. Instead the step after it is the one thing that looks tappable: raised on a
-   white card (a smaller version of the open one), a red "Up next" over its title, and a chevron at its right. */
+   frosted, see-through card (the timeline's line shows faintly through it), with a grey "Up next" over its title. */
 .upnext .vrow .next-step:not(.again) { display: none; }
-.upnext .vrow.on + .vrow { margin-top: 10px; background: #fff; border-radius: 16px;
-                           box-shadow: 0 2px 10px rgba(0, 0, 0, .06), 0 0 0 1px rgba(0, 0, 0, .035); }
+.upnext .vrow.on + .vrow { margin-top: 10px; border-radius: 16px; background: rgba(255, 255, 255, .5);
+                           -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+                           box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75), 0 4px 16px rgba(0, 0, 0, .05), 0 0 0 1px rgba(0, 0, 0, .03); }
 .upnext .vrow.on + .vrow .pick { padding: 12px 16px 12px 16px; transition: transform .15s var(--ease); }
 .upnext .vrow.on + .vrow .pick:active { transform: scale(.98); }
 .upnext .vrow.on + .vrow b { display: flex; flex-direction: column; }
 .upnext .vrow.on + .vrow b::before { content: "Up next"; margin-bottom: 2px; font-family: "SF Pro Display", -apple-system, system-ui, sans-serif;
-                                     font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0; color: var(--red-700); }
-.upnext .vrow.on + .vrow .pick::after { content: ""; flex: none; margin-left: auto; margin-right: 4px; width: 8px; height: 8px;
-                                        border-top: 1.5px solid #8c8c8c; border-right: 1.5px solid #8c8c8c; transform: rotate(45deg); }
+                                     font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0; color: #6c6c6c; }   /* (the grey of the steps' words) */
 .upnext .vrow.on + .vrow + .vrow { margin-top: 10px; }   /* (the same room under the card as over it) */
