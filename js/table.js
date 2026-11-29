@@ -735,9 +735,9 @@ const TABLE = (() => {
         // run down the page along E): past half the wall's depth, its sides' reach that way, and a little gap
         const [cx, cy] = centre(ws, at), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][ws], inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][ws];
         const [, , sw, sh] = stackRect(ws, at), depth = ws % 2 ? sw : sh;
-        const off = depth / 2 + Math.max(0, E[0] * inward[0] + E[1] * inward[1]) * 2 * T + 5;
+        const off = depth / 2 + Math.max(0, E[0] * inward[0] + E[1] * inward[1]) * 2 * T + 10;
         o += K(`dealdir${ws}`, cx + inward[0] * off, cy + inward[1] * off,
-          `<path d="M -16 0 H 15.5 M 12 -2.6 L 15.5 0 L 12 2.6" fill="none" stroke="var(--text)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`,
+          `<path d="M -16 0 H 15.5 M 12 -2.6 L 15.5 0 L 12 2.6" fill="none" stroke="var(--text)" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>`,
           { r: Math.atan2(dy, dx) * 180 / Math.PI, cls: 'flash' });
       }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
