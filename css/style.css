@@ -281,6 +281,11 @@ p.after { margin-top: 14px; }
 .over .bloom { transform-box: fill-box; transform-origin: center; animation: bloom .8s var(--spring) .15s both; }
 @keyframes bloom { from { transform: scale(.15) rotate(-72deg); opacity: 0; } 40% { opacity: 1; } }
 @keyframes flash { 0% { opacity: 0; } 15%, 65% { opacity: 1; } 100% { opacity: 0; } }
+/* the deal's arrow: it draws itself on from its tail, drifts slowly the way the deal goes while it lingers, then fades */
+.over .deal-arrow { animation: arrowDrift 3.4s cubic-bezier(.3, .6, .5, 1) forwards; }
+.over .deal-arrow path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: arrowDraw .7s .1s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes arrowDrift { 0% { opacity: 0; transform: translateX(-5px); } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(4px); } }
+@keyframes arrowDraw { to { stroke-dashoffset: 0; } }
 
 /* ═════════ desktop: picture on the left, steps on the right ═════════ */
 @media (min-width: 860px) {
@@ -316,6 +321,7 @@ p.after { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .wall, .stk, .vrow .full { transition: none; }
   .over .pop, .over .slide { animation: none; }
+  .over .deal-arrow, .over .deal-arrow path { animation: none; stroke-dashoffset: 0; }   /* (just there, still) */
 }
 
 /* ═════════ tiles, as in Mahjong Coach ═════════ */
