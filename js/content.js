@@ -9,7 +9,7 @@ const STEPS = [
   { t: 'Build the wall', s: '18 stacks, 2 high, in a square', tl: 'build',
     text: 'After shuffling, each player builds a wall 18 long and 2 high.' },
   { t: 'Roll the dice', s: 'Three dice, added up', tl: 'roll', dice: true,
-    text: 'Decide who deals: they’re East. The dealer rolls three dice and adds them up.',
+    text: 'Decide who deals: they’re East. The dealer rolls three dice and adds up the total.',
     // from the second hand on, the dealer is already decided by how the last hand ended
     later: { same: 'The dealer deals again. They roll three dice and add them up.',
              new: 'The new dealer (East) rolls three dice and adds them up.' } },

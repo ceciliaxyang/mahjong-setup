@@ -99,7 +99,7 @@ function extra(i) {
   const lands = breakSeat() === 0 ? 'the dealer' : SEATS[breakSeat()];
   const tl = STEPS[i].tl;
   if (tl === 'roll')
-    return `<div class="choose"><span class="clbl">Dice total</span><div class="stepper">
+    return `<div class="choose"><span class="clbl">Your total (optional)</span><div class="stepper">
       <button data-act="total" data-arg="-1" aria-label="Lower" ${total() === 3 ? 'disabled' : ''}>−</button><output aria-live="polite">${total()}</output>
       <button data-act="total" data-arg="1" aria-label="Higher" ${total() === 18 ? 'disabled' : ''}>+</button></div></div>`;
   // the roll as three little dice, then where the count lands

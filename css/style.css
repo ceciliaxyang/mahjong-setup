@@ -20,7 +20,7 @@ ol { list-style: none; }
 
 /* ═════════ layout: phone first, picture on top ═════════ */
 .app { height: 100%; display: flex; flex-direction: column; }
-.visual { position: relative; flex: none; height: min(46dvh, calc(100vw + 30px)); min-height: 250px; background: var(--felt);
+.visual { position: relative; flex: none; height: min(46dvh, calc(100vw + 30px)); min-height: 250px; background: var(--beige);
           padding-top: env(safe-area-inset-top); }
 .visual { height: min(52dvh, calc(100vw + 76px)); min-height: 290px; }
 .visual > svg { position: absolute; left: 10px; right: 10px; top: calc(44px + env(safe-area-inset-top)); bottom: 46px;
@@ -42,7 +42,7 @@ ol { list-style: none; }
 .panel { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; overflow: clip; border-top: 1px solid var(--hair); }
 /* the picture has no words of its own: the steps say what's happening */
 .visual.bare { height: min(44dvh, calc(100vw + 20px)); min-height: 260px; }
-.visual.bare > svg { top: calc(52px + env(safe-area-inset-top)); bottom: 8px; height: calc(100% - 60px - env(safe-area-inset-top)); }
+.visual.bare > svg { top: calc(32px + env(safe-area-inset-top)); bottom: 28px; height: calc(100% - 60px - env(safe-area-inset-top)); }
 
 /* the starting screen (.app.start), as in the Figma mock: on beige, the heap of tiles close up and cropped by the top
    of the screen, with the name, a line on what this is and Get started below it. The heap is sized by the screen's
@@ -79,17 +79,19 @@ html:has(.app.start) body { background: var(--beige); }
 .fab button[aria-pressed="true"] { background: var(--text); color: #fff; }
 .fab svg { width: 16px; height: 16px; }
 .panel.stepview .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }   /* above Back / Next */
-#timeline { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }      /* room under the last step */
+#timeline { padding-right: 10px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }   /* the card reaches 10 from the edge, as in Figma */      /* room under the last step */
 .pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
 .pane[hidden] { display: none !important; }
 
 /* timeline: all the steps down a line; only the selected one opens to its instruction */
 .tl { position: relative; }
-.tl::before { content: ""; position: absolute; left: 21px; top: 22px; bottom: 22px; width: 2px; margin-left: -1px; background: var(--hair); }
-.vrow { position: relative; border-radius: 16px; transition: background .25s var(--ease); }
-.vrow.on { background: var(--pill); }
-.vrow .pick { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 9px; border-radius: 16px; }
-.vrow.on .pick { padding-top: 10px; }
+/* As in Figma (step 2): rows 16 apart, the selected step a white card with a soft shadow */
+.tl::before { content: ""; position: absolute; left: 29px; top: 22px; bottom: 22px; width: 1px; background: var(--hair); }
+.tl > li + li { margin-top: 16px; }
+.vrow { position: relative; border-radius: 20px; transition: background .25s var(--ease), box-shadow .25s var(--ease), padding .25s var(--ease); }
+.vrow.on { background: #fff; padding: 16px 0; box-shadow: 0 8px 24px rgba(0, 0, 0, .1), 0 2px 16px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .02); }
+.vrow .pick { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 16px; border-radius: 20px; }
+.vrow.on .pick { padding: 8px 10px 4px 16px; }
 .vrow .dot { position: relative; z-index: 1; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px var(--line);
              color: var(--muted); display: grid; place-items: center; font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums;
              transition: background .25s, color .25s, box-shadow .25s; }
@@ -98,14 +100,22 @@ html:has(.app.start) body { background: var(--beige); }
 .vrow b { font-family: "Instrument Serif", Georgia, serif; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--text); }
 .vrow.on b { font-size: 21px; line-height: 22px; font-weight: 400; color: var(--text); letter-spacing: -.012em; }
 .vrow .full { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease); }
-.vrow .full > div { overflow: hidden; padding: 0 14px 0 45px; }
+/* the instruction lines up under the title */
+.vrow .full > div { overflow: hidden; padding: 0 14px 0 52px; }
 .vrow.on .full { grid-template-rows: 1fr; }
 .vrow.on .full > div { padding-bottom: 14px; }
-.vrow .full p { font-size: 15px; line-height: 21px; font-weight: 500; color: var(--fg); }
+.vrow .full p { font-size: 16px; line-height: 18px; font-weight: 400; letter-spacing: -.002em; color: #6c6c6c; }
 /* a short aside under a step's instruction */
 .vrow .full p.aside, .say p.aside { margin-top: 8px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--muted); }
 p.aside b, .vrow.on .full p.aside b { font: inherit; font-weight: 600; letter-spacing: 0; color: var(--text); }
-.vrow .callout, .vrow .chip:not(.on), .vrow .stepper { background: #fff; }
+/* in the card: a small label (sentence case) over its control, 14 under the words; round grey − and + */
+.vrow .choose { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
+.vrow .clbl { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #8c8c8c; }
+.vrow .stepper { background: none; gap: 2px; }
+.vrow .stepper button { width: 32px; height: 32px; background: var(--pill); font-size: 18px; }
+.vrow .stepper button:hover { background: var(--pill-hover); }
+.vrow .stepper output { min-width: 36px; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--text); }
+.vrow .roll { margin-top: 14px; }
 /* a number to step up and down (the dice total) */
 .stepper { display: flex; align-items: center; background: var(--pill); border-radius: 32px; }
 .stepper button { width: 40px; height: 40px; font-size: 20px; line-height: 1; text-align: center; color: var(--text); border-radius: 50%; }
@@ -226,7 +236,7 @@ p.after { margin-top: 14px; }
 
 /* ═════════ desktop: picture on the left, steps on the right ═════════ */
 @media (min-width: 860px) {
-  body { background: var(--felt); }
+  body { background: var(--beige); }
   .app { flex-direction: row; max-width: 1280px; margin: 0 auto; }
   .visual { flex: 1; height: auto; padding: 0; }
   .visual > svg { left: 40px; right: 40px; top: 88px; bottom: 96px; width: calc(100% - 80px); height: calc(100% - 184px); }

@@ -252,17 +252,25 @@ const TABLE = (() => {
     `<g data-k="${key}" style="transform: ${tf(x, y, r, sc)}"${from ? ` data-from="${tf(from[0], from[1], from[2] || 0, from[3] || 1)}"` : ''}` +
     `${fade ? ' data-fade="1"' : ''}${exit ? ` data-exit="${tf(exit[0], exit[1])}"` : ''}` +
     `${path ? ` data-path="${path.map(p => tf(...p)).join('|')}"` : ''}><g class="${cls}">${inner}</g></g>`;
-  // seat labels sit outside the walls, turned to face their side of the table
-  // all upright; at the sides a long name (EAST · DEALER) goes on two lines to fit
-  const SEAT_AT = [[C, 330], [330, C], [C, 6], [10, C]], SEAT_ROT = [0, 0, 0, 0];
-  // just under each name: where that player's hand total goes during the deal
-  const UNDER_SEAT = [[C, 346], [330, C + 28], [C, 22], [10, C + 28]];
-  const seatLabel = (s, words, hot) => {
-    const style = `font-size="11" font-weight="600" letter-spacing="${hot ? '.04em' : '-.002em'}" fill="${hot ? 'var(--red)' : 'var(--muted)'}"`;   // as in Figma's Setup / Seat name
-    const lines = s % 2 ? words.split(' · ') : [words];
-    const inner = lines.length === 1 ? text(0, 4, words, style)
-      : `<text text-anchor="middle" ${style}><tspan x="0" y="-2">${lines[0]}</tspan><tspan x="0" y="11">${lines[1]}</tspan></text>`;
-    return K(`seat${s}:${words}:${hot}`, SEAT_AT[s][0], SEAT_AT[s][1], inner, { r: SEAT_ROT[s] });
+  /* Player labels, as in Figma (step 2): a small circle with the seat's wind, and the name under it in small grey
+     words. The dealer (or whoever's lit up: the wall being broken, whose turn it is) has a red circle with the wind in
+     white. Sizes are Figma's pixels in the picture's units (the 368-unit table is 315px wide on a phone: ×1.17). At
+     the sides, East · Dealer goes on two lines to fit. SEAT_AT: the middle of each circle. */
+  const SEAT_AT = [[C, 323.6], [338.8, C - 8.2], [C, 0], [0.6, C - 8.2]], SEAT_ROT = [0, 0, 0, 0];
+  // once hands are on the table (the deal on), the bottom player's label moves to the right of their hand (their
+  // hand row would cover it; the left end is where they draw tiles)
+  const seatAt = (s, hands) => hands && s === 0 ? [282, 312] : SEAT_AT[s];
+  // each player's hand total during the deal: beside the circle at the top and bottom, under the name at the sides
+  // (beside it would sit on their hand). [x, y, text-anchor]
+  const UNDER_SEAT = [0, 1, 2, 3].map(s => { const [x, y] = seatAt(s, true); return s % 2 ? [x, y + 46, 'middle'] : [x + 21, y, 'start']; });
+  const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s]) => {
+    const words = dealer ? 'East · Dealer' : SEATS[wind];
+    const lines = s % 2 && dealer ? words.split(' · ') : [words];
+    const name = `font-size="11.7" font-weight="500" letter-spacing="-.001em" fill="#6c6c6c"`;
+    const inner = `<circle r="14" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .6)'}"/>` +
+      text(0, 4.1, WINDS[wind], `font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`) +
+      lines.map((l, j) => text(0, 28 + j * 12.5, l, name)).join('');
+    return K(`seat${s}:${words}:${hot}`, x, y, inner, { r: SEAT_ROT[s] });
   };
   const midLabel = (words, y = C + 4, size = 14) => words ? K(`mid:${words}`, C, y, text(0, 0, words, `font-size="${size}" font-weight="600" fill="var(--text)"`)) : '';
 
@@ -440,19 +448,15 @@ const TABLE = (() => {
         const nh = opt.nextHand, next = nh === 2 ? phys(1) : D, right = phys(1);
         SEAT_AT.forEach((_, s) => {
           const wind = (s - next + 4) % 4, dealer = wind === 0;
-          o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[wind].toUpperCase(), nh === 1 ? s === right : dealer);
+          o += seatLabel(s, wind, dealer, nh === 1 ? s === right : dealer, seatAt(s, true));   // the red circle shows who deals next
         });
-        // the dealer's token (東) beside the seat of whoever deals next: it stays with the dealer, or slides round to
-        // the player on their right when someone else won
-        const at = nh === 0 ? D : right, TOKEN_AT = [[C - 62, 330], [328, C + 62], [C + 62, 16], [12, C - 62]];
-        o += K('dtoken', ...TOKEN_AT[at], `<circle r="9" fill="var(--red)"/><text y="4.5" text-anchor="middle" font-family="${SERIF}" font-size="12" font-weight="700" fill="#fff">東</text>`);
       } else if (step >= 4 || (this.laterHand && step >= 1)) {   // no seat names while the walls are built, until the dealer is known (from the second hand on)
         // during play, whoever's turn it is lights up
         const turn = step === 7 && sub === 2 && opt.play !== undefined ? phys(TURNS[Math.max(0, Math.ceil(opt.play / 2) - 1)]) : null;
         SEAT_AT.forEach((_, s) => {
           const wind = (s - D + 4) % 4, dealer = wind === 0;
           const hot = turn !== null ? s === turn : dealer || (((step === 4 && sub === 2) || step === 5) && s === bs);
-          o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[wind].toUpperCase(), hot);
+          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6));
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
@@ -475,7 +479,7 @@ const TABLE = (() => {
             [...from([-3, 1, 5][k], 18), spin * -70, 1.22], [...from([4, -3, -5][k], 6), spin * -22, 1], [...from([2, -1, -2][k], 2), spin * -8, 1.07]];
           o += K(`d${k}`, x, y, die(d), throwing ? { path } : {});
         });
-        if (!throwing) o += K('sum', C, C + 34, text(0, 0, `= ${total}`, 'font-size="14" font-weight="600" fill="var(--text)"'));
+        if (!throwing) o += K('sum', C, C + 34, text(0, 0, `${total}`, 'font-size="14" font-weight="600" fill="var(--text)"'));
       }
       if (step === 2 && sub === 0) [[C, 270], [270, C], [C, 70], [70, C]].forEach(([x, y], s) => o += K(`pl${s}`, x, y, text(0, 4, '36', 'font-size="11" font-weight="600" fill="var(--muted)"')));
       if (step === 2 && sub === 2) o += midLabel('18 stacks × 2');
@@ -557,10 +561,10 @@ const TABLE = (() => {
           });
         }
         // during the deal, each player's total sits beside their hand
-        if (step === 6) UNDER_SEAT.forEach(([x, y], s) => {
-          // plain numbers under each player's name, turned with it, ticking over as their hand grows
+        if (step === 6) UNDER_SEAT.forEach(([x, y, anchor], s) => {
+          // plain numbers beside each player's circle, ticking over as their hand grows
           const cnt = n[(s - D + 4) % 4];
-          if (cnt) o += K(`n${s}:${cnt}`, x, y, text(0, 5, cnt, 'font-size="14" font-weight="700" fill="var(--text)"'), { r: SEAT_ROT[s], fade: true });
+          if (cnt) o += K(`n${s}:${cnt}`, x, y, `<text x="0" y="5" text-anchor="${anchor}" font-size="14" font-weight="700" fill="var(--text)">${cnt}</text>`, { r: SEAT_ROT[s], fade: true });
         });
       }
       // where to take tiles from, outlined in red with an arrow along the wall the way the taking goes: while dealing
