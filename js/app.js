@@ -177,7 +177,7 @@ function render() {
   const tl = $('#timeline');
   if (!tl.firstChild) tl.innerHTML = `<div class="note-slot"></div><ol class="tl">${STEPS.map((s, i) => `
     <li class="vrow"><button class="pick" data-act="pick" data-arg="${i}"><span class="dot">${i + 1}</span><b>${s.t}</b></button>
-      <div class="full"><div></div></div></li>`).join('')}</ol><button class="dev-link" id="dev-open">Developer settings</button>`;
+      <div class="full"><div></div></div></li>`).join('')}</ol><button class="dev-link" id="dev-open" aria-label="Developer settings" tabindex="-1"></button>`;
   // the hand note opens and closes (see opening): while every step is closed it keeps the last hand's words as it goes
   const slot = tl.querySelector('.note-slot'), note = handNote();
   if (opening !== 1) slot.innerHTML = `<div>${note}</div>`;
@@ -317,13 +317,19 @@ $('#go').addEventListener('click', () => {
 
 /* ═════════ developer settings ═════════
    Kept on this device, apart from the game: how the steps are shown, as cards (the default) or as the timeline.
-   Opened from the faint link under the steps. */
+   Opened by tapping three times on an invisible spot under the last step. */
 const DEV_KEY = 'mahjong-setup-dev';
 const dev = (() => { try { return { steps: 'cards', ...JSON.parse(localStorage.getItem(DEV_KEY)) }; } catch (e) { return { steps: 'cards' }; } })();
 const applyDev = () => $('.app').classList.toggle('cards', dev.steps === 'cards');
 applyDev();
+// (hidden: an invisible spot under the last step, tapped three times within a second and a half)
+let devTaps = [];
 document.addEventListener('click', e => {
-  if (e.target.closest('#dev-open')) { const d = $('#dev'); d.querySelector(`input[value="${dev.steps}"]`).checked = true; d.showModal(); }
+  if (!e.target.closest('#dev-open')) return;
+  const now = Date.now(); devTaps = devTaps.filter(t => now - t < 1500).concat(now);
+  if (devTaps.length < 3) return;
+  devTaps = [];
+  const d = $('#dev'); d.querySelector(`input[value="${dev.steps}"]`).checked = true; d.showModal();
 });
 $('#dev').addEventListener('change', e => {
   if (e.target.name !== 'steps') return;
