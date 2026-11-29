@@ -38,9 +38,9 @@ const actions = {
   total(d) { state.dice = diceFor(Math.min(18, Math.max(3, total() + d))); },
   winner(k) { state.winner = WINNERS[k][0]; },
 };
-/* Starting the next hand, in the step list: every step closes and the list goes back to the top, then the new hand's
-   note (who deals) comes in, and then the first step opens. opening: 1 while all the steps are closed (and the last
-   hand's note, if any, goes), 2 once the new note is in, 0 the rest of the time. */
+/* Starting the next hand, in the step list: the list goes back to the top as every step closes, then the new hand's
+   note (who deals) and the first step open together. opening: 1 while all the steps are closed (and the last hand's
+   note, if any, goes), 0 the rest of the time. */
 let opening = 0, openTimers = [];
 // A scroll to the top driven frame by frame (eased, about half a second): the browser's own smooth scroll stops short
 // when the list gets shorter under it, as it does while a card closes
@@ -65,10 +65,7 @@ function act(name, arg) {
     scrollToTop($('#timeline'));   // straight back to the top, the last card closing as it goes
     actions.newHand(); save(); render();
     reshuffle();
-    openTimers = [
-      setTimeout(() => { opening = 2; render(); }, 550),    // the new hand's note comes in
-      setTimeout(() => { opening = 0; render(); }, 1000),   // then the first step opens
-    ];
+    openTimers = [setTimeout(() => { opening = 0; render(); }, 550)];   // then the new hand's note and the first step open together
     return;
   }
   actions[name](arg); save(); render();
