@@ -14,10 +14,15 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<main class="app">
+<main class="app start">
   <section class="visual bare" aria-label="The table">
     <div class="here" id="here"><button class="pp" id="pp" aria-label="Pause"></button></div>
     <svg id="table" role="img" aria-label="Top-down view of the mahjong table for this step"></svg>
+    <!-- the starting screen: the tiles shuffling face down, the name above them and Get started below -->
+    <div class="intro" id="intro">
+      <h1>Mahjong Setup</h1>
+      <button class="btn" id="go">Get started</button>
+    </div>
   </section>
   <section class="panel">
     <div class="pane" id="timeline" aria-label="All the steps"></div>

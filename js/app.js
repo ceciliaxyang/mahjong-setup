@@ -178,11 +178,36 @@ document.addEventListener('click', e => {
   act(el.dataset.act, el.dataset.arg === undefined ? undefined : +el.dataset.arg);
 });
 document.addEventListener('keydown', e => {
-  if (e.target.closest('input, textarea')) return;
+  if (e.target.closest('input, textarea') || $('.app').classList.contains('start')) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); act('next'); }
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowUp') && state.step > 0) { e.preventDefault(); act('prev'); }
 });
 
+/* ═════════ the starting screen ═════════
+   The tiles lie face down in a heap and keep getting mixed up (each mix is another heap the tiles glide to), as in
+   Mahjong Coach. Get started: the last mix is the first step's heap, the picture shrinks back to its place with the
+   tiles in it, the steps come up underneath, and the wall gets built. */
+const MIXES = [3, 11, 5, 13, 9, 7];   // 7: the heap the first step starts from
+let mixing = null;
+function intro() {
+  table.dealer = state.dealerSeat; table.laterHand = false;
+  let k = 0;
+  const mix = snap => {
+    if (snap) svg.classList.add('snap');
+    table.render(1, 1, state.dice, { seed: MIXES[k % (MIXES.length - 1)], layers: true });
+    if (snap) { svg.getBoundingClientRect(); requestAnimationFrame(() => svg.classList.remove('snap')); }
+  };
+  svg.classList.add('fade'); mix(true);
+  requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('fade')));
+  if (!REDUCED) mixing = setInterval(() => { k++; mix(false); }, 1300);
+}
+$('#go').addEventListener('click', () => {
+  clearInterval(mixing); mixing = null;
+  state.step = 0; state.view = 0; save(); render();
+  $('.app').classList.remove('start');
+  picture(0, 'glide');   // the tiles glide into the first step's heap as the picture settles, then the wall gets built
+  $('#timeline').scrollTop = 0;
+});
+
 render();
-// first visit: the wall gets built; coming back part-way: show where things stand
-picture(state.step, state.step === 0 ? 'fade' : 'hold');
+intro();

@@ -43,6 +43,22 @@ ol { list-style: none; }
 .visual.bare { height: min(44dvh, calc(100vw + 20px)); min-height: 260px; }
 .visual.bare > svg { top: calc(52px + env(safe-area-inset-top)); bottom: 8px; height: calc(100% - 60px - env(safe-area-inset-top)); }
 
+/* the starting screen (.app.start): the picture fills the screen with the tiles shuffling, the name above them and
+   Get started below. Pressing it, the picture shrinks back to its place (the tiles with it, into the first step's
+   heap) and the steps come up from underneath */
+.visual, .visual > svg { transition: height .7s var(--ease), top .7s var(--ease), opacity .2s var(--ease); }
+.panel > * { transition: opacity .4s var(--ease) .35s; }
+.app.start .visual.bare { height: 100dvh; min-height: 100dvh; }
+.app.start .visual.bare > svg { top: calc(112px + env(safe-area-inset-top)); height: calc(100% - 112px - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.app.start .here, .app.start .panel > * { opacity: 0; pointer-events: none; transition: none; }
+.intro { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity .3s var(--ease), visibility 0s .3s; }
+.app:not(.start) .intro { opacity: 0; visibility: hidden; }
+.app.start .intro { transition: opacity .5s var(--ease); }
+.intro h1 { position: absolute; left: 16px; right: 16px; top: calc(52px + env(safe-area-inset-top)); text-align: center;
+            font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -.8px; color: var(--fg); }
+.intro .btn { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: calc(52px + env(safe-area-inset-bottom)); width: min(280px, calc(100% - 48px));
+              pointer-events: auto; }
+
 /* the two views: the whole timeline, or one step at a time */
 /* the floating toggle between the two views: two icons, the current one filled */
 .fab { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 3; display: flex; gap: 2px; padding: 4px;
@@ -202,6 +218,13 @@ p.after { margin-top: 14px; }
   .panel { flex: none; width: 440px; border-top: 0; background: var(--bg); box-shadow: -1px 0 0 var(--hair); }
   .visual.bare { height: auto; }
   .visual.bare > svg { top: 72px; bottom: 40px; height: calc(100% - 112px); }
+  .panel { transition: width .7s var(--ease); }
+  .app.start .visual.bare { height: auto; min-height: 0; }
+  .app.start .visual.bare > svg { top: 140px; height: calc(100% - 140px - 150px); }
+  .app.start .panel { width: 0; box-shadow: none; }
+  .panel > .pane { min-width: 440px; }   /* the steps keep their width while the panel slides open */
+  .intro h1 { top: 64px; font-size: 32px; line-height: 36px; }
+  .intro .btn { bottom: 64px; }
   .fab { right: 28px; bottom: 28px; }
   .panel.stepview .fab { bottom: 96px; }
   .pane { padding: 20px 28px 32px; }
