@@ -311,7 +311,7 @@ function intro() {
   if (!REDUCED) spill(table.pieces(MIXES[0], SPREAD));
   // (.arrive comes off once the words have slid in, the last to arrive; or straight away with reduced motion)
   if (REDUCED) $('.app').classList.remove('arrive');
-  else $('.intro .copy').addEventListener('animationend', () => $('.app').classList.remove('arrive'), { once: true });
+  else $('#go').addEventListener('animationend', () => $('.app').classList.remove('arrive'), { once: true });   // (Get started is the last in)
   if (REDUCED) return;
   flipping = [
     // each tile turns over as a block would, one after another (table.flipTiles)
