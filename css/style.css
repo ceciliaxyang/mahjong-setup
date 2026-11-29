@@ -161,7 +161,7 @@ p.after { margin-top: 14px; }
 .roll-t { font-size: 14px; line-height: 22px; font-weight: 500; color: var(--text); letter-spacing: -.012em; }
 .roll-t .seat { color: var(--red); }
 .btn.again { margin: 26px 0 -2px; flex: none; width: 100%; }   /* as in Figma's step 8: 28 from the button to the card's edge */
-.hand-note { display: flex; align-items: center; gap: 4px; padding: 8px 12px; margin: 0 0 10px; border-radius: 12px;
+.hand-note { display: flex; align-items: center; gap: 4px; padding: 8px 12px 8px 16px; margin: 0 0 10px; border-radius: 12px;   /* 16 at the left: the 東 lines up with the step numbers below */
              background: rgba(223, 220, 214, .4); font-size: 13px; line-height: 18px; color: var(--muted); }   /* Figma's Setup / Hand note */
 .hand-note.new { gap: 8px; }
 .hand-note svg { flex: none; width: 24px; height: 24px; color: var(--text); }
