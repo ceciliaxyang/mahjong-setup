@@ -41,7 +41,8 @@ const actions = {
 function act(name, arg) {
   const before = { step: state.step, dice: total(), winner: state.winner };
   actions[name](arg); save(); render();
-  if (state.step !== before.step) picture(state.step);
+  if (name === 'newHand') reshuffle();
+  else if (state.step !== before.step) picture(state.step);
   else if (total() !== before.dice || state.winner !== before.winner) picture(state.step, 'redo');
 }
 
@@ -55,6 +56,7 @@ const table = new TABLE.TableView(svg);
 let player = null, shown = null, fading = null;
 
 function picture(i, how) {
+  stopReshuffle();
   table.dealer = state.dealerSeat; table.laterHand = state.hand > 1;   // from the second hand on, the seats are known from the start
   clearTimeout(fading); fading = null;
   if (player) player.pause();
@@ -206,6 +208,38 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); act('next'); }
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowUp') && state.step > 0) { e.preventDefault(); act('prev'); }
 });
+
+/* ═════════ the next hand ═════════
+   The same tiles, not a new picture: everything on the table slides into a loose heap in the middle, face down (the
+   tiles from the hands and discards among them), hands mix it as on the starting screen (js/shuffle.js), and the
+   wall gets built from it. */
+let reshuffling = [];
+// the heap a little looser than the first step's (room for the hands), but not so loose it runs into the players' names
+const REMIX_SPREAD = 1.07;
+function reshuffle() {
+  if (REDUCED) return picture(0);
+  stopReshuffle(); clearTimeout(fading); fading = null;
+  if (player) player.pause();
+  player = null; shown = 0;
+  table.dealer = state.dealerSeat; table.laterHand = true;
+  table.render(1, 1, state.dice, { seed: MIXES[0], layers: true, spread: REMIX_SPREAD, gather: true });
+  controls();
+  reshuffling = [
+    setTimeout(() => {
+      svg.classList.add('pushing');
+      const { E, T } = TABLE.parts;
+      mixing = pushShuffle(table.pieces(MIXES[0], REMIX_SPREAD), (p, at) => table.movePiece(p, at), [E[0] * T, E[1] * T], 10);
+    }, 700),
+    // then the mixing stops where it is and the heap settles into the first step's, and the wall gets built
+    setTimeout(() => picture(0, 'glide'), 4700),
+  ];
+}
+function stopReshuffle() {
+  if (!reshuffling.length) return;
+  reshuffling.forEach(clearTimeout); reshuffling = [];
+  if (mixing) mixing.stop(); mixing = null;
+  svg.classList.remove('pushing');
+}
 
 /* ═════════ the starting screen ═════════
    The tiles lie face up in a heap, flip face down, and then hands keep mixing them, pushing groups of tiles about

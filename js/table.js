@@ -382,11 +382,14 @@ const TABLE = (() => {
 
     /* Swap in the new pieces: keep and move the ones whose key is still there; new ones fly in from where they
        came from (data-from) or fade in; old ones fade out. */
-    place(markup) {
+    /* gather (a new hand): the tiles in the hands, the discards and the tiles drawn don't fade out; each loose tile of
+       the new heap starts where one of them was, so they slide into the heap (the stacks slide there from the walls) */
+    place(markup, gather = false) {
       const tmp = document.createElementNS(NS, 'g');
       tmp.innerHTML = markup;
       const old = new Map(), added = [];
       [...this.over.children].forEach(e => old.set(e.dataset.k, e));
+      const was = gather ? [...old.values()].filter(e => !e.dataset.leaving && /^(h\d|dc|dr)/.test(e.dataset.k) && getComputedStyle(e).opacity !== '0') : [];
       [...tmp.children].forEach(n => {
         const k = n.dataset.k, e = old.get(k);
         if (e) {
@@ -403,7 +406,9 @@ const TABLE = (() => {
               { duration: 1150, easing: 'cubic-bezier(.3, .7, .4, 1)' });
             return;
           }
-          if (n.dataset.from) { n.style.transform = n.dataset.from; if (n.dataset.fade) n.style.opacity = '0'; } else n.style.opacity = '0';
+          const from = /^top/.test(k) && was.length ? was.shift() : null;
+          if (from) { n.style.transform = from.style.transform; old.delete(from.dataset.k); from.remove(); }
+          else if (n.dataset.from) { n.style.transform = n.dataset.from; if (n.dataset.fade) n.style.opacity = '0'; } else n.style.opacity = '0';
           this.over.appendChild(n);
           added.push([n, to]);
         }
@@ -423,6 +428,7 @@ const TABLE = (() => {
     //   seed: another shuffle layout · tumble, t: dice mid-roll, frame t · land: dice just landed
     //   spread: the mixed-up heap that much looser (the starting screen: room for the hands to push tiles about)
     //   layers: show the two layers of each wall separately (the bottom row, then the top layer placed on it)
+    //   gather: a new hand: the hands' and discards' tiles slide into the heap (see place)
     //   up: the loose tiles face up (the starting screen; the svg's faceup class shows them, and taking it off flips them)
     //   count: how far the count round the table has got · lit: how many stacks counted from the right
     //   stacks, hands, label: how many stacks have been dealt, each hand's size, and the words in the middle
@@ -729,10 +735,10 @@ const TABLE = (() => {
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)
       if (step === 7 && (opt.flowers || sub >= 1) && opt.nextHand === undefined) {   // (not once the hand is over)
-        const [cx, cy] = centre(bs, bi), inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][bs], cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
-        o += K('flowerspot', cx + cw[0] * 17.3 - inward[0] * 2.7, cy + cw[1] * 17.3 - inward[1] * 2.7, `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)
+        const [cx, cy] = centre(bs, bi), cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
+        o += K('flowerspot', cx + cw[0] * 17.3, cy + cw[1] * 17.3, `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)
       }
-      this.place(o);
+      this.place(o, !!opt.gather);
     }
   }
   // the pips alone, for the dice buttons in the steps
