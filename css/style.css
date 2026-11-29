@@ -290,7 +290,7 @@ p.after { margin-top: 14px; }
   .here { top: 36px; left: 40px; right: 40px; font-size: 16px; line-height: 20px; }
   .here .n { width: 28px; height: 28px; font-size: 13px; }
   .here .of { font-size: 14px; line-height: 18px; }
-  .panel { flex: none; width: 440px; border-top: 0; background: var(--bg); box-shadow: -1px 0 0 var(--hair); }
+  .panel { flex: none; width: 440px; border-top: 0; background: var(--bg); }   /* no line between the picture and the steps: one beige page */
   .visual.bare { height: auto; }
   .visual.bare > svg { top: 72px; bottom: 40px; height: calc(100% - 112px); }
   .panel { transition: width .7s var(--ease); }
