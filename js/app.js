@@ -102,7 +102,9 @@ function extra(i) {
     return `<div class="choose"><span class="clbl">Dice total</span><div class="stepper">
       <button data-act="total" data-arg="-1" aria-label="Lower" ${total() === 3 ? 'disabled' : ''}>−</button><output aria-live="polite">${total()}</output>
       <button data-act="total" data-arg="1" aria-label="Higher" ${total() === 18 ? 'disabled' : ''}>+</button></div></div>`;
-  if (tl === 'wall') return `<div class="callout"><div class="k">${total()} on the dice</div><div class="v">Lands on ${lands}</div></div>`;
+  // the roll as three little dice, then where the count lands
+  if (tl === 'wall') return `<div class="roll"><span class="mini-dice" aria-hidden="true">${state.dice.map(d => `<span class="die sm">${TABLE.diePips(d)}</span>`).join('')}</span>
+    <span class="roll-t">${total()} → lands on ${lands}</span></div>`;
   if (tl === 'next')
     return `<div class="choose"><span class="clbl">Who won?</span><div class="chips">${WINNERS.map(([k, l], j) =>
       `<button class="chip ${k === state.winner ? 'on' : ''}" data-act="winner" data-arg="${j}" aria-pressed="${k === state.winner}">${l}</button>`).join('')}</div></div>`;
