@@ -241,9 +241,9 @@ const TABLE = (() => {
           if ((step === 4 && sub === 2) || step === 5) op = s === bs ? 1 : .3;
           if (step >= 5 && s === bs && i >= bi) { if (step === 5 && sub === 0) counted = i >= 18 - (o.lit ?? total); else lite = true; }
           if (((step === 5 && sub === 1) || step >= 6) && s === bs && i < bi) shift = TO_LEFT_END[s];
-          if (dealt.has(s + ':' + i)) op = .08;
+          if (dealt.has(s + ':' + i)) op = 0;   // taken: gone from the wall, no ghost
           // replacements come from the end of the wall: the stack just right of the split
-          if (step === 7 && sub >= 1 && s === bs && i === bi) op = .08;
+          if (step === 7 && sub >= 1 && s === bs && i === bi) op = 0;
           const g = this.stacks[s][i], top = g.querySelector('.face');
           // one tile high: loose in the middle, a first row with its second layer still to come, or a half-taken stack
           const single = loosePhase || (!!o.layers && step === 2 && sub === 1) || half === s + ':' + i;
@@ -260,7 +260,7 @@ const TABLE = (() => {
           top.style.stroke = counted ? 'var(--red)' : 'none';
           top.style.strokeWidth = counted ? '1.4' : '0';
           g.style.opacity = op;
-          g.classList.toggle('gone', op < .1);   // taken: just a faint outline of where it stood
+          g.classList.toggle('gone', op < .1);
           g.style.transform = `translate(${shift[0]}px, ${shift[1]}px) rotate(${r}deg)`;
         }
       }
