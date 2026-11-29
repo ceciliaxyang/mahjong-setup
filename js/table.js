@@ -93,6 +93,19 @@ const TABLE = (() => {
                   : `<rect x="${x}" y="${y}" width="${w}" height="${g + .3}" fill="#0b5a43"/>` + ivory(y + g, t - g);
   };
   const thick = (w, h) => T * Math.min(w, h) / 10;
+  // a tile standing up in another player's hand, drawn around (0, 0). lean 0: West's, its back toward you;
+  // 1: North's (back leaning right, toward the middle); -1: South's (leaning left)
+  const STAND = 11, TT = 3;                                   // how tall it stands, and how thick it is
+  function standing(lean) {
+    const ivory = 'fill="#e9e8e0" stroke="rgba(0,0,0,.1)" stroke-width=".4"', green = 'fill="#0b5a43"';
+    if (!lean) return `<rect x="-4" y="${-TT - 3}" width="8" height="${TT}" rx=".8" ${ivory}/>` +
+      `<rect x="-4" y="${-4.2}" width="8" height="1.2" ${green}/>` +
+      `<rect x="-4" y="-3" width="8" height="${STAND}" rx="1.4" fill="url(#jade)"/><rect x="-3" y="-2.5" width="6" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/>`;
+    const dx = lean * STAND * LEAN / (2 * T), e = lean * TT / 2;   // the back runs from the top's inner edge, down and inward
+    return `<polygon points="${e},-4 ${e},4 ${e + dx},${4 + STAND} ${e + dx},${-4 + STAND}" fill="url(#jade)"/>` +
+      `<rect x="${-TT / 2}" y="-4" width="${TT}" height="8" rx=".8" ${ivory}/>` +
+      `<rect x="${lean > 0 ? TT / 2 - 1.2 : -TT / 2}" y="-4" width="1.2" height="8" ${green}/>`;
+  }
   // a face-down tile: jade top with a light rim, its edge below
   const back = (x, y, w, h, extra = '') =>
     `<g ${extra}>${edge(x, y + h - 1, w, thick(w, h) + 1, false)}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
@@ -157,9 +170,10 @@ const TABLE = (() => {
         const els = [];
         for (const i of order) {
           const [x, y, w, h] = stackRect(s, i);
-          // (where the left wall runs past the corner, its inner face is up against the end of West's wall, so
-          // there's none to see; the right wall's near end is covered by the dealer's wall in front of it)
-          const lean = s === 3 ? (y + h > IN ? 1 : 0) : s === 1 ? -1 : 0;
+          // (where a side wall runs past a corner, its stacks beside the other wall's end have their inner face up
+          // against it, so there's none to see: the top of the left wall beside West's, and the stacks of the right
+          // wall beside the end of the dealer's)
+          const lean = s === 3 ? (y + h > IN ? 1 : 0) : s === 1 ? (y + h > IN2 && y < IN2 + LONG ? 0 : -1) : 0;
           wg.insertAdjacentHTML('beforeend', stack(x, y, w, h, 'class="stk"', lean));
           els[i] = wg.lastElementChild;
         }
@@ -363,9 +377,10 @@ const TABLE = (() => {
           return [x, y];
         };
         const tw = 11, th = 16.5, row = 297 + th / 2;   // below the side walls' near ends, edges and all
-        // the others' tiles, face down: lengthwise along their side of the table, short enough (with their edge)
-        // not to overlap the next one
-        const HANDBACK = [null, back(-6, -2.8, 12, 5.6), back(-4, -5, 8, 10), back(-6, -2.8, 12, 5.6)];
+        // the others' tiles stand up facing them, backs to the middle of the table: from the dealer's seat you see
+        // each one's thin top (ivory face side, green back side) and its green back. West's backs face you; North's
+        // and South's lean toward the middle, like the inner faces of their walls.
+        const HANDBACK = [null, standing(-1), standing(0), standing(1)];
         n.forEach((cnt, s) => {
           if (s === 0) {
             // step 7: two tiles are flowers (set aside at the right), replaced from the back of the wall; then the
