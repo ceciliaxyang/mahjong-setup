@@ -25,7 +25,7 @@ const STEPS = [
   { t: 'Start playing', s: 'The dealer discards first', tl: 'start',
     text: 'The dealer discards first. Then turns go counter-clockwise: each player draws the next tile from the wall and discards one.' },
   { t: 'Next hand', s: 'Who deals next', tl: 'next', winner: true,
-    text: 'If the dealer won, or nobody won, the dealer deals again. If someone else won, the deal passes to the player on the dealer’s right: they’re the new East. Then build the wall again.',
+    text: 'Depending on who won, the next dealer might change.',
     // the app shows just the case picked under “Who won?”
     byWinner: {
       you: 'The dealer won, so they deal again. Build the wall again.',
