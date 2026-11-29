@@ -262,12 +262,11 @@ p.after { margin-top: 14px; }
 @keyframes popIn { from { transform: scale(.3); opacity: 0; } }
 @keyframes slideUp { from { transform: translateY(120px) scale(.6); opacity: 0; } }
 /* jump straight to a frame (when an animation starts over) */
-/* the starting screen: tiles face up (svg.faceup), then each flips face down: it narrows to nothing, turns over
-   (the face goes) and widens again, a moment after the one before (--d) */
-.stk .up { opacity: 0; transition: opacity 0s calc(var(--d, 0s) + .2s); }
-.faceup .stk .up { opacity: 1; transition: none; }
-.flipping .stk .fc > * { transform-box: fill-box; transform-origin: center; animation: flip .4s var(--d, 0s) ease-in-out both; }
-@keyframes flip { 50% { transform: scaleX(0); } }
+/* the starting screen: tiles face up (svg.faceup), then each turns over (table.flipTiles draws it turning) and is
+   marked down: face down from then on */
+.stk .up { opacity: 0; }
+.faceup .stk .up { opacity: 1; }
+.faceup .down .up { opacity: 0; }
 /* while hands push the tiles about on the starting screen, every tile is drawn exactly where it is, frame by frame */
 .pushing .stk, .pushing .stk .fc, .pushing .over > g { transition: none !important; }
 .snap .stk, .snap .stk .fc, .snap .stk .sd polygon, .snap .over > g { transition: none !important; }

@@ -215,7 +215,7 @@ const MIXES = [3, 11, 5, 13, 9, 7];   // 7: the heap the first step starts from
 // the starting heap a little looser than the first step's, so the hands have room to push tiles about (packed as
 // tight, most pushes jam, and working them out takes too long on a phone)
 const SPREAD = 1.15;
-let mixing = null, flipping = [];
+let mixing = null, flipping = [], flipper = null;
 function intro() {
   table.dealer = state.dealerSeat; table.laterHand = false;
   let k = 0;
@@ -230,18 +230,19 @@ function intro() {
   requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('fade')));
   if (REDUCED) return;
   flipping = [
-    setTimeout(() => { svg.classList.add('flipping'); svg.classList.remove('faceup'); }, 1400),
+    // each tile turns over as a block would, one after another (table.flipTiles)
+    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 1400),
     // then hands mix them, pushing groups of tiles about without any ever sliding over another (js/shuffle.js)
     setTimeout(() => {
-      svg.classList.remove('flipping'); svg.classList.add('pushing');
+      flipper = null; svg.classList.remove('faceup'); svg.classList.add('pushing');
       const { E, T } = TABLE.parts, pieces = table.pieces(MIXES[0], SPREAD);
       mixing = pushShuffle(pieces, (p, at) => table.movePiece(p, at), [E[0] * T, E[1] * T], 10);
     }, 3600),
   ];
 }
 $('#go').addEventListener('click', () => {
-  flipping.forEach(clearTimeout); if (mixing) mixing.stop(); mixing = null;
-  svg.classList.remove('faceup', 'flipping', 'pushing');
+  flipping.forEach(clearTimeout); if (flipper) flipper.stop(); flipper = null; if (mixing) mixing.stop(); mixing = null;
+  svg.classList.remove('faceup', 'pushing');
   // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
   Object.assign(state, { step: 0, view: 0, hand: 1, prev: null, winner: 'you', dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
   save(); render();

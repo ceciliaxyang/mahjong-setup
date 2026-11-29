@@ -133,6 +133,55 @@ const TABLE = (() => {
     return `<g class="up">${ivoryTop(x, y, w, h)}` +
       `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(${turn})"><svg x="${-aw * .44}" y="${-ah * .42}" width="${aw * .88}" height="${ah * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g></g>`;
   };
+  /* One frame of a tile turning over (TableView.flipTiles). The tile is a block 2hw × 2hh × T: p, q across its face,
+     σ up through it (+T/2 its face, -T/2 its green back). It turns about its long axis by th, so σ and the short
+     axis trade places, and its middle sits as high as it must to clear the table. Every point maps to the page by
+     one affine map (B its footprint's middle, height up the page along -E), so its faces are drawn with a matrix
+     and its sides as the hull of its outline at two heights, the far end first, as body() does. */
+  const FLIP_TURN = .8;                                          // the share of the time spent turning; then the bounce
+  function flipFrame(j, u) {
+    const { p, dir } = j, hw = p.hw, hh = p.hh;
+    let th = Math.PI, hop = 0, v = 1;
+    if (u < FLIP_TURN) { v = u / FLIP_TURN; th = Math.PI * (.35 * v * v * (3 - 2 * v) + .65 * v * v); }   // slow to tip, fast to fall
+    else { const b = (u - FLIP_TURN) / (1 - FLIP_TURN); hop = .7 * Math.sin(Math.PI * b) * (1 - b); }
+    const lift = 1.4 * Math.sin(Math.PI * v) * (u < FLIP_TURN ? 1 : 0);   // the hand lifts it a little more as it turns
+    const r = (p.rot + j.yaw * Math.sin(Math.PI * Math.min(v, 1)) * (u < FLIP_TURN ? 1 : 0)) * Math.PI / 180;
+    const P = [Math.cos(r), Math.sin(r)], Q = [-Math.sin(r), Math.cos(r)];
+    const aboutQ = hw <= hh, A = aboutQ ? P : Q, ha = aboutQ ? hw : hh;
+    const c = Math.cos(dir * th), sn = Math.sin(dir * th);
+    const H = ha * Math.abs(sn) + T / 2 * Math.abs(c) + lift + hop;   // the middle's height
+    const Ua = [A[0] * c - E[0] * sn, A[1] * c - E[1] * sn], Us = [-A[0] * sn - E[0] * c, -A[1] * sn - E[1] * c];
+    const Up = aboutQ ? Ua : P, Uq = aboutQ ? Q : Ua;
+    const drift = dir * ha * .25 * Math.sin(th);                       // it moves a little toward the side it falls to
+    const O = [p.x + E[0] * T - E[0] * H + A[0] * drift, p.y + E[1] * T - E[1] * H + A[1] * drift];
+    const at = (a, b, z) => [O[0] + Up[0] * a + Uq[0] * b + Us[0] * z, O[1] + Up[1] * a + Uq[1] * b + Us[1] * z];
+    const rr = Math.min(RR, hw, hh), outline = (z, f = at) => {
+      const pts = [];
+      for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) for (let k = 0; k <= 3; k++) {
+        const a = k / 3 * Math.PI / 2; pts.push(f(sx * (hw - rr + rr * Math.cos(a)), sy * (hh - rr + rr * Math.sin(a)), z));
+      }
+      return pts;
+    };
+    const path = pts => 'M' + hull(pts).map(q => q[0].toFixed(2) + ',' + q[1].toFixed(2)).join('L') + 'Z';
+    const band = (z0, z1, col, f = at) => `<path d="${path(outline(z0, f).concat(outline(z1, f)))}" fill="${col}"/>`;
+    // the shadow, on the table under it (as shadow() draws it under a tile at rest), fainter the higher it is
+    const ground = (a, b, z) => { const q = at(a, b, z); return [q[0] + E[0] * (H + z), q[1] + E[1] * (H + z)]; };
+    const fp = outline(T / 2, ground).concat(outline(-T / 2, ground)), k = Math.max(.35, 1 - (H - T / 2) / 6);
+    const shift = (pts, d) => pts.map(q => [q[0] + E[0] * d, q[1] + E[1] * d]);
+    let o = `<path d="${path(shift(fp, -1.9).concat(shift(fp, 4.2)))}" fill="rgba(0,0,0,${(.035 * k).toFixed(3)})"/>` +
+      `<path d="${path(shift(fp, -1.9).concat(shift(fp, 1.8)))}" fill="rgba(0,0,0,${(.06 * k).toFixed(3)})"/>`;
+    const faceUp = Up[0] * Uq[1] - Up[1] * Uq[0] > 0, lo = -T / 2, g = lo + G;
+    const m = (X, Y, z) => { const q = at(0, 0, z); return `matrix(${X[0].toFixed(4)} ${X[1].toFixed(4)} ${Y[0].toFixed(4)} ${Y[1].toFixed(4)} ${q[0].toFixed(2)} ${q[1].toFixed(2)})`; };
+    if (faceUp) {
+      o += band(lo - RIM, lo, RIM_UP[0]) + band(lo, g, GREEN_UP[0]) + band(g, T / 2, WHITE_SIDE[0]);
+      o += `<g transform="${m(Up, Uq, T / 2)}">${upTop(-hw, -hh, 2 * hw, 2 * hh, KINDS[p.n])}</g>`;
+    } else {
+      const neg = X => [-X[0], -X[1]];
+      o += band(T / 2, T / 2 + RIM, RIM_DOWN[0]) + band(g, T / 2, WHITE_SIDE[0]) + band(lo, g, GREEN_DOWN[0]);
+      o += `<g transform="${aboutQ ? m(neg(Up), Uq, lo) : m(Up, neg(Uq), lo)}">${jadeTop(-hw, -hh, 2 * hw, 2 * hh)}</g>`;
+    }
+    return o;
+  }
   // back of the table first: blocks whose rows overlap go left to right, otherwise top to bottom of the page
   const behind = (a, b) => {
     const [ax, ay, , ah] = stackRect(...a), [bx, by, , bh] = stackRect(...b);
@@ -385,13 +434,13 @@ const TABLE = (() => {
       const out = [], o = { seed, spread };
       for (const [s, i] of WALL_ORDER) {
         const [x, y, w, h] = stackRect(s, i), [lx, ly, r] = loose(1, 1, o, s, i);
-        out.push({ kind: 'stack', el: this.stacks[s][i], x: lx, y: ly, rot: r, hw: w / 2, hh: h / 2, rect: [x, y, w, h], drawn: r });
+        out.push({ kind: 'stack', n: s * 18 + i, el: this.stacks[s][i], x: lx, y: ly, rot: r, hw: w / 2, hh: h / 2, rect: [x, y, w, h], drawn: r });
       }
       for (const [s, i] of WALL_ORDER) {
         const [, , w, h] = stackRect(s, i);
         let [x, y, r] = pile(seed).top[s * 18 + i]; if (s % 2) r += 90;
         x = C + (x - C) * spread; y = C + (y - C) * spread;
-        out.push({ kind: 'top', el: this.over.querySelector(`[data-k="top${s}-${i}"]`), x, y, rot: r, hw: w / 2, hh: h / 2, rect: [0, 0, w, h], drawn: r });
+        out.push({ kind: 'top', n: 72 + s * 18 + i, el: this.over.querySelector(`[data-k="top${s}-${i}"]`), x, y, rot: r, hw: w / 2, hh: h / 2, rect: [0, 0, w, h], drawn: r });
       }
       return out.filter(p => p.el);
     }
@@ -410,6 +459,35 @@ const TABLE = (() => {
         p.el.style.transform = `translate(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px) rotate(${at.rot.toFixed(2)}deg) scale(1)`;
         if (turned) { p.el.firstChild.innerHTML = tile(w, h, at.rot); p.drawn = at.rot; }
       }
+    }
+
+    /* The starting screen's flip: each loose tile turns over as a solid block would at a real table. Lifted at one
+       edge, it rolls over its long side, rising only as far as it must to clear the table (so its white and green side
+       goes by), tips up slowly and then falls, landing with a little bounce, each one toward a side of its own and
+       a little skewed on the way. Its shadow stays on the table, narrowing and fading as the tile lifts. Each tile,
+       while it turns, is drawn frame by frame in a layer of its own over the heap (its block worked out in 3D and
+       seen as everything else is, along E), then put back face down. seed, spread: as pieces(). */
+    flipTiles(seed, spread = 1) {
+      const ps = this.pieces(seed, spread), layer = document.createElementNS(NS, 'g');
+      layer.setAttribute('class', 'flips'); this.svg.appendChild(layer);
+      const rnd = rng(77), DUR = 620, SPAN = 1500;
+      const jobs = ps.map(p => ({ p, start: FLIP_ORDER[p.n] / 143 * SPAN, dir: rnd() < .5 ? -1 : 1, yaw: (rnd() - .5) * 16, state: 0 }));
+      const t0 = performance.now(); let raf = 0;
+      const frame = now => {
+        const t = now - t0; let out = '', left = 0;
+        for (const j of jobs) {
+          if (j.state === 2) continue;
+          const u = (t - j.start) / DUR;
+          if (u < 0) { left++; continue; }
+          if (u >= 1) { j.state = 2; j.p.el.classList.add('down'); j.p.el.style.visibility = ''; continue; }
+          if (j.state === 0) { j.state = 1; j.p.el.style.visibility = 'hidden'; }
+          left++; out += flipFrame(j, u);
+        }
+        layer.innerHTML = out;
+        if (left) raf = requestAnimationFrame(frame); else layer.remove();
+      };
+      raf = requestAnimationFrame(frame);
+      return { stop: () => { cancelAnimationFrame(raf); layer.remove(); jobs.forEach(j => { j.p.el.style.visibility = ''; }); } };
     }
 
     render(step, sub, dice, o = {}) {
