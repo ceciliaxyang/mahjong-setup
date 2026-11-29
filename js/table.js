@@ -505,6 +505,9 @@ const TABLE = (() => {
     }
 
     render(step, sub, dice, o = {}) {
+      // how far the walls sit back while being built: from the second hand on, when the players' names show round the
+      // table during the build, only half as far, so they stay clear of the names
+      const BACK = this.laterHand ? OUT.map(([x, y]) => [x / 2, y / 2]) : OUT;
       // the next hand keeps the table as play left it; only the seat names (and who deals) change
       if (step === 8) { o = { ...o, play: 6, nextHand: sub }; step = 7; sub = 2; }
       // Seats on the page are fixed (0 is the bottom: whoever holds the phone, 1 right, 2 top, 3 left). The dealer
@@ -529,7 +532,7 @@ const TABLE = (() => {
       // the walls (and, before they exist, the loose tiles)
       const loosePhase = step <= 1 || (step === 2 && sub === 0);
       for (let s = 0; s < 4; s++) {
-        const [ox, oy] = step === 2 && sub >= 1 ? OUT[s] : [0, 0];   // walls sit back while being built
+        const [ox, oy] = step === 2 && sub >= 1 ? BACK[s] : [0, 0];   // walls sit back while being built
         for (let i = 0; i < 18; i++) {
           let lite = step === 2 && sub === 1 && !o.layers, counted = false, op = step === 0 ? 0 : 1, shift = [ox, oy], r = 0;
           if (loosePhase) {
@@ -587,7 +590,7 @@ const TABLE = (() => {
             [x, y, r] = pile(opt.seed || 0).top[s * 18 + i];
             if (step === 1 && opt.spread) { x = C + (x - C) * opt.spread; y = C + (y - C) * opt.spread; }
           }
-          else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy; placed = true; }
+          else { const [ox, oy] = step === 2 ? BACK[s] : [0, 0]; x = cx + ox; y = cy + oy; placed = true; }
           if (!placed && s % 2) r += 90;   // side walls' tiles turn to match the others
           // once on its stack, only its top: the stack underneath (now 2 high) draws the sides
           o += K(`top${s}-${i}`, x, y, tile(w, h, r, placed, opt.up && !placed ? 72 + s * 18 + i : null), { r });
@@ -657,7 +660,7 @@ const TABLE = (() => {
       // so the first slides over as the second fades in). It keeps one spot, below the walls as they're built.
       // (not on the starting screen or the next hand's reshuffle, which draw the loose pile this way too: spread)
       if ((step === 2 && sub >= 1 || step === 3 && sub === 0) && !opt.spread) {
-        const both = step === 3 || sub >= 2, y = this.laterHand ? 314 : 297 + OUT[0][1];   // (where it is while the walls sit back, and it stays there as they push in; from the second hand on, a little higher, clear of East's label, which shows while the walls are built)
+        const both = step === 3 || sub >= 2, y = 297 + BACK[0][1];   // (under the bottom wall where it sits back while it's built, and it stays there as the walls push in)
         const serif = 'font-family="Instrument Serif, Georgia, serif" font-size="16.4" letter-spacing="-.23" fill="#222"';
         const A = 46.7, B = 51.4, GAP = 2.3, left = C - (A + (both ? GAP + B : 0)) / 2;
         o += K('cap:across', left + A / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>18 across</text>`);
