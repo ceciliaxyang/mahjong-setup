@@ -323,8 +323,9 @@ const dev = (() => { try { return { steps: 'cards', ...JSON.parse(localStorage.g
 const applyDev = () => $('.app').classList.toggle('cards', dev.steps === 'cards');
 applyDev();
 // (hidden: an invisible spot under the last step, tapped three times within a second and a half)
+// (counted on pointerup, so quick taps on a phone each count, not just the clicks the browser lets through)
 let devTaps = [];
-document.addEventListener('click', e => {
+document.addEventListener('pointerup', e => {
   if (!e.target.closest('#dev-open')) return;
   const now = Date.now(); devTaps = devTaps.filter(t => now - t < 1500).concat(now);
   if (devTaps.length < 3) return;

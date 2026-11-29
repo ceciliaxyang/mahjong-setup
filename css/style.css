@@ -318,7 +318,7 @@ p.after { margin-top: 14px; }
 .cards .vrow .next-step:not(.again) { display: none; }
 
 /* ═════════ developer settings ═════════ */
-.dev-link { display: block; width: 64px; height: 44px; margin: 16px auto 0; -webkit-tap-highlight-color: transparent; }   /* invisible (app.js) */
+.dev-link { display: block; width: 64px; height: 44px; margin: 16px auto 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }   /* invisible (app.js); quick taps don't zoom the page or select anything */
 .dev { margin: auto; border: 0; border-radius: 20px; padding: 20px 20px 16px; width: min(320px, calc(100% - 48px)); color: var(--text);
   box-shadow: 0 16px 48px rgba(0, 0, 0, .18); }
 .dev::backdrop { background: rgba(0, 0, 0, .25); }
