@@ -12,7 +12,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { step: 0, view: 0, dice: [3, 5, 2], winner: 'you', hand: 1, prev: null, dealerSeat: 0 };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved) Object.assign(state, { step: saved.step || 0, view: saved.view || 0, dice: saved.dice || state.dice, winner: saved.winner || 'you', hand: saved.hand || 1, prev: saved.prev ?? null, dealerSeat: saved.dealerSeat || 0 });
+  if (saved) Object.assign(state, { step: saved.step || 0, view: 0, dice: saved.dice || state.dice, winner: saved.winner || 'you', hand: saved.hand || 1, prev: saved.prev ?? null, dealerSeat: saved.dealerSeat || 0 });
 } catch (e) { /* start fresh */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: progress just isn't kept */ } };
 
@@ -24,7 +24,7 @@ const WINNERS = [['you', 'Dealer'], ['other', 'Someone else'], ['draw', 'No one'
 
 const actions = {
   pick(i) { state.step = i; },
-  view(v) { state.view = v; },
+  view(v) { state.view = v; },   // (the switch is hidden for now, so this isn't reachable)
   next() { if (state.step < last) state.step++; else actions.newHand(); },
   // the next hand: back to building the wall, remembering how this one ended. The phone stays with the same person
   // all game, so the picture is always drawn from their seat, and the dealer moves round it.
