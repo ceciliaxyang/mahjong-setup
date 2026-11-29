@@ -520,7 +520,9 @@ const TABLE = (() => {
       };
       // dealing: one arrow that stays put on top of the wall just left of the split, pointing the way the deal goes
       if (step === 6 && tilesOut < 53) {
-        const [ax, ay] = centre(bs, Math.max(0, bi - 3)), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
+        // (on whichever wall the deal is taking from now: it moves on when the deal reaches the next wall)
+        const ws = seq[Math.min(full, 26)][0], at = ws === bs ? Math.max(0, bi - 3) : 14;
+        const [ax, ay] = centre(ws, at), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][ws];
         o += K('dealdir', ax, ay, `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
           `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`, { r: Math.atan2(dy, dx) * 180 / Math.PI });
       }
