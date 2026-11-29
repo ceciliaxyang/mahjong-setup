@@ -400,6 +400,10 @@ const TABLE = (() => {
           const wind = nh === 2 ? (s + 3) % 4 : s, dealer = wind === 0;
           o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[wind].toUpperCase(), nh === 1 ? s === 1 : dealer);
         });
+        // the dealer's token (東) beside the seat of whoever deals next: it stays with the dealer, or slides round to
+        // the player on their right when someone else won
+        const at = nh === 0 ? 0 : 1, TOKEN_AT = [[C - 62, 330], [328, C + 62]];
+        o += K('dtoken', ...TOKEN_AT[at], `<circle r="9" fill="var(--red)"/><text y="4.5" text-anchor="middle" font-family="${SERIF}" font-size="12" font-weight="700" fill="#fff">東</text>`);
       } else if (step >= 4) {                                  // no compass labels while the walls are built
         // during play, whoever's turn it is lights up
         const turn = step === 7 && sub === 2 && opt.play !== undefined ? TURNS[Math.max(0, Math.ceil(opt.play / 2) - 1)] : null;
