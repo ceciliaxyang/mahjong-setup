@@ -133,7 +133,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; font-weight: 600; letter-sp
 .vrow .stepper output { min-width: 36px; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--text); }
 .vrow .roll { margin-top: 14px; }
 /* Next step, at the bottom of the open step: small and dark, like a chip that's on */
-.next-step { display: inline-flex; margin-top: 22px; padding: 10px 14px; border-radius: 32px; background: var(--text); color: #fff;
+.next-step { display: inline-flex; margin-top: 22px; padding: 10px 16px; border-radius: 32px; background: var(--text); color: #fff;
              font-size: 14px; line-height: 18px; font-weight: 500; transition: transform .15s ease, opacity .15s ease; }
 .next-step:hover { opacity: .85; }
 .next-step:active { transform: scale(.97); }
@@ -196,7 +196,7 @@ p.after { margin-top: 14px; }
 .choose { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
 .clbl { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { font-size: 14px; line-height: 18px; font-weight: 500; padding: 10px 14px; border-radius: 32px; background: var(--pill); color: var(--text); }
+.chip { font-size: 14px; line-height: 18px; font-weight: 500; padding: 10px 16px; border-radius: 32px; background: var(--pill); color: var(--text); }
 .chip:hover { background: var(--pill-hover); }
 .chip.on { background: var(--text); color: #fff; }
 .subs { flex: 1; }

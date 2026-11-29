@@ -531,7 +531,7 @@ const TABLE = (() => {
           if (!n) return;
           const s = phys(rel), now = rel === at, col = done && s === bs ? 'var(--red)' : now ? 'var(--text)' : 'var(--faint)';
           const [x, y] = pos[s];
-          o += K(`c${s}:${n}`, x, y, text(0, 0, n, `font-size="16" font-weight="700" fill="${col}"`), { from: [x, y + 12], fade: true, exit: [x, y - 12] });
+          o += K(`c${s}:${n}`, x, y, text(0, 0, n, `font-size="14" font-weight="500" fill="${col}"`), { from: [x, y + 12], fade: true, exit: [x, y - 12] });
         });
       }
       // counting stacks from the right end of the broken wall: the number travels along with the count
@@ -539,7 +539,7 @@ const TABLE = (() => {
         const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);   // (lit stacks are outlined in red, above)
         const [ix, iy] = [[0, -22], [-26, 0], [0, 24], [26, 0]][bs];
         // a plain number, like the counts round the table, ticking over as the count goes along
-        o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, 'font-size="16" font-weight="700" fill="var(--red)"'), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
+        o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, 'font-size="14" font-weight="500" fill="var(--red)"'), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
       }
       // hands: tiles fly from the wall stack they were taken from; the dealer's are face up, the others' stand
       if (step >= 6) {
