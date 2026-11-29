@@ -1,3 +1,1 @@
-/* The card-list mock-up (cards.html): the card treatment itself is in style.css (it's the app's default now); the
-   mock-up only differs in having no Next step buttons: tap a card to go to that step (Start the next hand stays) */
-.cards .vrow .next-step { display: none; }
+/* The card-list mock-up (cards.html): everything it shows is now in style.css (the cards are the app's default) */

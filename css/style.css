@@ -296,7 +296,7 @@ p.after { margin-top: 14px; }
 
 /* ═════════ the steps as cards (the default; Developer settings can switch back to the timeline) ═════════
    A plain list of cards, each opening and closing in place. Closed, a card is flat: the step's number and title on
-   white, no shadow; the step you're on is open, raised, with its instructions and Next step. (main.cards: app.js) */
+   white, no shadow; the step you're on is open, raised, with its instructions. (main.cards: app.js) */
 .cards .tl::before { display: none; }                       /* no timeline line */
 .cards .tl > li + li { margin-top: 8px; }
 .cards .vrow { background: #fff; border-radius: 16px; padding: 0; box-shadow: none; }
@@ -308,6 +308,8 @@ p.after { margin-top: 14px; }
 .cards .vrow.on b { font-size: 24px; line-height: 26px; }
 .cards .vrow .full > div { padding: 0 16px 0 52px; }        /* lined up with the title (16 + 24 + 12) */
 .cards .vrow.on .full > div { padding-bottom: 12px; }
+/* no Next step buttons on the cards: tap a card to go to that step (Start the next hand, on the last card, stays) */
+.cards .vrow .next-step { display: none; }
 
 /* ═════════ developer settings ═════════ */
 .dev-link { display: block; width: 64px; height: 44px; margin: 16px auto 0; -webkit-tap-highlight-color: transparent; }   /* invisible (app.js) */
