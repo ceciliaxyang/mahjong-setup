@@ -1,20 +1,14 @@
 /* The card-list mock-up (cards.html): the steps as a plain list of cards, each opening and closing in place, instead
-   of the timeline. Closed, a card shows the step's number, its title and what it's about, with a chevron; the step
-   you're on is open, with its instructions and Next step. */
+   of the timeline. Closed, a card is flat: the step's number and title on white, no shadow; the step you're on is
+   open, raised, with its instructions and Next step. */
 .cards .tl::before { display: none; }                       /* no timeline line */
 .cards .tl > li + li { margin-top: 8px; }
-.cards .vrow { background: #fff; border-radius: 16px; padding: 0;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 1px 3px rgba(0, 0, 0, .04); }
+.cards .vrow { background: #fff; border-radius: 16px; padding: 0; box-shadow: none; }
 .cards .vrow.on { padding: 0 0 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .08), 0 2px 8px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .03); }
-.cards .vrow .pick, .cards .vrow.on .pick { padding: 14px 16px; gap: 12px; text-align: left; border-radius: 16px; }
-.cards .vrow.on .pick { padding-bottom: 8px; }
+.cards .vrow .pick, .cards .vrow.on .pick { padding: 12px 16px; gap: 12px; text-align: left; border-radius: 16px; }
+.cards .vrow.on .pick { padding: 16px 16px 8px; }
 .cards .vrow .dot { width: 24px; height: 24px; box-shadow: none; }
 .cards .vrow b { font-size: 18px; line-height: 22px; }
 .cards .vrow.on b { font-size: 24px; line-height: 26px; }
-.cards .pick .words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cards .pick .sub { font-size: 13px; line-height: 16px; color: #8c8c8c; }
-.cards .vrow.on .pick .sub { display: none; }               /* open, the instructions say it */
-.cards .pick .chev { flex: none; width: 16px; height: 16px; color: #a3a3a3; transition: transform .3s var(--ease); }
-.cards .vrow.on .pick .chev { transform: rotate(180deg); }
 .cards .vrow .full > div { padding: 0 16px 0 52px; }        /* lined up with the title (16 + 24 + 12) */
 .cards .vrow.on .full > div { padding-bottom: 12px; }
