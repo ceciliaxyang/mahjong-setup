@@ -154,7 +154,7 @@ function extra(i) {
   if (tl === 'wall') return `<div class="roll"><span class="mini-dice" aria-hidden="true">${state.dice.map(d => `<span class="die sm">${TABLE.diePips(d)}</span>`).join('')}</span>
     <span class="roll-t">${total()} lands on <span class="seat">${lands}</span></span></div>`;
   if (tl === 'next')
-    return `<div class="choose who"><span class="clbl">Who won?</span><div class="chips">${WINNERS.map(([k, l], j) =>
+    return `<div class="choose who"><span class="clbl">Who won? This impacts who the next dealer is.</span><div class="chips">${WINNERS.map(([k, l], j) =>
       `<button class="chip ${k === state.winner ? 'on' : ''}" data-act="winner" data-arg="${j}" aria-pressed="${k === state.winner}">${l}</button>`).join('')}</div></div>`;
   return '';
 }
@@ -162,7 +162,7 @@ function extra(i) {
 /* ═════════ render ═════════ */
 // a step's words and its inputs; on the next hand, who won comes first
 const say = (i, again = false) => STEPS[i].winner
-  ? `${extra(i)}<p class="after">${STEPS[i].byWinner?.[state.winner] ?? STEPS[i].text}</p>` +
+  ? `${extra(i)}${state.winner ? `<p class="after">${STEPS[i].byWinner[state.winner]}</p>` : ''}` +   // (nothing under the choice until someone's picked)
     (again ? `<button class="next-step again" data-act="newHand"${state.winner ? '' : ' disabled'}>Start the next hand</button>` : '')   // (once someone's picked under “Who won?”)
   : `<p>${stepText(i)}</p>${STEPS[i].note ? `<p class="aside"><b>Note:</b> ${STEPS[i].note}</p>` : ''}${extra(i)}` +
     (again ? '<button class="next-step" data-act="next">Next step</button>' : '');   // in the step list: on to the next step
