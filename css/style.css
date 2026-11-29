@@ -71,6 +71,11 @@ html:has(.app.start) body { background: var(--beige); }
 /* (10dvh higher than the mock's heap: the looser heap the hands push about reaches further, and this keeps its lower
    edge where the mock has it, clear of the name) */
 .app.start .visual.bare > svg { top: -102.5dvh; left: calc(50% - 87.5dvh); width: 175dvh; height: 175dvh; }
+/* (no gliding while on the starting screen: the screen's height can settle a moment after the page opens, and the
+   picture shouldn't drift with it. Get started still glides it into place, since the steps' styles carry the
+   transitions; only the fade-in is kept here) */
+.app.start .visual.bare { transition: none; }
+.app.start .visual.bare > svg { transition: opacity .2s var(--ease); }
 .app.start .here, .app.start .panel > * { opacity: 0; pointer-events: none; transition: none; }
 .intro { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity .3s var(--ease), visibility 0s .3s; }
 .app:not(.start) .intro { opacity: 0; visibility: hidden; }
@@ -169,9 +174,8 @@ p.after { margin-top: 14px; }
 .note-slot { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .35s var(--ease), opacity .3s var(--ease); }
 .note-slot.shown { grid-template-rows: 1fr; opacity: 1; }
 .note-slot > div { min-height: 0; overflow: hidden; }
-.hand-note { display: flex; align-items: center; gap: 4px; padding: 8px 12px 8px 16px; margin: 0 0 10px; border-radius: 12px;   /* 16 at the left: the 東 lines up with the step numbers below */
+.hand-note { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 16px; margin: 0 0 10px; border-radius: 12px;   /* 16 at the left: the 東 lines up with the step numbers below */
              background: rgba(223, 220, 214, .4); font-size: 13px; line-height: 18px; color: var(--muted); }   /* Figma's Setup / Hand note */
-.hand-note.new { gap: 8px; }
 .hand-note svg { flex: none; width: 24px; height: 24px; color: var(--text); }
 .hand-note b { color: var(--text); font-weight: 600; }
 

@@ -158,7 +158,7 @@ function stepText(i) {
 // as in Figma's Setup / Hand note: the dealer's 東 in a red ring, then which hand and who deals (a second, grey line when it's someone new)
 const DEALER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.25" fill="none" stroke="var(--red)" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="500" fill="var(--red)">東</text></svg>';   // the dealer's 東, outlined (a filled red circle is a lit player at the table)
 const handNote = () => state.hand > 1 ? `<div class="hand-note${state.prev === 'other' ? ' new' : ''}">${DEALER_ICON}<p><b>Hand ${state.hand} — ${state.prev === 'other'
-  ? 'New dealer</b><br>The player who sat on the last dealer’s right is now East' : 'Same dealer</b>'}</p></div>` : '';
+  ? 'New dealer</b><br>Whoever sat on the last dealer’s right is now East' : 'Same dealer</b>'}</p></div>` : '';
 
 function render() {
   const { step, view } = state, st = STEPS[step];
