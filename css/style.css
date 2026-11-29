@@ -122,8 +122,8 @@ html:has(.app.start) body { background: var(--beige); }
 .vrow.on .full > div { padding-bottom: 14px; }
 .vrow .full p { font-size: 16px; line-height: 18px; font-weight: 400; letter-spacing: -.002em; color: #6c6c6c; }
 /* a short aside under a step's instruction */
-.vrow .full p.aside, .say p.aside { margin-top: 8px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--muted); }
-p.aside b, .vrow.on .full p.aside b { font: inherit; font-weight: 600; letter-spacing: 0; color: var(--text); }
+.vrow .full p.aside, .say p.aside { margin-top: 8px; font-size: 13px; line-height: 16px; font-weight: 400; letter-spacing: 0; color: #8c8c8c; }   /* Figma's Setup/Aside */
+p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: inherit; }   /* "Note:" reads as part of the line */
 /* in the card: a small label (sentence case) over its control, 14 under the words; round grey − and + */
 .vrow .choose { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
 .vrow .clbl { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #8c8c8c; }

@@ -260,16 +260,18 @@ const TABLE = (() => {
   const SEAT_AT = [[C, 337.6], [362.2, C - 13.4], [C, -24.5], [-22.2, C - 13.4]], SEAT_ROT = [0, 0, 0, 0];
   // (the same place whether or not hands are on the table: at the edges they're clear of them)
   const seatAt = (s, hands) => SEAT_AT[s];
-  // each player's hand total during the deal: beside the circle at the top and bottom, under the name at the sides
-  // (beside it would sit on their hand). [x, y, text-anchor]
-  const UNDER_SEAT = [0, 1, 2, 3].map(s => { const [x, y] = seatAt(s, true); return s % 2 ? [x, y + 54, 'middle'] : [x + 25, y, 'start']; });
-  const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s]) => {
+  // count: during the deal, how many tiles the player has so far, in red in their label (as in Figma's step 5): after
+  // the name at the top and bottom, on a line of its own under it at the sides
+  const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s], count = 0) => {
     const words = dealer ? 'East · Dealer' : SEATS[wind];
     const lines = s % 2 && dealer ? words.split(' · ') : [words];
     const name = `font-size="14" font-weight="500" letter-spacing="-.002em" fill="#222"`;   // 12px, as in Figma's Setup / Player label
+    const tiles = count ? `${count} tiles` : '';
+    const red = `font-weight="600" fill="var(--red)"`;
     const inner = `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .4)'}"/>` +
       text(0, 4.1, WINDS[wind], `font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`) +
-      lines.map((l, j) => text(0, 38.8 + j * 14, l, name)).join('');
+      lines.map((l, j) => `<text x="0" y="${39.2 + j * 14}" text-anchor="middle" ${name}>${l}${tiles && !(s % 2) && j === lines.length - 1 ? ` <tspan ${red}>${tiles}</tspan>` : ''}</text>`).join('') +
+      (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" font-size="14" letter-spacing="-.002em" ${red}>${tiles}</text>` : '');
     return K(`seat${s}:${words}:${hot}`, x, y, inner, { r: SEAT_ROT[s] });
   };
   const midLabel = (words, y = C + 4, size = 14) => words ? K(`mid:${words}`, C, y, text(0, 0, words, `font-size="${size}" font-weight="600" fill="var(--text)"`)) : '';
@@ -495,9 +497,9 @@ const TABLE = (() => {
         SEAT_AT.forEach((_, s) => {
           const wind = (s - D + 4) % 4, dealer = wind === 0;
           // finding the wall and breaking it, only the wall's player lights up (once the count lands there), not the
-          // dealer, as in Figma
-          const hot = turn !== null ? s === turn : step === 4 ? sub === 2 && s === bs : step === 5 ? s === bs : dealer;
-          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6));
+          // dealer, as in Figma;           // dealing, nobody (each player's count shows in their label instead)
+          const hot = turn !== null ? s === turn : step === 4 ? sub === 2 && s === bs : step === 5 ? s === bs : step === 6 ? false : dealer;
+          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? hands[wind] : 0);
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
@@ -601,12 +603,6 @@ const TABLE = (() => {
             if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], s % 2 ? face(-th / 2, -tw / 2, th, tw, PLAYED[t], [0, -90, 180, 90][s]) : face(-tw / 2, -th / 2, tw, th, PLAYED[t], s ? 180 : 0), { from: end });
           });
         }
-        // during the deal, each player's total sits beside their hand
-        if (step === 6) UNDER_SEAT.forEach(([x, y, anchor], s) => {
-          // plain numbers beside each player's circle, ticking over as their hand grows
-          const cnt = n[(s - D + 4) % 4];
-          if (cnt) o += K(`n${s}:${cnt}`, x, y, `<text x="0" y="5" text-anchor="${anchor}" font-size="14" font-weight="700" fill="var(--text)">${cnt}</text>`, { r: SEAT_ROT[s], fade: true });
-        });
       }
       // where to take tiles from, outlined in red with an arrow along the wall the way the taking goes: while dealing
       // and in play, the next stack (carrying on clockwise); while swapping flowers, the end of the wall just right
