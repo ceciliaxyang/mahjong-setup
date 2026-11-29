@@ -282,22 +282,19 @@ const MIXES = [3, 11, 5, 13, 9, 7];   // 7: the heap the first step starts from
 // tight, most pushes jam, and working them out takes too long on a phone)
 const SPREAD = 1.15;
 let mixing = null, flipping = [], flipper = null;
-/* The tiles spill in, as if tipped out of a box at the top of the screen: each one slides out from near there across
-   the table to its spot, fading in as it comes and turning a little as it settles. They don't go as one block: each
-   sets off a moment apart, and the ones going furthest take longest (so the heap fans out from the top). */
-const SPILL_FROM = [170, 70];   // (the middle of the table, above the top of the screen: the heap is cropped by it)
+/* The tiles spill in from the top: each slides the same way and distance into its spot, fading in as it comes, setting
+   off at its own moment (further down the screen first, give or take), and no two ever overlap on the way
+   (table.spillDelays). The same ease for every tile keeps that true. */
+const SPILL = { dir: [.2, 1], D: 140, span: 500, jitter: 500, ms: 900 };
 function spill(pieces) {
-  const far = Math.max(...pieces.map(p => Math.hypot(p.x - SPILL_FROM[0], p.y - SPILL_FROM[1])));
-  pieces.forEach(p => {
-    const to = p.el.style.transform, dx = p.x - SPILL_FROM[0], dy = p.y - SPILL_FROM[1], d = Math.hypot(dx, dy) / far;
-    // it starts most of the way back toward the spill's source, a little to one side, and turned a little off
-    const back = .55 + Math.random() * .2, side = (Math.random() - .5) * 24, spin = (Math.random() - .5) * 36;
-    const sx = -dx * back + (-dy / (d * far || 1)) * side, sy = -dy * back + (dx / (d * far || 1)) * side;
+  const del = table.spillDelays(pieces, SPILL), L = Math.hypot(...SPILL.dir), [ux, uy] = SPILL.dir.map(v => v / L * SPILL.D);
+  pieces.forEach((p, i) => {
+    const to = p.el.style.transform;
     p.el.animate([
-      { transform: `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) ${to} rotate(${spin.toFixed(1)}deg)`, opacity: 0 },
+      { transform: `translate(${(-ux).toFixed(1)}px, ${(-uy).toFixed(1)}px) ${to}`, opacity: 0 },
       { opacity: 1, offset: .3 },
-      { transform: to, opacity: 1 },
-    ], { duration: 750 + d * 450, delay: 120 + d * 260 + Math.random() * 320, easing: 'cubic-bezier(.16, .75, .3, 1)', fill: 'backwards' });
+      { transform: `translate(0px, 0px) ${to}`, opacity: 1 },
+    ], { duration: SPILL.ms, delay: 120 + del[i], easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards' });
   });
 }
 function intro() {
@@ -318,13 +315,13 @@ function intro() {
   if (REDUCED) return;
   flipping = [
     // each tile turns over as a block would, one after another (table.flipTiles)
-    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 1700),   // (once they've slid in)
+    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 2100),   // (once they've all spilled in)
     // then hands mix them, pushing groups of tiles about without any ever sliding over another (js/shuffle.js)
     setTimeout(() => {
       flipper = null; svg.classList.remove('faceup'); svg.classList.add('pushing');
       const { E, T } = TABLE.parts, pieces = table.pieces(MIXES[0], SPREAD);
       mixing = pushShuffle(pieces, (p, at) => table.movePiece(p, at), [E[0] * T, E[1] * T], 10);
-    }, 3900),
+    }, 4300),
   ];
 }
 $('#go').addEventListener('click', () => {

@@ -459,6 +459,34 @@ const TABLE = (() => {
       }
       return out.filter(p => p.el);
     }
+    /* The starting screen's spill (app.js): each tile slides the same distance (D) the same way (dir) over the same time,
+       each setting off at its own moment, and no two ever overlap on the way. Two tiles can only meet if one is behind
+       the other along the way they slide; for each such pair this works out which may not lag the other (or, if
+       either lagging would meet, that they go together), then starts each tile at a moment of its own (further down
+       the screen first, give or take a random bit), held back only as far as those pairs need.
+       Gives each piece's delay in ms (pieces as from pieces()). */
+    spillDelays(pieces, { dir, D, span, jitter }) {
+      const n = pieces.length, L = Math.hypot(...dir), u = [dir[0] / L, dir[1] / L];
+      const fp = (p, s = 0) => {   // what the tile covers, slid back s along the way
+        const pts = [[-p.hw, -p.hh], [p.hw, -p.hh], [p.hw, p.hh], [-p.hw, p.hh]].map(q => { const [a, b] = turnVec(q, p.rot); return [p.x + a - u[0] * s, p.y + b - u[1] * s]; });
+        return pts.concat(pts.map(([a, b]) => [a + E[0] * T, b + E[1] * T]));
+      };
+      const swept = (p, s0, s1) => hull(fp(p, s0).concat(fp(p, s1)));   // everywhere it passes between two points on the way
+      const at = pieces.map(p => hull(fp(p))), first = [...Array(n)].map(() => []);   // first[i]: tiles that must set off no later than i
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = pieces[i], b = pieces[j];
+        if (Math.abs(a.x - b.x) > 40 || Math.abs(a.y - b.y) > D + 40) continue;
+        if (!apart(at[i], swept(b, .01, D))) first[i].push(j);    // j still further back than i would meet it: j mustn't lag i
+        if (!apart(at[i], swept(b, -D, -.01))) first[j].push(i);  // and the other way round
+      }
+      const along = pieces.map(p => p.x * u[0] + p.y * u[1]), lo = Math.min(...along), hi = Math.max(...along), rand = rng(11);
+      const del = along.map(v => (hi - v) / (hi - lo || 1) * span + rand() * jitter);
+      for (let changed = true; changed;) {
+        changed = false;
+        for (let i = 0; i < n; i++) for (const l of first[i]) if (del[l] > del[i]) { del[i] = del[l]; changed = true; }
+      }
+      return del;
+    }
     movePiece(p, at = p) {   // at: where it's drawn, if not exactly where it is ({ x, y, rot })
       const [x0, y0, w, h] = p.rect, turned = Math.abs(at.rot - p.drawn) > 2;
       if (p.kind === 'stack') {
