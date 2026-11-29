@@ -283,9 +283,9 @@ p.after { margin-top: 14px; }
 .over > g { transition: transform .6s var(--ease), opacity .4s var(--ease), filter .6s var(--ease); }
 /* a tile floating over the table (the flower set aside while it's big): a soft shadow, well off down and to the right */
 .over > g.float { filter: drop-shadow(4px 10px 5px rgba(0, 0, 0, .22)); }
-/* the dice total, each new number flipping in as it's added up */
-.over .tick { transform-box: fill-box; transform-origin: center; animation: tick .38s var(--ease) both; }
-@keyframes tick { from { opacity: 0; transform: translateY(5px) scaleY(.4); } }
+/* the dice total, fading and sliding up in once the dice land */
+.over .tick { animation: tick .5s var(--ease) .1s both; }
+@keyframes tick { from { opacity: 0; transform: translateY(8px); } }
 /* an arrow that shows for a moment, then fades away (the deal's direction, on each new wall) */
 .over .flash { animation: flash 1.6s ease forwards; }
 /* the flower marker blooms in: it grows from a bud, turning one petal's width, and settles with a little spring */

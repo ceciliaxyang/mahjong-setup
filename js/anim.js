@@ -23,8 +23,7 @@ const ANIM = (() => {
     // pick the dealer, then the throw: the faces flicker while the dice fly (the motion itself is one CSS animation)
     roll: d => [
       { cap: 'The dealer (East) rolls three dice', frames: [...TUMBLE, ...TUMBLE.slice(0, 2)].map(t => ({ s: [4, 0], dice: t, o: { tumble: true }, ms: 115 })) },
-      { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { tumble: true }, ms: 300 },   // then the total counts up, one die at a time
-        { s: [4, 0], o: { sum: d[0] }, ms: 650 }, { s: [4, 0], o: { sum: d[0] + d[1] }, ms: 650 }, { s: [4, 0], o: { added: true }, ms: 2000 }] },
+      { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { tumble: true }, ms: 300 }, { s: [4, 0], o: { added: true }, ms: 2200 }] },   // (added: the total fades and slides up in)
     ],
     wall: d => [
       { cap: 'Count round the table, starting with the dealer',

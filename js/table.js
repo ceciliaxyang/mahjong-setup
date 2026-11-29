@@ -668,8 +668,8 @@ const TABLE = (() => {
             [...from([-3, 1, 5][k], 18), spin * -70, 1.22], [...from([4, -3, -5][k], 6), spin * -22, 1], [...from([2, -1, -2][k], 2), spin * -8, 1.07]];
           o += K(`d${k}`, x, y, die(d), throwing ? { path } : {});
         });
-        // the total under the dice, added up one die at a time (opt.sum: the running total, 3, then 8, then 10), each new number flipping in (style.css)
-        if (!throwing) o += K('sum', C, C + 34, text(0, 0, `${opt.sum ?? total}`, `${NUM} fill="var(--text)"`), { cls: opt.sum !== undefined || opt.added ? 'tick' : '' });
+        // the total under the dice; just after the throw (opt.added) it fades and slides up in (style.css: .tick)
+        if (!throwing) o += K('sum', C, C + 34, text(0, 0, `${total}`, `${NUM} fill="var(--text)"`), { cls: opt.added ? 'tick' : '' });
       }
       if (step === 2 && sub === 0) [[C, 270], [270, C], [C, 70], [70, C]].forEach(([x, y], s) => o += K(`pl${s}`, x, y, text(0, 5, '36', `${NUM} fill="var(--text)"`)));
       // building the wall: a caption in Instrument Serif under the bottom wall, as in Figma's step 1: "18 across" once
