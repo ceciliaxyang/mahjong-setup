@@ -42,18 +42,32 @@ const actions = {
    note (who deals) comes in, and then the first step opens. opening: 1 while all the steps are closed (and the last
    hand's note, if any, goes), 2 once the new note is in, 0 the rest of the time. */
 let opening = 0, openTimers = [];
+// A scroll to the top driven frame by frame (eased, about half a second): the browser's own smooth scroll stops short
+// when the list gets shorter under it, as it does while a card closes
+let scrolling = 0;
+function scrollToTop(el, ms = 480) {
+  cancelAnimationFrame(scrolling);
+  const from = el.scrollTop, t0 = performance.now();
+  if (from <= 0) return;
+  const ease = p => 1 - (1 - p) ** 3;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / ms);
+    el.scrollTop = Math.min(from * (1 - ease(p)), el.scrollHeight - el.clientHeight);
+    if (p < 1) scrolling = requestAnimationFrame(step);
+  };
+  scrolling = requestAnimationFrame(step);
+}
 function act(name, arg) {
-  openTimers.forEach(clearTimeout); openTimers = []; opening = 0;
+  openTimers.forEach(clearTimeout); openTimers = []; opening = 0; cancelAnimationFrame(scrolling);
   const before = { step: state.step, dice: total(), winner: state.winner };
   if (name === 'newHand') {
     opening = 1;
+    scrollToTop($('#timeline'));   // straight back to the top, the last card closing as it goes
     actions.newHand(); save(); render();
     reshuffle();
-    // (one after another: a smooth scroll started while a card is still closing gets cut short)
     openTimers = [
-      setTimeout(() => $('#timeline').scrollTo({ top: 0, behavior: 'smooth' }), 350),   // once the steps have closed, back to the top
-      setTimeout(() => { opening = 2; render(); }, 750),    // the new hand's note comes in
-      setTimeout(() => { opening = 0; render(); }, 1200),   // then the first step opens
+      setTimeout(() => { opening = 2; render(); }, 550),    // the new hand's note comes in
+      setTimeout(() => { opening = 0; render(); }, 1000),   // then the first step opens
     ];
     return;
   }
