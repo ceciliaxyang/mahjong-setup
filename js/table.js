@@ -266,10 +266,10 @@ const TABLE = (() => {
   const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s]) => {
     const words = dealer ? 'East · Dealer' : SEATS[wind];
     const lines = s % 2 && dealer ? words.split(' · ') : [words];
-    const name = `font-size="11.7" font-weight="500" letter-spacing="-.001em" fill="#222"`;
+    const name = `font-size="14" font-weight="500" letter-spacing="-.002em" fill="#222"`;   // 12px, as in Figma's Setup / Player label
     const inner = `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .6)'}"/>` +
       text(0, 4.1, WINDS[wind], `font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`) +
-      lines.map((l, j) => text(0, 37.4 + j * 12.5, l, name)).join('');
+      lines.map((l, j) => text(0, 38.8 + j * 14, l, name)).join('');
     return K(`seat${s}:${words}:${hot}`, x, y, inner, { r: SEAT_ROT[s] });
   };
   const midLabel = (words, y = C + 4, size = 14) => words ? K(`mid:${words}`, C, y, text(0, 0, words, `font-size="${size}" font-weight="600" fill="var(--text)"`)) : '';
