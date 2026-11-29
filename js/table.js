@@ -84,6 +84,8 @@ const TABLE = (() => {
   const STACK2 = [[0, G, GREEN, 't2'], [G, T, IVORY, 't2'], [T, T + G, GREEN, 't1'], [T + G, 2 * T, IVORY, 't1']];
   // a faded wall (not the one being broken) in solid pale colours: see-through stacks would show each other's
   // hidden sides
+  // a face-up tile (the starting screen, before the tiles flip): its ivory body on top, its green back underneath
+  const STACK1_UP = [[T, 2 * T - G, IVORY_UP, 't1'], [2 * T - G, 2 * T, GREEN, 't1']];
   const PALE_GREEN = ['#bcd3ca'], PALE_IVORY = ['#f1f0ec'];
   const STACK2_PALE = [[0, G, PALE_GREEN, 't2'], [G, T, PALE_IVORY, 't2'], [T, T + G, PALE_GREEN, 't1'], [T + G, 2 * T, PALE_IVORY, 't1']];
   const thick = (w, h) => T * Math.min(w, h) / 10;              // a tile's thickness goes with its size
@@ -97,7 +99,7 @@ const TABLE = (() => {
   // one loose tile of the top layer, drawn around (0, 0); once it sits on its stack only its top shows (the stack
   // underneath draws the sides)
   const tile = (w, h, r = 0, topOnly = false, up = null) => `<g class="stk single-tile"${up === null ? '' : ` style="--d: ${flipDelay(up)}s"`}>` +
-    `${topOnly ? '' : body(-w / 2, -h / 2, w, h, RR, down1(T), r)}` +
+    `${topOnly ? '' : body(-w / 2, -h / 2, w, h, RR, down1(T), r)}${topOnly || up === null ? '' : `<g class="up">${body(-w / 2, -h / 2, w, h, RR, up1(T), r)}</g>`}` +
     `<g class="fc">${jadeTop(-w / 2, -h / 2, w, h)}${up === null ? '' : upTop(-w / 2, -h / 2, w, h, KINDS[up])}</g></g>`;
   /* The starting screen shows the tiles face up first, then they flip face down. KINDS: a whole set (4 of each of
      the 34 tiles and the 8 flowers), mixed up, one for each of the 144 tiles (0–71 the stacks' bottom tiles, 72–143
@@ -385,14 +387,16 @@ const TABLE = (() => {
           const single = loosePhase || (!!o.layers && step === 2 && sub === 1) || half === s + ':' + i;
           g.classList.toggle('single', single);
           // its sides follow how it's turned, so its height always runs along E on the page
-          if (g.dataset.r !== `${r}|${pale}`) {
+          const faceUp = !!o.up && loosePhase;
+          if (g.dataset.r !== `${r}|${pale}|${faceUp}`) {
             const [x, y, w, h] = stackRect(s, i);
-            g.querySelector('.sd').innerHTML = body(x, y, w, h, RR, pale ? STACK2_PALE : STACK2, r);
-            g.dataset.r = `${r}|${pale}`;
+            g.querySelector('.sd').innerHTML = body(x, y, w, h, RR, pale ? STACK2_PALE : STACK2, r) +
+              (faceUp ? `<g class="up">${body(x, y, w, h, RR, STACK1_UP, r)}</g>` : '');   // face up: its sides the other way round
+            g.dataset.r = `${r}|${pale}|${faceUp}`;
           }
           // face up on the starting screen, until the tiles flip
           const fc = g.querySelector('.fc'), upG = fc.querySelector('.up');
-          if (o.up && loosePhase) { if (!upG) { fc.insertAdjacentHTML('beforeend', upTop(...stackRect(s, i), KINDS[s * 18 + i])); g.style.setProperty('--d', flipDelay(s * 18 + i) + 's'); } }
+          if (faceUp) { if (!upG) { fc.insertAdjacentHTML('beforeend', upTop(...stackRect(s, i), KINDS[s * 18 + i])); g.style.setProperty('--d', flipDelay(s * 18 + i) + 's'); } }
           else if (upG) upG.remove();
           const e = turnVec(E, -r);
           g.querySelector('.fc').style.transform = single ? `translate(${(e[0] * T).toFixed(2)}px, ${(e[1] * T).toFixed(2)}px)` : '';
