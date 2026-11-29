@@ -163,7 +163,7 @@ function extra(i) {
 // a step's words and its inputs; on the next hand, who won comes first
 const say = (i, again = false) => STEPS[i].winner
   ? `${extra(i)}${state.winner ? `<p class="after">${STEPS[i].byWinner[state.winner]}</p>` : ''}` +   // (nothing under the choice until someone's picked)
-    (again ? `<button class="next-step again" data-act="newHand"${state.winner ? '' : ' disabled'}>Start the next hand</button>` : '')   // (once someone's picked under “Who won?”)
+    ''   // (Start the next hand floats in the lower right: render, #next-fab)
   : `<p>${stepText(i)}</p>${STEPS[i].note ? `<p class="aside"><b>Note:</b> ${STEPS[i].note}</p>` : ''}${extra(i)}` +
     (again ? '<button class="next-step" data-act="next">Next step</button>' : '');   // in the step list: on to the next step
 // a step's words, as they read in this hand (after the first, some steps already know who deals)
@@ -206,6 +206,16 @@ function render() {
     else row.removeAttribute('aria-current');
     full.inert = !on;
   });
+  // Start the next hand: a floating button in the lower right while the last step is open (off, grey, until someone's
+  // picked under Who won?)
+  let fab = $('#next-fab');
+  if (!fab) {
+    fab = document.createElement('button'); fab.id = 'next-fab'; fab.className = 'next-fab'; fab.dataset.act = 'newHand';
+    fab.textContent = 'Start the next hand'; $('.panel').appendChild(fab);
+  }
+  const showFab = !opening && !shut && step === last && view === 0;
+  fab.classList.toggle('shown', showFab); fab.disabled = !state.winner;
+  fab.tabIndex = showFab ? 0 : -1; fab.setAttribute('aria-hidden', String(!showFab));
   // bring the open step up to the top of the list once it has finished opening: measured as it settles, so a card that's still growing isn't taken for its final size
   // (scrolled by hand, up and down only: scrollIntoView could also push the panel sideways on iPhone)
   if (view === 0) {

@@ -186,6 +186,15 @@ p.after { margin-top: 14px; }
 /* Start the next hand: Next step's pill, a little larger and in the main red */
 .next-step.again { padding: 12px 20px; font-size: 16px; line-height: 20px; background: var(--red-700); }
 .next-step.again:disabled { opacity: 1; background: #e4e2dc; color: #a19d94; }   /* (off until someone's picked under Who won?: grey, not a faded red) */
+/* Start the next hand: floats in the lower right of the steps while the last step is open, clear of Safari's bar */
+.next-fab { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom) + var(--under, 0px)); z-index: 4;
+            padding: 14px 22px; border-radius: 999px; background: var(--red-700); color: #fff; font-size: 16px; line-height: 20px; font-weight: 500;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08);
+            opacity: 0; transform: translateY(14px) scale(.96); pointer-events: none;
+            transition: opacity .3s var(--ease), transform .45s var(--spring), background-color .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease); }
+.next-fab.shown { opacity: 1; transform: none; pointer-events: auto; }
+.next-fab:active { transform: scale(.97); }
+.next-fab:disabled { background: #e4e2dc; color: #a19d94; box-shadow: 0 2px 8px rgba(0, 0, 0, .04); pointer-events: none; }   /* (until someone's picked under Who won?) */
 .note-slot { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .35s var(--ease), opacity .3s var(--ease); }
 .note-slot.shown { grid-template-rows: 1fr; opacity: 1; }
 .note-slot > div { min-height: 0; overflow: hidden; }
