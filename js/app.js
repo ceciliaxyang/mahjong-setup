@@ -47,8 +47,8 @@ function act(name, arg) {
 
 /* ═════════ the picture ═════════
    Only one animation ever runs (more than one at a time is too much for the Claude iPhone app).
-   Next step: glide on from the last picture and play. One step back: glide back to that step's last picture and hold.
-   Any longer jump, or replaying: a quick fade, then play from the start ('hold': fade to the last picture instead). */
+   Next step: glide on from the last picture and play. Back, or any jump: a quick fade, then that step plays from its start.
+   ('hold': fade to the last picture instead, without playing.) */
 const $ = s => document.querySelector(s);
 const svg = $('#table');
 const table = new TABLE.TableView(svg);
@@ -58,7 +58,7 @@ function picture(i, how) {
   table.dealer = state.dealerSeat;
   clearTimeout(fading); fading = null;
   if (player) player.pause();
-  if (!how) how = shown === null ? 'fade' : i === shown + 1 ? 'glide' : i === shown - 1 ? 'end' : 'fade';
+  if (!how) how = shown === null ? 'fade' : i === shown + 1 ? 'glide' : 'fade';   // going back plays that step again from its start
   if (how === 'redo') how = STEPS[i].dice ? 'end' : 'glide';   // new dice just change the faces; a new winner replays
   if (REDUCED) how = 'hold';
   shown = i;
