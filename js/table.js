@@ -319,7 +319,8 @@ const TABLE = (() => {
   const parseTf = t => { const m = TF.exec(t || ''); return m && { x: +m[1], y: +m[2], r: +(m[3] || 0), s: +(m[4] || 1) }; };
   const tfOf = ({ x, y, r, s }) => `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(4)})`;
   const seedOf = key => { let h = 2166136261; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
-  function glide(view, el, to, key) {
+  // hint (optional): { delay, dur, lift } in place of the ones worked out from the move (see wallHint)
+  function glide(view, el, to, key, hint = null) {
     const quiet = view.svg.classList.contains('snap') || view.svg.classList.contains('pushing');
     if (!view.natural || quiet) { if (el._nat) { el._nat.cancel(); el._nat = null; } el.style.transform = to; return; }
     const from = el.style.transform;
@@ -330,8 +331,8 @@ const TABLE = (() => {
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
     if (d < .5 && Math.abs(b.r - a.r) < .5 && Math.abs(b.s - a.s) < .01) return;
     if (el._nat) el._nat.cancel();
-    const dur = Math.min(820, 300 + d * 1.7), delay = seedOf(key) * Math.min(110, 30 + d * .6);
-    const lift = d > 14 ? 1.035 : 1, over = Math.min(1.6, d * .025), ux = d ? dx / d : 0, uy = d ? dy / d : 0;
+    const dur = hint?.dur ?? Math.min(820, 300 + d * 1.7), delay = hint?.delay ?? seedOf(key) * Math.min(110, 30 + d * .6);
+    const lift = hint?.lift ?? (d > 14 ? 1.035 : 1), over = Math.min(1.6, d * .025), ux = d ? dx / d : 0, uy = d ? dy / d : 0;
     const mid = { x: a.x + dx * .5, y: a.y + dy * .5, r: a.r + (b.r - a.r) * .55, s: ((a.s + b.s) / 2) * lift };
     el._nat = el.animate([
       { transform: tfOf(a), offset: 0 },
@@ -340,6 +341,16 @@ const TABLE = (() => {
       { transform: tfOf(b), offset: 1 },
     ], { duration: dur, delay, easing: 'cubic-bezier(.45, 0, .25, 1)', fill: 'backwards' });
     el._nat.onfinish = () => { el._nat = null; };
+  }
+  /* "Natural + walls" (view.natural === 'walls', a trial): building the wall the way people do. Each player lays their
+     row one stack after another along it (and the top layer after, the same way), all four at once give or take a
+     moment; pushing the walls in, each wall slides as one piece, a moment apart from the others, with no lift. */
+  function wallHint(view, step, s, i) {
+    if (view.natural !== 'walls') return null;
+    const seat = seedOf('seat' + s) * 90;
+    if (step === 2) return { delay: seat + i * 32 + seedOf(`w${s}-${i}`) * 14, dur: 520, lift: 1.03 };
+    if (step === 3) return { delay: seat, dur: 640, lift: 1 };
+    return null;
   }
   // one keyed piece at (x, y), optionally turned (r, degrees) and scaled (sc); from: [x, y] it flies in from
   const tf = (x, y, r = 0, sc = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sc})`;
@@ -434,7 +445,7 @@ const TABLE = (() => {
         if (e) {
           old.delete(k);
           delete e.dataset.leaving; e.style.opacity = '';
-          glide(this, e, n.style.transform, k);
+          glide(this, e, n.style.transform, k, this.hint?.(k));
           e.classList.toggle('float', n.classList.contains('float'));   // (its shadow eases out and back with it)
           if (e.innerHTML !== n.innerHTML) e.innerHTML = n.innerHTML;
         } else {
@@ -454,7 +465,7 @@ const TABLE = (() => {
         }
       });
       // let the browser see the new pieces where they start before sending them on (a layout read does it)
-      if (added.length) { this.over.getBoundingClientRect(); added.forEach(([n, to]) => { n.style.opacity = ''; glide(this, n, to, n.dataset.k); }); }
+      if (added.length) { this.over.getBoundingClientRect(); added.forEach(([n, to]) => { n.style.opacity = ''; glide(this, n, to, n.dataset.k, this.hint?.(n.dataset.k)); }); }
       old.forEach(e => {
         if (e.dataset.leaving) return;
         e.dataset.leaving = '1'; e.style.opacity = '0';
@@ -632,7 +643,7 @@ const TABLE = (() => {
           top.style.strokeWidth = counted ? '1.4' : '0';
           g.style.opacity = op;
           g.classList.toggle('gone', op < .1);
-          glide(this, g, `translate(${shift[0]}px, ${shift[1]}px) rotate(${r}deg)`, `s${s}-${i}`);
+          glide(this, g, `translate(${shift[0]}px, ${shift[1]}px) rotate(${r}deg)`, `s${s}-${i}`, wallHint(this, step, s, i));
         }
       }
 
@@ -851,6 +862,7 @@ const TABLE = (() => {
         const k = (T + G) / 2, side = bs % 2 ? [E[0] * k, 0] : [0, E[1] * k];   // centred on the wall's green as it looks (its top and the green of its sides, which show down and to the right), across the wall
         o += K('flowerspot', cx + cw[0] * 17.3 + side[0], cy + cw[1] * 17.3 + side[1], `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)
       }
+      this.hint = k => { const m = /^top(\d)-(\d+)$/.exec(k); return m ? wallHint(this, step, +m[1], +m[2]) : null; };   // (the top layer goes on the way the rows did)
       this.place(o, !!opt.gather);
     }
   }

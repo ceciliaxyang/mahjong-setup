@@ -24,20 +24,21 @@
   });
   apply();
 
-  // a second switch: how things move (natural motion is a trial: table.js glide, anim.js beat)
+  // a second switch: how things move (Natural is the app's; Natural + walls, a trial: table.js wallHint)
   const MKEY = 'mahjong-setup-lab-motion', svg = document.getElementById('table');
-  let natural = localStorage.getItem(MKEY) === 'natural';
+  const MOTIONS = { current: false, natural: true, walls: 'walls' };
+  let mode = localStorage.getItem(MKEY); if (!(mode in MOTIONS)) mode = 'natural';
   const motion = document.createElement('div');
   motion.className = 'lab lab-motion'; motion.setAttribute('role', 'group'); motion.setAttribute('aria-label', 'Motion');
-  motion.innerHTML = '<span>Motion</span><button data-m="current">Current</button><button data-m="natural">Natural</button>';
+  motion.innerHTML = '<span>Motion</span><button data-m="current">Current</button><button data-m="natural">Natural</button><button data-m="walls">Natural + walls</button>';
   app.appendChild(motion);
   const applyMotion = () => {
-    table.natural = natural; svg.classList.toggle('nat', natural);
-    motion.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.m === 'natural') === natural));
+    table.natural = MOTIONS[mode]; svg.classList.toggle('nat', !!MOTIONS[mode]);
+    motion.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
   };
   motion.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    natural = b.dataset.m === 'natural'; localStorage.setItem(MKEY, natural ? 'natural' : 'current'); applyMotion();
+    mode = b.dataset.m; localStorage.setItem(MKEY, mode); applyMotion();
     if (typeof shown === 'number' && shown !== null) picture(shown, 'fade');   // play this step again, the new way
   });
   applyMotion();
