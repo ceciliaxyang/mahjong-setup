@@ -285,7 +285,7 @@ let mixing = null, flipping = [], flipper = null;
 /* The tiles spill in from the top: each slides the same way and distance into its spot, fading in as it comes, setting
    off at its own moment (further down the screen first, give or take), and no two ever overlap on the way
    (table.spillDelays). The same ease for every tile keeps that true. */
-const SPILL = { dir: [.2, 1], D: 140, span: 500, jitter: 500, ms: 900 };
+const SPILL = { dir: [0, 1], D: 140, span: 500, jitter: 500, ms: 900 };
 function spill(pieces) {
   const del = table.spillDelays(pieces, SPILL), L = Math.hypot(...SPILL.dir), [ux, uy] = SPILL.dir.map(v => v / L * SPILL.D);
   pieces.forEach((p, i) => {
