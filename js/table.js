@@ -253,23 +253,23 @@ const TABLE = (() => {
     `${fade ? ' data-fade="1"' : ''}${exit ? ` data-exit="${tf(exit[0], exit[1])}"` : ''}` +
     `${path ? ` data-path="${path.map(p => tf(...p)).join('|')}"` : ''}><g class="${cls}">${inner}</g></g>`;
   /* Player labels, as in Figma (step 2): a small circle with the seat's wind, and the name under it in small grey
-     words. The dealer (or whoever's lit up: the wall being broken, whose turn it is) has a red circle with the wind in
+     words (a 32px circle, 8px over the name). The dealer (or whoever's lit up: the wall being broken, whose turn it is) has a red circle with the wind in
      white. Sizes are Figma's pixels in the picture's units (the 368-unit table is 315px wide on a phone: ×1.17). At
      the sides, East · Dealer goes on two lines to fit. SEAT_AT: the middle of each circle. */
   // (out at the edges of the picture, as in Figma: past the table's own margin, so the svg lets them show)
-  const SEAT_AT = [[C, 335.3], [362.2, C - 7.6], [C, -21], [-22.8, C - 7.6]], SEAT_ROT = [0, 0, 0, 0];
+  const SEAT_AT = [[C, 326], [358.7, C - 14.6], [C, -16.3], [-18.7, C - 14.6]], SEAT_ROT = [0, 0, 0, 0];
   // (the same place whether or not hands are on the table: at the edges they're clear of them)
   const seatAt = (s, hands) => SEAT_AT[s];
   // each player's hand total during the deal: beside the circle at the top and bottom, under the name at the sides
   // (beside it would sit on their hand). [x, y, text-anchor]
-  const UNDER_SEAT = [0, 1, 2, 3].map(s => { const [x, y] = seatAt(s, true); return s % 2 ? [x, y + 46, 'middle'] : [x + 21, y, 'start']; });
+  const UNDER_SEAT = [0, 1, 2, 3].map(s => { const [x, y] = seatAt(s, true); return s % 2 ? [x, y + 54, 'middle'] : [x + 25, y, 'start']; });
   const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s]) => {
     const words = dealer ? 'East · Dealer' : SEATS[wind];
     const lines = s % 2 && dealer ? words.split(' · ') : [words];
-    const name = `font-size="11.7" font-weight="500" letter-spacing="-.001em" fill="#6c6c6c"`;
-    const inner = `<circle r="14" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .6)'}"/>` +
+    const name = `font-size="11.7" font-weight="500" letter-spacing="-.001em" fill="#222"`;
+    const inner = `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .6)'}"/>` +
       text(0, 4.1, WINDS[wind], `font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`) +
-      lines.map((l, j) => text(0, 28 + j * 12.5, l, name)).join('');
+      lines.map((l, j) => text(0, 37.4 + j * 12.5, l, name)).join('');
     return K(`seat${s}:${words}:${hot}`, x, y, inner, { r: SEAT_ROT[s] });
   };
   const midLabel = (words, y = C + 4, size = 14) => words ? K(`mid:${words}`, C, y, text(0, 0, words, `font-size="${size}" font-weight="600" fill="var(--text)"`)) : '';
@@ -512,7 +512,7 @@ const TABLE = (() => {
           const [ws, wi] = seq[Math.min(m, 26)], [x, y] = centre(ws, wi);
           return [x, y];
         };
-        const tw = W - 1, th = LONG, row = 300 + th / 2;   // every tile is the wall's size; the row sits below the side walls' near ends, clear of the label under it
+        const tw = W - 1, th = LONG, row = 288 + th / 2;   // every tile is the wall's size; the row sits below the side walls' near ends, clear of the label under it
         // the others' tiles lie face down in a row in front of them, lengthwise like their wall. Each hand fills from
         // the back of the table forward, so every tile covers the sides of the one behind it.
         const HANDBACK = [null, lying(th, tw), lying(tw, th), lying(th, tw)];
