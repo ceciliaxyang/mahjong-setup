@@ -85,7 +85,7 @@ const TABLE = (() => {
      thickness) then its green back layer (1/3) with a thin dark rim at the bottom, a face-down one its green back
      on top then the white body, with a light grey rim. Under every tile a soft shadow (two faint layers, a little
      past its bottom edge: like Coach's blurred one, without the cost of blurring 144 tiles). */
-  const WHITE_SIDE = ['#e4e4de'], GREEN_UP = ['#18744f'], RIM_UP = ['#0a4a33'], GREEN_DOWN = ['#0b5a40'], RIM_DOWN = ['#c9c9c2'];
+  const WHITE_SIDE = ['#dcdcd6'], GREEN_UP = ['#18744f'], RIM_UP = ['#0a4a33'], GREEN_DOWN = ['#0b5a40'], RIM_DOWN = ['#c2c2ba'];
   const RIM = .4, shadow = (z, cls = '') => [[RIM + z * .5, z + RIM + 1.4, ['rgba(0,0,0,.06)'], cls], [RIM + z * .5, z + RIM + 2.8, ['rgba(0,0,0,.035)'], cls]];
   // the layers of a 2-high stack, face down (green back, ivory body, twice: t2 is the top tile, t1 the bottom one)
   const STACK2 = [[0, G, GREEN_DOWN, 't2'], [G, T, WHITE_SIDE, 't2'], [T, T + G, GREEN_DOWN, 't1'], [T + G, 2 * T, WHITE_SIDE, 't1'], [2 * T, 2 * T + RIM, RIM_DOWN, 't1'], ...shadow(2 * T, 't1')];
@@ -123,9 +123,14 @@ const TABLE = (() => {
     return a;
   })();
   const flipDelay = n => (FLIP_ORDER[n] / 143 * 1.5).toFixed(2);   // spread over 1.5s
+  // a face-up tile's top, as Mahjong Coach draws it: white fading to porcelain, with a faint hairline just inside its
+  // edge (Coach's inset 1px at 5% black: about a 36th of a tile's width)
+  const ivoryTop = (x, y, w, h) => { const hw = Math.min(w, h) / 36 / 2;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)"/>` +
+      `<rect x="${(x + hw).toFixed(2)}" y="${(y + hw).toFixed(2)}" width="${(w - 2 * hw).toFixed(2)}" height="${(h - 2 * hw).toFixed(2)}" rx="${(RR - hw).toFixed(2)}" fill="none" stroke="rgba(0,0,0,.05)" stroke-width="${(2 * hw).toFixed(2)}"/>`; };
   const upTop = (x, y, w, h, k) => {
     const turn = w > h ? -90 : 0, aw = turn ? h : w, ah = turn ? w : h;
-    return `<g class="up"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)" stroke="rgba(0,0,0,.1)" stroke-width=".4"/>` +
+    return `<g class="up">${ivoryTop(x, y, w, h)}` +
       `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(${turn})"><svg x="${-aw * .44}" y="${-ah * .42}" width="${aw * .88}" height="${ah * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g></g>`;
   };
   // back of the table first: blocks whose rows overlap go left to right, otherwise top to bottom of the page
@@ -220,7 +225,7 @@ const TABLE = (() => {
   const face = (x, y, w, h, k, turn = 0) => {
     const sideways = Math.abs(turn) === 90, aw = sideways ? h : w, ah = sideways ? w : h;   // the art's own width and height
     return `<g data-art="${k}" data-turn="${turn}" data-w="${w}" data-h="${h}">${body(x, y, w, h, RR, up1(thick(w, h)))}` +
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)" stroke="rgba(0,0,0,.06)" stroke-width=".5"/>` +
+      `${ivoryTop(x, y, w, h)}` +
       `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(${turn})"><svg x="${-aw * .44}" y="${-ah * .42}" width="${aw * .88}" height="${ah * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g></g>`;
   };
   // Hong Kong dice: ivory cubes, with the 1 and 4 in red. Drawn around (0, 0), the same way as everything else.
@@ -308,7 +313,7 @@ const TABLE = (() => {
           <radialGradient id="pipRed" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#9e0d14"/><stop offset=".75" stop-color="#c8141c"/><stop offset="1" stop-color="#e86a6e"/></radialGradient>
           <linearGradient id="jadePale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ddd5"/><stop offset="1" stop-color="#bed4cb"/></linearGradient>
           <linearGradient id="jadeLite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb89c"/><stop offset="1" stop-color="#5aa58a"/></linearGradient>
-          <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f3f3f0"/></linearGradient>
+          <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
         </defs><g class="walls"></g><g class="over"></g>`;
       this.svg = svg;
       this.over = svg.querySelector('.over');
