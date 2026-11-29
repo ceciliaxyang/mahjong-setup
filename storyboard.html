@@ -135,7 +135,7 @@ const ANIMS = [
   ['dealer', 'The dealer discards in front of them. The next tile in the wall is outlined in red with an arrow (no words). South, West and North each draw (the tile flies from the wall to their hand, and the mark moves on clockwise) and discard in front of them; whoever’s turn it is lights up.'],
   ['next', 'The table stays as play left it. Follows who won: EAST · DEALER stays lit if they deal again; otherwise South lights up, then every seat name moves round one so South is the new East and dealer.'],
 ];
-const SCRIPT = STEPS.map((st, i) => ({ who: ANIMS[i][0], title: st.t, sum: st.s, text: st.text, anim: ANIMS[i][1], tl: st.tl, dice: st.dice, winner: st.winner }));
+const SCRIPT = STEPS.map((st, i) => ({ who: ANIMS[i][0], title: st.t, sum: st.s, text: st.text + (st.note ? ` Note: ${st.note}` : ''), anim: ANIMS[i][1], tl: st.tl, dice: st.dice, winner: st.winner }));
 
 /* your edits, kept in this browser. Earlier drafts had other steps, so their edits are moved onto the same steps
    here (steps that were since merged or split start fresh). */

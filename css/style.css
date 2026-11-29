@@ -92,6 +92,9 @@ ol { list-style: none; }
 .vrow.on .full { grid-template-rows: 1fr; }
 .vrow.on .full > div { padding-bottom: 14px; }
 .vrow .full p { font-size: 15px; line-height: 21px; font-weight: 500; color: var(--fg); }
+/* a short aside under a step's instruction */
+.vrow .full p.aside, .say p.aside { margin-top: 8px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--muted); }
+p.aside b, .vrow.on .full p.aside b { font: inherit; font-weight: 600; letter-spacing: 0; color: var(--text); }
 .vrow .callout, .vrow .chip:not(.on), .vrow .stepper { background: #fff; }
 /* a number to step up and down (the dice total) */
 .stepper { display: flex; align-items: center; background: var(--pill); border-radius: 32px; }
