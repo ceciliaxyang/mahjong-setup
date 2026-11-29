@@ -169,6 +169,9 @@ p.after { margin-top: 14px; }
 .flat .stk .l1, .flat .stk .l2 { transform: scaleY(0); }
 .stk .fc { transition: transform .5s var(--ease); }
 .stk.single .fc { transform: translateY(4.6px); }   /* one tile's thickness (T in table.js) */
+/* on the side walls, which lean toward the middle, it also moves half the lean (LEAN / 2 in table.js) that way */
+.stk.single.lean-r .fc { transform: translate(4.5px, 4.6px); }
+.stk.single.lean-l .fc { transform: translate(-4.5px, 4.6px); }
 .stk.single .l2 { opacity: 0; }
 .stk.covered .l1, .stk.covered .l2 { opacity: 0; }
 /* a side wall's inner face: hidden while the tiles lie loose; only the bottom tile's layers on a single tile */

@@ -174,7 +174,8 @@ const TABLE = (() => {
           // against it, so there's none to see: the top of the left wall beside West's, and the stacks of the right
           // wall beside the end of the dealer's)
           const lean = s === 3 ? (y + h > IN ? 1 : 0) : s === 1 ? (y + h > IN2 && y < IN2 + LONG ? 0 : -1) : 0;
-          wg.insertAdjacentHTML('beforeend', stack(x, y, w, h, 'class="stk"', lean));
+          // side walls' stacks lean, so a single tile's top drops along the lean (see .lean-r / .lean-l in the CSS)
+          wg.insertAdjacentHTML('beforeend', stack(x, y, w, h, `class="stk${s === 3 ? ' lean-r' : s === 1 ? ' lean-l' : ''}"`, lean));
           els[i] = wg.lastElementChild;
         }
         this.stacks.push(els);
