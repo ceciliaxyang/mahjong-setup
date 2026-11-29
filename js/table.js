@@ -508,7 +508,8 @@ const TABLE = (() => {
       // where to take tiles from, outlined in red with an arrow along the wall the way the taking goes: while dealing
       // and in play, the next stack (carrying on clockwise); while swapping flowers, the end of the wall just right
       // of the split (replacements work back from there, the other way)
-      const mark = (ms, mi, rev) => {
+      const ARROW = `<path d="M -7 0 H 6 M 2 -4 L 6 0 L 2 4" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const mark = (ms, mi, rev, arrow = true) => {
         const [cx, cy] = centre(ms, mi);
         const g = this.stacks[ms][mi].querySelector('.face');
         g.style.stroke = 'var(--red)'; g.style.strokeWidth = '1.6';
@@ -516,7 +517,7 @@ const TABLE = (() => {
         const inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][ms], cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][ms];
         const dir = rev ? [-cw[0], -cw[1]] : cw;
         const ax = cx + inward[0] * 16, ay = cy + inward[1] * 16, a = Math.atan2(dir[1], dir[0]) * 180 / Math.PI;
-        o += K('drawdir', ax, ay, `<path d="M -7 0 H 6 M 2 -4 L 6 0 L 2 4" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`, { r: a });
+        if (arrow) o += K('drawdir', ax, ay, ARROW, { r: a });
       };
       // dealing: one arrow that stays put on top of the wall just left of the split, pointing the way the deal goes
       if (step === 6 && tilesOut < 53) {
@@ -527,11 +528,12 @@ const TABLE = (() => {
           `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`, { r: Math.atan2(dy, dx) * 180 / Math.PI });
       }
       if (opt.draw) mark(...seq[full], false);   // play: the tile left on the half-taken stack, or the next one
-      if (opt.flowers) mark(bs, sub === 0 ? bi : bi + 1, true);
-      // where flowers are replaced from: a flower just below the arrow at the end of the wall, which stays there for
-      // the rest of the hand (where the first replacement came from, even as the arrow moves on)
+      if (opt.flowers) mark(bs, sub === 0 ? bi : bi + 1, true, false);   // the stack to take the next replacement from
+      // where flowers are replaced from: an arrow (pointing the way replacements work back along the wall) with a
+      // flower under it, by the end of the wall, which both stay put for the rest of the hand
       if (step === 7 && (opt.flowers || sub >= 1)) {
-        const [cx, cy] = centre(bs, bi), inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][bs];
+        const [cx, cy] = centre(bs, bi), inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][bs], cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
+        o += K('flowerdir', cx + inward[0] * 16, cy + inward[1] * 16, ARROW, { r: Math.atan2(-cw[1], -cw[0]) * 180 / Math.PI });
         const petals = [0, 72, 144, 216, 288].map(a => { const [px, py] = turnVec([0, -2.7], a); return `<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="2.3" fill="#d9577f"/>`; }).join('');
         o += K('flowerspot', cx + inward[0] * 16, cy + inward[1] * 16 + 13, `<circle r="6.5" fill="#fff" stroke="rgba(0,0,0,.08)" stroke-width=".5"/>${petals}<circle r="1.6" fill="#f2c14e"/>`);
       }

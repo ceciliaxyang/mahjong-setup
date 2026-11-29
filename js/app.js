@@ -7,10 +7,11 @@ const KEY = 'mahjong-setup:v3';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ═════════ state ═════════ */
-const state = { step: 0, view: 0, dice: [3, 5, 2], winner: 'you' };
+// hand: which hand of the game this is; prev: who won the last one (so the steps can say who deals now)
+const state = { step: 0, view: 0, dice: [3, 5, 2], winner: 'you', hand: 1, prev: null };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved) Object.assign(state, { step: saved.step || 0, view: saved.view || 0, dice: saved.dice || state.dice, winner: saved.winner || 'you' });
+  if (saved) Object.assign(state, { step: saved.step || 0, view: saved.view || 0, dice: saved.dice || state.dice, winner: saved.winner || 'you', hand: saved.hand || 1, prev: saved.prev ?? null });
 } catch (e) { /* start fresh */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: progress just isn't kept */ } };
 
@@ -23,7 +24,10 @@ const WINNERS = [['you', 'The dealer'], ['other', 'Another player'], ['draw', 'N
 const actions = {
   pick(i) { state.step = i; },
   view(v) { state.view = v; },
-  next() { state.step = state.step < last ? state.step + 1 : 0; },   // after the next hand, build the wall again
+  next() { if (state.step < last) state.step++; else actions.newHand(); },
+  // the next hand: back to building the wall, remembering how this one ended (the phone is always with the dealer,
+  // so the picture is drawn from their seat either way)
+  newHand() { state.prev = state.winner; state.hand = (state.hand || 1) + 1; state.winner = 'you'; state.step = 0; },
   prev() { if (state.step > 0) state.step--; },
   // the dice total, 3 to 18; the picture throws three dice that add up to it
   total(d) { state.dice = diceFor(Math.min(18, Math.max(3, total() + d))); },
@@ -101,7 +105,13 @@ function extra(i) {
 
 /* ═════════ render ═════════ */
 // a step's words and its inputs; on the next hand, who won comes first
-const say = i => STEPS[i].winner ? `${extra(i)}<p class="after">${STEPS[i].text}</p>` : `<p>${STEPS[i].text}</p>${extra(i)}`;
+const say = (i, again = false) => STEPS[i].winner
+  ? `${extra(i)}<p class="after">${STEPS[i].byWinner?.[state.winner] ?? STEPS[i].text}</p>` +
+    (again ? '<button class="btn again" data-act="newHand">Start the next hand</button>' : '')
+  : `<p>${STEPS[i].text}</p>${extra(i)}`;
+// from the second hand on: which hand it is, and who's dealing after the last one
+const handNote = () => state.hand > 1 ? `<p class="hand-note"><b>Hand ${state.hand}</b> · ${state.prev === 'other'
+  ? 'New dealer: the player who sat on the last dealer’s right is now East' : 'The same dealer deals again'}</p>` : '';
 
 function render() {
   const { step, view } = state, st = STEPS[step];
@@ -118,13 +128,14 @@ function render() {
   // timeline: titles only, except the selected step. The rows are built once and then only updated,
   // so the selected one can open (and the last one close) smoothly
   const tl = $('#timeline');
-  if (!tl.firstChild) tl.innerHTML = `<ol class="tl">${STEPS.map((s, i) => `
+  if (!tl.firstChild) tl.innerHTML = `<div class="note-slot"></div><ol class="tl">${STEPS.map((s, i) => `
     <li class="vrow"><button class="pick" data-act="pick" data-arg="${i}"><span class="dot">${i + 1}</span><b>${s.t}</b></button>
       <div class="full"><div></div></div></li>`).join('')}</ol>`;
+  tl.querySelector('.note-slot').innerHTML = handNote();
   tl.querySelectorAll('.vrow').forEach((row, i) => {
     const on = i === step, full = row.querySelector('.full');
     row.classList.toggle('on', on);
-    if (on) { row.setAttribute('aria-current', 'step'); full.firstChild.innerHTML = say(i); }
+    if (on) { row.setAttribute('aria-current', 'step'); full.firstChild.innerHTML = say(i, true); }
     else row.removeAttribute('aria-current');
     full.inert = !on;
   });
@@ -140,12 +151,12 @@ function render() {
 
   // step by step
   $('#detail').innerHTML = `
-    <div class="d-top"><span>Step ${step + 1} of ${STEPS.length}</span></div>
+    ${handNote()}<div class="d-top"><span>Step ${step + 1} of ${STEPS.length}</span></div>
     <h2>${st.t}</h2>
     <div class="say">${say(step)}</div>
     <div class="nav">
       <button class="btn light" data-act="prev" ${step === 0 ? 'disabled' : ''}>Back</button>
-      <button class="btn" data-act="next">${step === last ? 'Next hand' : 'Next step'}</button>
+      <button class="btn" data-act="next">${step === last ? 'Start the next hand' : 'Next step'}</button>
     </div>`;
 }
 

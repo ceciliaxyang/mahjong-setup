@@ -85,6 +85,9 @@ ol { list-style: none; }
 .stepper output { min-width: 30px; text-align: center; font-size: 17px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .say .choose:first-child, .vrow .full .choose:first-child { margin-top: 2px; }
 p.after { margin-top: 14px; }
+.btn.again { margin-top: 16px; flex: none; width: 100%; }
+.hand-note { font-size: 13px; line-height: 18px; color: var(--muted); background: var(--felt); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
+.hand-note b { color: var(--text); font-weight: 600; }
 
 /* ═════════ summary ═════════ */
 .sum-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 10px; }
