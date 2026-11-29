@@ -312,7 +312,11 @@ const TABLE = (() => {
     render(step, sub, dice, o = {}) {
       // the next hand keeps the table as play left it; only the seat names (and who deals) change
       if (step === 8) { o = { ...o, play: 6, nextHand: sub }; step = 7; sub = 2; }
-      const total = dice[0] + dice[1] + dice[2], bs = (total - 1) % 4, bi = 18 - total;
+      // Seats on the page are fixed (0 is the bottom: whoever holds the phone, 1 right, 2 top, 3 left). The dealer
+      // sits at D (this.dealer), and everything that starts from the dealer (the dice, the count, the deal, turns)
+      // starts there; "relative" seats count round from the dealer: 0 the dealer, 1 on their right, and so on.
+      const D = this.dealer || 0, phys = rel => (rel + D) % 4;
+      const total = dice[0] + dice[1] + dice[2], bs = phys((total - 1) % 4), bi = 18 - total;
       // seen straight down while the tiles are loose; tipped toward you (sides showing) once the rows are built
       this.svg.classList.toggle('flat', step <= 1 || (step === 2 && sub === 0));
 
@@ -395,22 +399,22 @@ const TABLE = (() => {
       } else if (opt.nextHand !== undefined) {
         // next hand. 0: the dealer won (or nobody did) and deals again · 1: the player on the dealer's right lights up
         // · 2: every seat name moves round one, so they're the new East and dealer
-        const nh = opt.nextHand;
+        const nh = opt.nextHand, next = nh === 2 ? phys(1) : D, right = phys(1);
         SEAT_AT.forEach((_, s) => {
-          const wind = nh === 2 ? (s + 3) % 4 : s, dealer = wind === 0;
-          o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[wind].toUpperCase(), nh === 1 ? s === 1 : dealer);
+          const wind = (s - next + 4) % 4, dealer = wind === 0;
+          o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[wind].toUpperCase(), nh === 1 ? s === right : dealer);
         });
         // the dealer's token (東) beside the seat of whoever deals next: it stays with the dealer, or slides round to
         // the player on their right when someone else won
-        const at = nh === 0 ? 0 : 1, TOKEN_AT = [[C - 62, 330], [328, C + 62]];
+        const at = nh === 0 ? D : right, TOKEN_AT = [[C - 62, 330], [328, C + 62], [C + 62, 16], [12, C - 62]];
         o += K('dtoken', ...TOKEN_AT[at], `<circle r="9" fill="var(--red)"/><text y="4.5" text-anchor="middle" font-family="${SERIF}" font-size="12" font-weight="700" fill="#fff">東</text>`);
       } else if (step >= 4) {                                  // no compass labels while the walls are built
         // during play, whoever's turn it is lights up
-        const turn = step === 7 && sub === 2 && opt.play !== undefined ? TURNS[Math.max(0, Math.ceil(opt.play / 2) - 1)] : null;
+        const turn = step === 7 && sub === 2 && opt.play !== undefined ? phys(TURNS[Math.max(0, Math.ceil(opt.play / 2) - 1)]) : null;
         SEAT_AT.forEach((_, s) => {
-          const hot = turn !== null ? s === turn : s === 0 || (((step === 4 && sub === 2) || step === 5) && s === bs);
-          const dealer = s === 0 && step >= 4;
-          o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[s].toUpperCase(), hot && (s !== 0 || dealer || turn !== null));
+          const wind = (s - D + 4) % 4, dealer = wind === 0;
+          const hot = turn !== null ? s === turn : dealer || (((step === 4 && sub === 2) || step === 5) && s === bs);
+          o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[wind].toUpperCase(), hot);
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
@@ -427,8 +431,10 @@ const TABLE = (() => {
         dice.forEach((d, k) => {
           const x = C - 33 + k * 33, y = C - 3, spin = [1, -1, 1][k];
           // in the hand → high in the air → first bounce → up a little → second bounce → (rests at x, y)
-          const path = [[C - 14 + k * 14, 236, spin * -340 - k * 40, 1.5], [x + [-10, 6, 14][k], y + 34, spin * -130, 1.05],
-            [x + [-3, 1, 5][k], y + 18, spin * -70, 1.22], [x + [4, -3, -5][k], y + 6, spin * -22, 1], [x + [2, -1, -2][k], y + 2, spin * -8, 1.07]];
+          // (written for a dealer at the bottom, then turned round to wherever the dealer sits)
+          const from = (dx, dy) => { const [u, v] = turnVec([dx, dy], -90 * D); return [x + u, y + v]; };
+          const path = [[...from(C - 14 + k * 14 - x, 236 - y), spin * -340 - k * 40, 1.5], [...from([-10, 6, 14][k], 34), spin * -130, 1.05],
+            [...from([-3, 1, 5][k], 18), spin * -70, 1.22], [...from([4, -3, -5][k], 6), spin * -22, 1], [...from([2, -1, -2][k], 2), spin * -8, 1.07]];
           o += K(`d${k}`, x, y, die(d), throwing ? { path } : {});
         });
         if (!throwing) o += K('sum', C, C + 34, text(0, 0, `= ${total}`, 'font-size="14" font-weight="600" fill="var(--text)"'));
@@ -440,9 +446,9 @@ const TABLE = (() => {
         const pos = [[C, 230], [230, C + 6], [C, 116], [110, C + 6]], last = [0, 0, 0, 0];
         const upTo = opt.count ?? total, at = (upTo - 1) % 4, done = upTo === total;
         for (let n = 1; n <= upTo; n++) last[(n - 1) % 4] = n;
-        last.forEach((n, s) => {
+        last.forEach((n, rel) => {
           if (!n) return;
-          const now = s === at, col = done && s === bs ? 'var(--red)' : now ? 'var(--text)' : 'var(--faint)';
+          const s = phys(rel), now = rel === at, col = done && s === bs ? 'var(--red)' : now ? 'var(--text)' : 'var(--faint)';
           const [x, y] = pos[s];
           o += K(`c${s}:${n}`, x, y, text(0, 0, n, `font-size="16" font-weight="700" fill="${col}"`), { from: [x, y + 12], fade: true, exit: [x, y - 12] });
         });
@@ -468,47 +474,55 @@ const TABLE = (() => {
         // the others' tiles lie face down in a row in front of them, lengthwise like their wall. Each hand fills from
         // the back of the table forward, so every tile covers the sides of the one behind it.
         const HANDBACK = [null, lying(th, tw), lying(tw, th), lying(th, tw)];
-        n.forEach((cnt, s) => {
+        // the bottom player's hand lies face up (they're holding the phone); the others' face down
+        const VIEW_END = [C - 100, row], END = [VIEW_END, [298, C + 80], [C + 80, 40], [43, C + 80]];   // just past the end of each hand
+        const discarding = step === 7 && sub === 2;
+        n.forEach((cnt, rel) => {
+          const s = phys(rel);
           if (s === 0) {
-            // step 7: two tiles are flowers (set aside at the right), replaced from the back of the wall; then the
-            // dealer's last tile goes out as the discard
-            const flowering = step === 7, discarding = step === 7 && sub === 2;
-            const inRow = flowering ? (sub >= 1 ? 14 - (discarding ? 1 : 0) : 12) : cnt;
+            // step 7: their last two tiles are flowers (set aside at the right), replaced from the end of the wall;
+            // then, if they're the dealer, their last tile goes out as the first discard
+            // their last two tiles of a full hand (14 for the dealer, 13 otherwise) are the flowers
+            const fullHand = rel === 0 ? 14 : 13, keep = fullHand - 2, flowering = step === 7, dealerDiscards = discarding && rel === 0;
+            const inRow = flowering ? (sub >= 1 ? fullHand - (dealerDiscards ? 1 : 0) : keep) : cnt;
             const x0 = C - ((inRow + (flowering ? 2 : 0)) * (tw + 1) + (flowering ? 6 : 0)) / 2 + tw / 2;
-            // (the dealer's last two tiles are the flowers, so they're already in hand when the flowers step sets them aside)
-            for (let j = 0; j < Math.min(cnt, flowering ? 12 : cnt); j++) o += K(`h0-${j}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, j >= 12 ? FLOWERS[j - 12] : HAND[j]), { from: fromStack(0, j) });
-            if (flowering) {
-              const tail = centre(bs, bi);
-              FLOWERS.forEach((k, f) => o += K(`h0-${12 + f}`, x0 + (inRow + f) * (tw + 1) + 6, row, face(-tw / 2, -th / 2, tw, th, k)));
-              if (sub >= 1) [12, 13].forEach((j, f) => {
-                o += discarding && j === 13 ? K(`rep${f}`, ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[j]))
-                  : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: tail });
-              });
+            // (so they're already in hand when the flowers step sets them aside, at the right of the row)
+            for (let j = 0; j < cnt; j++) {
+              const flower = j >= keep, at = flowering && flower ? x0 + (inRow + j - keep) * (tw + 1) + 6 : x0 + j * (tw + 1);
+              o += K(`h0-${j}`, at, row, face(-tw / 2, -th / 2, tw, th, flower ? FLOWERS[j - keep] : HAND[j]), { from: fromStack(rel, j) });
             }
+            if (flowering && sub >= 1) [keep, keep + 1].forEach((j, f) => {
+              o += dealerDiscards && f === 1 ? K(`rep${f}`, ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[13]))
+                : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[12 + f]), { from: centre(bs, bi) });
+            });
             return;
           }
-          for (let k = 0; k < cnt; k++) {
-            const off = (k - (cnt - 1) / 2) * W, from = fromStack(s, k);
+          // the dealer, when they're not the bottom player, discards first from the end of their hand
+          const shown = discarding && rel === 0 ? cnt - 1 : cnt;
+          for (let k = 0; k < shown; k++) {
+            const off = (k - (cnt - 1) / 2) * W, from = fromStack(rel, k);
             if (s === 1) o += K(`h1-${k}`, 298, C + off, HANDBACK[1], { from });
             if (s === 2) o += K(`h2-${k}`, C + off, 40, HANDBACK[2], { from });
             if (s === 3) o += K(`h3-${k}`, 43, C + off, HANDBACK[3], { from });
           }
+          if (discarding && rel === 0) o += K(`dd${s}`, ...DISCARD_AT[s], s % 2 ? face(-th / 2, -tw / 2, th, tw, 33, [0, -90, 180, 90][s]) : face(-tw / 2, -th / 2, tw, th, 33, 180), { from: END[s] });
         });
-        // play: after the dealer's discard, South, West and North each draw the next tile from the wall (it joins the
-        // end of their hand), then discard one face up in front of them. opt.play counts the moves: 1 South draws,
-        // 2 South discards, 3 West draws, and so on.
+        // play: after the dealer's discard, the next three players round (on the dealer's right first) each draw the
+        // next tile from the wall (it joins the end of their hand), then discard one face up in front of them.
+        // opt.play counts the moves: 1 the first draws, 2 they discard, 3 the next draws, and so on.
         if (step === 7 && sub === 2 && opt.play !== undefined) {
-          TURNS.forEach((s, t) => {
-            const drewAt = 2 * t + 1, end = [null, [298, C + 80], [C + 80, 40], [43, C + 80]][s];   // just past the end of the hand
+          TURNS.forEach((rel, t) => {
+            const s = phys(rel), drewAt = 2 * t + 1, end = END[s];
             const [ws, wi] = seq[Math.floor((53 + t) / 2)];
-            if (opt.play === drewAt) o += K(`dr${s}`, ...end, HANDBACK[s], { from: centre(ws, wi) });
-            if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], s % 2 ? face(-th / 2, -tw / 2, th, tw, PLAYED[t], [0, -90, 180, 90][s]) : face(-tw / 2, -th / 2, tw, th, PLAYED[t], 180), { from: end });
+            if (opt.play === drewAt) o += K(`dr${s}`, ...end, s === 0 ? face(-tw / 2, -th / 2, tw, th, PLAYED[t]) : HANDBACK[s], { from: centre(ws, wi) });
+            if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], s % 2 ? face(-th / 2, -tw / 2, th, tw, PLAYED[t], [0, -90, 180, 90][s]) : face(-tw / 2, -th / 2, tw, th, PLAYED[t], s ? 180 : 0), { from: end });
           });
         }
         // during the deal, each player's total sits beside their hand
         if (step === 6) [[C + 104, 304], [298, C - 90], [C + 90, 40], [43, C + 90]].forEach(([x, y], s) => {
           // plain numbers, styled like the counts round the table, ticking over as each player's hand grows
-          if (n[s]) o += K(`n${s}:${n[s]}`, x, y, text(0, 5, n[s], 'font-size="16" font-weight="700" fill="var(--text)"'), { fade: true, from: [x, y + 8], exit: [x, y - 8] });
+          const cnt = n[(s - D + 4) % 4];
+          if (cnt) o += K(`n${s}:${cnt}`, x, y, text(0, 5, cnt, 'font-size="16" font-weight="700" fill="var(--text)"'), { fade: true, from: [x, y + 8], exit: [x, y - 8] });
         });
       }
       // where to take tiles from, outlined in red with an arrow along the wall the way the taking goes: while dealing

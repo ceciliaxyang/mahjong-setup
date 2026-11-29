@@ -8,10 +8,11 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ═════════ state ═════════ */
 // hand: which hand of the game this is; prev: who won the last one (so the steps can say who deals now)
-const state = { step: 0, view: 0, dice: [3, 5, 2], winner: 'you', hand: 1, prev: null };
+// dealerSeat: where the dealer sits, seen from the phone holder (0 them, 1 on their right, 2 opposite, 3 on their left)
+const state = { step: 0, view: 0, dice: [3, 5, 2], winner: 'you', hand: 1, prev: null, dealerSeat: 0 };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved) Object.assign(state, { step: saved.step || 0, view: saved.view || 0, dice: saved.dice || state.dice, winner: saved.winner || 'you', hand: saved.hand || 1, prev: saved.prev ?? null });
+  if (saved) Object.assign(state, { step: saved.step || 0, view: saved.view || 0, dice: saved.dice || state.dice, winner: saved.winner || 'you', hand: saved.hand || 1, prev: saved.prev ?? null, dealerSeat: saved.dealerSeat || 0 });
 } catch (e) { /* start fresh */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: progress just isn't kept */ } };
 
@@ -25,9 +26,13 @@ const actions = {
   pick(i) { state.step = i; },
   view(v) { state.view = v; },
   next() { if (state.step < last) state.step++; else actions.newHand(); },
-  // the next hand: back to building the wall, remembering how this one ended (the phone is always with the dealer,
-  // so the picture is drawn from their seat either way)
-  newHand() { state.prev = state.winner; state.hand = (state.hand || 1) + 1; state.winner = 'you'; state.step = 0; },
+  // the next hand: back to building the wall, remembering how this one ended. The phone stays with the same person
+  // all game, so the picture is always drawn from their seat, and the dealer moves round it.
+  newHand() {
+    // someone other than the dealer won: the deal passes to the player on the dealer's right
+    if (state.winner === 'other') state.dealerSeat = (state.dealerSeat + 1) % 4;
+    state.prev = state.winner; state.hand = (state.hand || 1) + 1; state.winner = 'you'; state.step = 0;
+  },
   prev() { if (state.step > 0) state.step--; },
   // the dice total, 3 to 18; the picture throws three dice that add up to it
   total(d) { state.dice = diceFor(Math.min(18, Math.max(3, total() + d))); },
@@ -50,6 +55,7 @@ const table = new TABLE.TableView(svg);
 let player = null, shown = null, fading = null;
 
 function picture(i, how) {
+  table.dealer = state.dealerSeat;
   clearTimeout(fading); fading = null;
   if (player) player.pause();
   if (!how) how = shown === null ? 'fade' : i === shown + 1 ? 'glide' : i === shown - 1 ? 'end' : 'fade';

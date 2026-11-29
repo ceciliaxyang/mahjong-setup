@@ -53,7 +53,7 @@ const ANIM = (() => {
     // who won decides it: the dealer or nobody → the dealer deals again; anyone else → the deal passes to the dealer's right
     next: (d, { winner = 'you' } = {}) => winner !== 'other'
       ? [{ cap: winner === 'you' ? 'The dealer won, so they deal again' : 'Nobody won, so the dealer deals again', frames: [{ s: [8, 0], ms: 2600 }] }]
-      : [{ cap: 'Another player won, so pass the phone to the player on the dealer’s right', frames: [{ s: [8, 1], ms: 2400 }] },
+      : [{ cap: 'Another player won, so the deal passes to the player on the dealer’s right', frames: [{ s: [8, 1], ms: 2400 }] },
          { cap: 'They’re the new East, and every seat name moves round one', frames: [{ s: [8, 2], ms: 2600 }] }],
     // the dealer discards, then South, West and North each draw the next tile from the wall and discard
     start: d => [

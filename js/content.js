@@ -23,11 +23,11 @@ const STEPS = [
   { t: 'Start playing', s: 'The dealer discards first', tl: 'start',
     text: 'The dealer discards first. Then turns go counter-clockwise: each player draws the next tile from the wall and discards one. Have fun!' },
   { t: 'Next hand', s: 'Who deals next', tl: 'next', winner: true,
-    text: 'If the dealer won, or nobody won, the dealer deals again. If someone else won, pass the phone to the player on the dealer’s right: they’re the new East. Then build the wall again.',
+    text: 'If the dealer won, or nobody won, the dealer deals again. If someone else won, the deal passes to the player on the dealer’s right: they’re the new East. Then build the wall again.',
     // the app shows just the case picked under “Who won?”
     byWinner: {
       you: 'The dealer won, so they deal again. Build the wall again.',
       draw: 'Nobody won, so the dealer deals again. Build the wall again.',
-      other: 'Someone else won, so pass the phone to the player on the dealer’s right: they’re the new East. Then build the wall again.',
+      other: 'Someone else won, so the deal passes to the player on the dealer’s right: they’re the new East. Then build the wall again.',
     } },
 ];
