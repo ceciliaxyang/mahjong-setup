@@ -22,8 +22,10 @@ const breakSeat = () => (total() - 1) % 4;
 const last = STEPS.length - 1;
 const WINNERS = [['you', 'Dealer'], ['other', 'Someone else'], ['draw', 'No one']];
 
+// shut: the open step was tapped again and closed (the picture stays on it); any other move opens a step again
+let shut = false;
 const actions = {
-  pick(i) { state.step = i; },
+  pick(i) { shut = i === state.step && !shut; state.step = i; },
   view(v) { state.view = v; },   // (the switch is hidden for now, so this isn't reachable)
   next() { if (state.step < last) state.step++; else actions.newHand(); },
   // the next hand: back to building the wall, remembering how this one ended. The phone stays with the same person
@@ -62,6 +64,7 @@ function act(name, arg) {
   openTimers.forEach(clearTimeout); openTimers = []; opening = 0; cancelAnimationFrame(scrolling);
   const before = { step: state.step, dice: total(), winner: state.winner };
   if (name === 'newHand') {
+    shut = false;
     if (!state.winner) return;   // (the button stays off until someone's picked under “Who won?”)
     opening = 1;
     scrollToTop($('#timeline'));   // straight back to the top, the last card closing as it goes
@@ -70,6 +73,7 @@ function act(name, arg) {
     openTimers = [setTimeout(() => { opening = 0; render(); }, 550)];   // then the new hand's note and the first step open together
     return;
   }
+  if (name !== 'pick') shut = false;
   actions[name](arg); save(); render();
   if (state.step !== before.step) picture(state.step);
   else if (total() !== before.dice || state.winner !== before.winner) picture(state.step, 'redo');
@@ -185,7 +189,7 @@ function render() {
   if (opening !== 1) slot.innerHTML = `<div>${note}</div>`;
   slot.classList.toggle('shown', opening !== 1 && !!note);
   tl.querySelectorAll('.vrow').forEach((row, i) => {
-    const on = !opening && i === step, full = row.querySelector('.full');
+    const on = !opening && !shut && i === step, full = row.querySelector('.full');
     row.classList.toggle('on', on);
     if (on) { row.setAttribute('aria-current', 'step'); full.firstChild.innerHTML = say(i, true); }
     else row.removeAttribute('aria-current');
@@ -329,7 +333,7 @@ $('#go').addEventListener('click', () => {
   svg.classList.remove('faceup', 'pushing'); $('.app').classList.remove('arrive');
   // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
   Object.assign(state, { step: 0, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
-  save(); render();
+  shut = false; save(); render();
   $('.app').classList.remove('start');
   picture(0, 'glide');   // the tiles glide into the first step's heap as the picture settles, then the wall gets built
   $('#timeline').scrollTop = 0;
