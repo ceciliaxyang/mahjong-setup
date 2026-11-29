@@ -340,7 +340,7 @@ const TABLE = (() => {
   // busy: it's this player's turn in play: three dots pulse in the circle in place of their wind (style.css)
   const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s], count = 0, busy = false) => {
     const words = dealer ? 'East · Dealer' : SEATS[wind];
-    const lines = s % 2 && dealer ? words.split(' · ') : [words];
+    const lines = s % 2 && dealer ? ['East ·', 'Dealer'] : [words];   // at the sides, on two lines, the interpunct after the wind
     const name = `font-size="14" font-weight="500" letter-spacing="-.002em" fill="#222"`;   // 12px, as in Figma's Setup / Player label
     const tiles = count ? `${count} tiles` : '';
     const red = `${NUM} fill="var(--red)"`;   // the tile counts, like the other counts on the table (Setup / Number)
