@@ -585,9 +585,11 @@ const TABLE = (() => {
             const inRow = flowering ? (sub >= 1 ? fullHand - (dealerDiscards ? 1 : 0) : keep) : cnt;
             const x0 = C - ((inRow + (flowering ? NF : 0)) * (tw + 1) + (flowering ? 6 : 0)) / 2 + tw / 2;
             // (so they're already in hand when the flowers step sets them aside, at the right of the row)
+            // while swapping flowers, the flower set aside shows bigger, so it's easy to see (back to its size after)
+            const big = flowering && sub < 2 ? 1.6 : 1;
             for (let j = 0; j < cnt; j++) {
-              const flower = j >= keep, at = flowering && flower ? x0 + (inRow + j - keep) * (tw + 1) + 6 : x0 + j * (tw + 1);
-              o += K(`h0-${j}`, at, row, face(-tw / 2, -th / 2, tw, th, flower ? FLOWERS[j - keep] : HAND[j]), { from: fromStack(rel, j) });
+              const flower = j >= keep, at = flowering && flower ? x0 + (inRow + j - keep) * (tw + 1) + 6 + (big > 1 ? 4 : 0) : x0 + j * (tw + 1);
+              o += K(`h0-${j}`, at, row, face(-tw / 2, -th / 2, tw, th, flower ? FLOWERS[j - keep] : HAND[j]), { from: fromStack(rel, j), sc: flowering && flower ? big : 1 });
             }
             if (flowering && sub >= 1) FLOWERS.forEach((_, f) => {
               const j = keep + f;
@@ -618,11 +620,19 @@ const TABLE = (() => {
           });
         }
       }
+      // dealing: an arrow flashes on top of the wall the deal is taking from, pointing the way it goes, as the deal
+      // starts and again each time it moves on to the next wall (keyed by the wall, so each one flashes once)
+      if (step === 6) {   // (kept on to the end, so the last wall's flash plays out)
+        const ws = seq[Math.min(full, 26)][0], at = ws === bs ? Math.max(0, bi - 3) : 14;
+        const [ax, ay] = centre(ws, at), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][ws];
+        o += K(`dealdir${ws}`, ax, ay, `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`, { r: Math.atan2(dy, dx) * 180 / Math.PI, cls: 'flash' });
+      }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)
       if (step === 7 && (opt.flowers || sub >= 1) && opt.nextHand === undefined) {   // (not once the hand is over)
         const [cx, cy] = centre(bs, bi), inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][bs], cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
-        o += K('flowerspot', cx + cw[0] * 17.3 - inward[0] * 2.7, cy + cw[1] * 17.3 - inward[1] * 2.7, `<g transform="translate(-12 -12)">${FLOWER}</g>`);
+        o += K('flowerspot', cx + cw[0] * 17.3 - inward[0] * 2.7, cy + cw[1] * 17.3 - inward[1] * 2.7, `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)
       }
       this.place(o);
     }

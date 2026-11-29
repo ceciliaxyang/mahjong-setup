@@ -273,6 +273,12 @@ p.after { margin-top: 14px; }
 .snap .stk, .snap .stk .fc, .snap .stk .sd polygon, .snap .over > g { transition: none !important; }
 /* every loose piece glides to its next place, and fades in or out */
 .over > g { transition: transform .6s var(--ease), opacity .4s var(--ease); }
+/* an arrow that shows for a moment, then fades away (the deal's direction, on each new wall) */
+.over .flash { animation: flash 1.6s ease forwards; }
+/* the flower marker blooms in: it grows from a bud, turning one petal's width, and settles with a little spring */
+.over .bloom { transform-box: fill-box; transform-origin: center; animation: bloom .8s var(--spring) .15s both; }
+@keyframes bloom { from { transform: scale(.15) rotate(-72deg); opacity: 0; } 40% { opacity: 1; } }
+@keyframes flash { 0% { opacity: 0; } 15%, 65% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ═════════ desktop: picture on the left, steps on the right ═════════ */
 @media (min-width: 860px) {
