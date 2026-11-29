@@ -274,6 +274,9 @@ const TABLE = (() => {
       (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" font-size="14" letter-spacing="-.002em" ${red}>${tiles}</text>` : '');
     return K(`seat${s}:${words}:${hot}`, x, y, inner, { r: SEAT_ROT[s] });
   };
+  // Figma's Setup / Flower marker (24 × 24): five red petals round a white middle
+  const FLOWER = [[12, 7.37], [16.4, 10.58], [14.73, 15.74], [9.27, 15.74], [7.59, 10.58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.94" fill="#c8302c"/>`).join('') +
+    '<circle cx="12" cy="12" r="2.74" fill="#fff"/>';
   const midLabel = (words, y = C + 4, size = 14) => words ? K(`mid:${words}`, C, y, text(0, 0, words, `font-size="${size}" font-weight="600" fill="var(--text)"`)) : '';
 
   class TableView {
@@ -497,8 +500,9 @@ const TABLE = (() => {
         SEAT_AT.forEach((_, s) => {
           const wind = (s - D + 4) % 4, dealer = wind === 0;
           // finding the wall and breaking it, only the wall's player lights up (once the count lands there), not the
-          // dealer, as in Figma;           // dealing, nobody (each player's count shows in their label instead)
-          const hot = turn !== null ? s === turn : step === 4 ? sub === 2 && s === bs : step === 5 ? s === bs : step === 6 ? false : dealer;
+          // dealer, as in Figma;           // dealing and swapping flowers, nobody (while dealing each player's count shows in their label instead);
+          // in play, the dealer and whoever's turn it is
+          const hot = turn !== null ? s === turn || dealer : step === 4 ? sub === 2 && s === bs : step === 5 ? s === bs : step === 6 || step === 7 ? false : dealer;
           o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? hands[wind] : 0);
         });
       }
@@ -604,20 +608,6 @@ const TABLE = (() => {
           });
         }
       }
-      // where to take tiles from, outlined in red with an arrow along the wall the way the taking goes: while dealing
-      // and in play, the next stack (carrying on clockwise); while swapping flowers, the end of the wall just right
-      // of the split (replacements work back from there, the other way)
-      const ARROW = `<path d="M -7 0 H 6 M 2 -4 L 6 0 L 2 4" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-      const mark = (ms, mi, rev, arrow = true) => {
-        const [cx, cy] = centre(ms, mi);
-        const g = this.stacks[ms][mi].querySelector('.face');
-        g.style.stroke = 'var(--red)'; g.style.strokeWidth = '1.6';
-        // the arrow sits just inside the stack, pointing the way the taking goes
-        const inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][ms], cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][ms];
-        const dir = rev ? [-cw[0], -cw[1]] : cw;
-        const ax = cx + inward[0] * 16, ay = cy + inward[1] * 16, a = Math.atan2(dir[1], dir[0]) * 180 / Math.PI;
-        if (arrow) o += K('drawdir', ax, ay, ARROW, { r: a });
-      };
       // dealing: one arrow that stays put on top of the wall just left of the split, pointing the way the deal goes
       if (step === 6 && tilesOut < 53) {
         // (on whichever wall the deal is taking from now: it moves on when the deal reaches the next wall)
@@ -626,15 +616,11 @@ const TABLE = (() => {
         o += K('dealdir', ax, ay, `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
           `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`, { r: Math.atan2(dy, dx) * 180 / Math.PI });
       }
-      if (opt.draw) mark(...seq[full], false);   // play: the tile left on the half-taken stack, or the next one
-      if (opt.flowers) mark(bs, sub === 0 ? bi : bi + 1, true, false);   // the stack to take the next replacement from
-      // where flowers are replaced from: an arrow (pointing the way replacements work back along the wall) with a
-      // flower under it, by the end of the wall, which both stay put for the rest of the hand
+      // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
+      // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)
       if (step === 7 && (opt.flowers || sub >= 1)) {
         const [cx, cy] = centre(bs, bi), inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][bs], cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
-        o += K('flowerdir', cx + inward[0] * 16, cy + inward[1] * 16, ARROW, { r: Math.atan2(-cw[1], -cw[0]) * 180 / Math.PI });
-        const petals = [0, 72, 144, 216, 288].map(a => { const [px, py] = turnVec([0, -2.7], a); return `<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="2.3" fill="#d9577f"/>`; }).join('');
-        o += K('flowerspot', cx + inward[0] * 16, cy + inward[1] * 16 + 13, `<circle r="6.5" fill="#fff" stroke="rgba(0,0,0,.08)" stroke-width=".5"/>${petals}<circle r="1.6" fill="#f2c14e"/>`);
+        o += K('flowerspot', cx + cw[0] * 17.3 - inward[0] * 2.7, cy + cw[1] * 17.3 - inward[1] * 2.7, `<g transform="translate(-12 -12)">${FLOWER}</g>`);
       }
       this.place(o);
     }
