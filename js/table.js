@@ -19,7 +19,7 @@ const TABLE = (() => {
   // end touches the next wall, so nothing can slide that way without overlapping it)
   const TO_LEFT_END = [[-10, 0], [0, 10], [10, 0], [0, -10]];   // a clear gap at the split
   const HAND = [0, 1, 2, 10, 11, 12, 13, 21, 22, 22, 27, 31, 31, 33];   // a sample hand, face up in front of the dealer
-  const FLOWERS = [34, 39];                                      // only the dealer has flowers, to keep it simple
+  const FLOWERS = [34];                                          // the example: only the dealer draws a flower, just the one
   // play: whose turns are shown after the dealer's discard, what each discards, and where (in front of each player)
   const TURNS = [1, 2, 3], PLAYED = [8, 19, 29];
   const DISCARD_AT = [[C, C + 44], [C + 44, C], [C, C - 44], [C - 44, C]];
@@ -273,7 +273,8 @@ const TABLE = (() => {
       text(0, 4.1, WINDS[wind], `font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`) +
       lines.map((l, j) => `<text x="0" y="${39.2 + j * 14}" text-anchor="middle" ${name}>${l}${tiles && !(s % 2) && j === lines.length - 1 ? ` <tspan ${red}>${tiles}</tspan>` : ''}</text>`).join('') +
       (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" font-size="14" letter-spacing="-.002em" ${red}>${tiles}</text>` : '');
-    return K(`seat${s}:${words}:${hot}`, x, y, inner, { r: SEAT_ROT[s] });
+    // (keyed by seat and name only, so lighting up is redrawn in place: one red label at a time, no crossfade)
+    return K(`seat${s}:${words}`, x, y, inner, { r: SEAT_ROT[s] });
   };
   // Figma's Setup / Flower marker (24 × 24): five red petals round a white middle
   const FLOWER = [[12, 7.37], [16.4, 10.58], [14.73, 15.74], [9.27, 15.74], [7.59, 10.58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.94" fill="#c8302c"/>`).join('') +
@@ -431,10 +432,11 @@ const TABLE = (() => {
           if (((step === 5 && sub === 1) || step >= 6) && s === bs && i < bi) shift = TO_LEFT_END[s];
           if (dealt.has(s + ':' + i)) op = 0;   // taken: gone from the wall, no ghost
           // replacements come from the end of the wall: the stack just right of the split
-          if (step === 7 && sub >= 1 && s === bs && i === bi) op = 0;
+          // (one flower: one replacement, the top tile of that stack, so it's left one high)
+          const replaced = step === 7 && sub >= 1 && s === bs && i === bi;
           const g = this.stacks[s][i], top = g.querySelector('.face');
           // one tile high: loose in the middle, a first row with its second layer still to come, or a half-taken stack
-          const single = loosePhase || (!!o.layers && step === 2 && sub === 1) || half === s + ':' + i;
+          const single = replaced || loosePhase || (!!o.layers && step === 2 && sub === 1) || half === s + ':' + i;
           g.classList.toggle('single', single);
           // its sides follow how it's turned, so its height always runs along E on the page
           const faceUp = !!o.up && loosePhase;
@@ -498,13 +500,14 @@ const TABLE = (() => {
         });
       } else if (step >= 4 || (this.laterHand && step >= 1)) {   // no seat names while the walls are built, until the dealer is known (from the second hand on)
         // during play, whoever's turn it is lights up
-        const turn = step === 7 && sub === 2 && opt.play !== undefined ? phys(TURNS[Math.max(0, Math.ceil(opt.play / 2) - 1)]) : null;
+        // (the dealer first, while they make the first discard; then each player as they draw and discard)
+        const turn = step === 7 && sub === 2 ? (opt.play ? phys(TURNS[Math.ceil(opt.play / 2) - 1]) : D) : null;
         SEAT_AT.forEach((_, s) => {
           const wind = (s - D + 4) % 4, dealer = wind === 0;
-          // finding the wall and breaking it, only the wall's player lights up (once the count lands there), not the
+          // rolling the dice (step 4, sub 0), the dealer; finding the wall and breaking it, only the wall's player lights up (once the count lands there), not the
           // dealer, as in Figma;           // dealing and swapping flowers, nobody (while dealing each player's count shows in their label instead);
-          // in play, the dealer and whoever's turn it is
-          const hot = turn !== null ? s === turn || dealer : step === 4 ? sub === 2 && s === bs : step === 5 ? s === bs : step === 6 || step === 7 ? false : dealer;
+          // in play, only whoever's turn it is (one red label at a time)
+          const hot = turn !== null ? s === turn : step === 4 ? (sub === 0 ? dealer : sub === 2 && s === bs) : step === 5 ? s === bs : step === 6 || step === 7 ? false : dealer;
           o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0);   // the hand each ends with, from the start
         });
       }
@@ -571,20 +574,21 @@ const TABLE = (() => {
         n.forEach((cnt, rel) => {
           const s = phys(rel);
           if (s === 0) {
-            // step 7: their last two tiles are flowers (set aside at the right), replaced from the end of the wall;
-            // then, if they're the dealer, their last tile goes out as the first discard
-            // their last two tiles of a full hand (14 for the dealer, 13 otherwise) are the flowers
-            const fullHand = rel === 0 ? 14 : 13, keep = fullHand - 2, flowering = step === 7, dealerDiscards = discarding && rel === 0;
+            // step 7: the last tile of their full hand (14 for the dealer, 13 otherwise) is a flower, set aside at the
+            // right and replaced from the end of the wall; then, if they're the dealer, their last tile goes out as the
+            // first discard
+            const NF = FLOWERS.length, fullHand = rel === 0 ? 14 : 13, keep = fullHand - NF, flowering = step === 7, dealerDiscards = discarding && rel === 0;
             const inRow = flowering ? (sub >= 1 ? fullHand - (dealerDiscards ? 1 : 0) : keep) : cnt;
-            const x0 = C - ((inRow + (flowering ? 2 : 0)) * (tw + 1) + (flowering ? 6 : 0)) / 2 + tw / 2;
+            const x0 = C - ((inRow + (flowering ? NF : 0)) * (tw + 1) + (flowering ? 6 : 0)) / 2 + tw / 2;
             // (so they're already in hand when the flowers step sets them aside, at the right of the row)
             for (let j = 0; j < cnt; j++) {
               const flower = j >= keep, at = flowering && flower ? x0 + (inRow + j - keep) * (tw + 1) + 6 : x0 + j * (tw + 1);
               o += K(`h0-${j}`, at, row, face(-tw / 2, -th / 2, tw, th, flower ? FLOWERS[j - keep] : HAND[j]), { from: fromStack(rel, j) });
             }
-            if (flowering && sub >= 1) [keep, keep + 1].forEach((j, f) => {
-              o += dealerDiscards && f === 1 ? K(`rep${f}`, ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[13]))
-                : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[12 + f]), { from: centre(bs, bi) });
+            if (flowering && sub >= 1) FLOWERS.forEach((_, f) => {
+              const j = keep + f;
+              o += dealerDiscards && f === NF - 1 ? K(`rep${f}`, ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[13]))
+                : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: centre(bs, bi) });
             });
             return;
           }
@@ -609,14 +613,6 @@ const TABLE = (() => {
             if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], s % 2 ? face(-th / 2, -tw / 2, th, tw, PLAYED[t], [0, -90, 180, 90][s]) : face(-tw / 2, -th / 2, tw, th, PLAYED[t], s ? 180 : 0), { from: end });
           });
         }
-      }
-      // dealing: one arrow that stays put on top of the wall just left of the split, pointing the way the deal goes
-      if (step === 6 && tilesOut < 53) {
-        // (on whichever wall the deal is taking from now: it moves on when the deal reaches the next wall)
-        const ws = seq[Math.min(full, 26)][0], at = ws === bs ? Math.max(0, bi - 3) : 14;
-        const [ax, ay] = centre(ws, at), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][ws];
-        o += K('dealdir', ax, ay, `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
-          `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`, { r: Math.atan2(dy, dx) * 180 / Math.PI });
       }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)

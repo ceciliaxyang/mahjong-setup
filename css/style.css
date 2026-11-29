@@ -160,7 +160,7 @@ p.after { margin-top: 14px; }
           box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05), 0 3px 0 var(--edge), 0 4px 0 #c2c2ba, 0 5px 8px rgba(0, 0, 0, .1); }
 .roll-t { font-size: 14px; line-height: 22px; font-weight: 500; color: var(--text); letter-spacing: -.012em; }
 .roll-t .seat { color: var(--red); }
-.btn.again { margin: 26px 0 12px; flex: none; width: 100%; }   /* as in Figma's step 8 */
+.btn.again { margin: 26px 0 -2px; flex: none; width: 100%; }   /* as in Figma's step 8: 28 from the button to the card's edge */
 .hand-note { font-size: 13px; line-height: 18px; color: var(--muted); background: var(--felt); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
 .hand-note b { color: var(--text); font-weight: 600; }
 
