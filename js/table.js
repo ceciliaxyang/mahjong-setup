@@ -276,11 +276,12 @@ const TABLE = (() => {
   const lying = (w, h) => body(-w / 2, -h / 2, w, h, RR, down1(thick(w, h))) + jadeTop(-w / 2, -h / 2, w, h);
   // a face-up tile: its sides (ivory body, green back underneath), then its ivory top with the real art. turn: which
   // way the art faces (0 toward the dealer; 90 / -90 / 180 for tiles in front of the other players)
+  // (small tiles: no corner number, which wouldn't read at this size; the starting screen's big tiles keep it: upTop)
   const face = (x, y, w, h, k, turn = 0) => {
     const sideways = Math.abs(turn) === 90, aw = sideways ? h : w, ah = sideways ? w : h;   // the art's own width and height
     return `<g data-art="${k}" data-turn="${turn}" data-w="${w}" data-h="${h}">${body(x, y, w, h, RR, up1(thick(w, h)))}` +
       `${ivoryTop(x, y, w, h)}` +
-      `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(${turn})"><svg x="${-aw * .44}" y="${-ah * .42}" width="${aw * .88}" height="${ah * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g></g>`;
+      `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(${turn})"><svg x="${-aw * .44}" y="${-ah * .42}" width="${aw * .88}" height="${ah * .84}" viewBox="0 0 60 80">${faceBody(k, true)}</svg></g></g>`;
   };
   // Hong Kong dice: ivory cubes, with the 1 and 4 in red. Drawn around (0, 0), the same way as everything else.
   const PIPS = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]],

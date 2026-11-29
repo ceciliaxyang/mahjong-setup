@@ -118,7 +118,7 @@ function flowerArt(col) {
 const CHAR_SIZE = 42;
 const CHAR_Y = 56;
 
-function faceSvg(k) {
+function faceSvg(k, small = false) {
   let body;
   // Characters: in Mandarin just the numeral; in Cantonese the numeral over a red 萬, like real Hong Kong tiles. Both keep a corner number.
   if (k < 9) body = getLang() === "cantonese" ? text(NUMERALS[k], 36, 30, INK) + text("萬", 70, 30, RED) : text(NUMERALS[k], CHAR_Y, CHAR_SIZE, INK);
@@ -137,7 +137,9 @@ function faceSvg(k) {
       flowerArt(col);
   }
   // Small corner number (upper right) on circles and bamboo, haloed in the tile's ivory so it reads over the pattern; the pattern shifts down a little to make room.
-  if (k < 9)
+  // small: drawn too small for it to read (the table's hands and discards): no corner number, and the pattern keeps its full size
+  if (small) {}
+  else if (k < 9)
     body += `<text x="56" y="14" text-anchor="end" font-family="'SF Pro Display',-apple-system,system-ui,sans-serif" font-size="12" font-weight="700" fill="${INK}">${numOf(k)}</text>`;
   else if (k < 27)
     body = `<g transform="translate(4.8 10) scale(.84)">${body}</g>` + `<text x="56" y="14" text-anchor="end" font-family="'SF Pro Display',-apple-system,system-ui,sans-serif" font-size="12" font-weight="700" fill="${INK}" stroke="${FACE}" stroke-width="3" paint-order="stroke">${numOf(k)}</text>`;
@@ -145,7 +147,7 @@ function faceSvg(k) {
 }
 
 /* The face art alone (no outer <svg>), to nest inside the table picture. */
-function faceBody(k) { return faceSvg(k).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, ""); }
+function faceBody(k, small = false) { return faceSvg(k, small).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, ""); }
 
 /* A tile as an HTML string. size: "lg" (your hand), "md", "sm", "xs". */
 function tileHtml(k, { size = "md", id = null, cls = "", button = false, title = true } = {}) {
