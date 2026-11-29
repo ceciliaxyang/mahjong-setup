@@ -197,7 +197,7 @@ const TABLE = (() => {
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
   // the counts on the table (round the table, along the wall, the dice total, each player's pile): Instrument Sans at
   // 14px on a phone (the picture is drawn at 0.856px a unit)
-  const NUM = 'font-family="Instrument Sans, sans-serif" font-size="16.4"';
+  const NUM = 'font-family="&apos;Instrument Sans&apos;, sans-serif" font-size="16.4"';
 
   /* The pile of face-down tiles, mixed up: a round heap at random angles, every tile in a spot of its own, edges and
      all, so no two overlap. It grows from the middle out: each tile goes in the free spot nearest the middle out of
@@ -651,10 +651,12 @@ const TABLE = (() => {
       }
       if (step === 2 && sub === 0) [[C, 270], [270, C], [C, 70], [70, C]].forEach(([x, y], s) => o += K(`pl${s}`, x, y, text(0, 5, '36', `${NUM} font-weight="600" fill="var(--muted)"`)));
       // building the wall: a caption in Instrument Serif under the bottom wall, as in Figma's step 1: "18 across" once
-      // the first rows are down, then "× 2 layers" comes in beside it with the second layer (the two halves are separate
+      // the first layer is down (nothing while the tiles are still a pile), then "× 2 layers" comes in beside it with
+      // the second layer (the two halves are separate
       // so the first slides over as the second fades in). It sits lower while the walls are back from the table's edge.
-      if (step >= 1 && step <= 3 && !(step === 3 && sub > 0)) {
-        const both = step >= 2, y = 297 + (step === 2 && sub >= 1 ? OUT[0][1] : 0);
+      // (not on the starting screen or the next hand's reshuffle, which draw the loose pile this way too: spread)
+      if ((step === 2 && sub >= 1 || step === 3 && sub === 0) && !opt.spread) {
+        const both = step === 3 || sub >= 2, y = 297 + (step === 2 && sub >= 1 ? OUT[0][1] : 0);
         const serif = 'font-family="Instrument Serif, Georgia, serif" font-size="16.4" letter-spacing="-.23" fill="#222"';
         const A = 46.7, B = 51.4, GAP = 2.3, left = C - (A + (both ? GAP + B : 0)) / 2;
         o += K('cap:across', left + A / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>18 across</text>`);

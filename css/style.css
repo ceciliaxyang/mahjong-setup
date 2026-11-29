@@ -117,7 +117,7 @@ html:has(.app.start) body { background: var(--beige); }
              transition: background .25s, color .25s, box-shadow .25s; }
 .vrow.on .dot { background: var(--text); color: #fff; box-shadow: none; }
 /* step titles in Instrument Serif, as in the Figma components (Setup/Step title, Setup/Step title selected) */
-.vrow b { font-family: "Instrument Serif", Georgia, serif; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--text); }
+.vrow b { font-family: "Instrument Serif", Georgia, serif; font-size: 18px; line-height: 20px; font-weight: 400; color: var(--text); }
 .vrow.on b { font-size: 24px; line-height: 22px; font-weight: 400; color: var(--text); letter-spacing: -.012em; }
 .vrow .full { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease); }
 /* the instruction lines up under the title */
@@ -281,6 +281,8 @@ p.after { margin-top: 14px; }
 .over .bloom { transform-box: fill-box; transform-origin: center; animation: bloom .8s var(--spring) .15s both; }
 @keyframes bloom { from { transform: scale(.15) rotate(-72deg); opacity: 0; } 40% { opacity: 1; } }
 @keyframes flash { 0% { opacity: 0; } 15%, 65% { opacity: 1; } 100% { opacity: 0; } }
+/* once the counts' font has loaded, the table's text is laid out again (Safari keeps the fallback font otherwise: app.js) */
+#table.fonts-in text { font-kerning: normal; }
 /* in play, the player whose turn it is: three dots pulse in their circle, one after another (table.js seatLabel) */
 .over .dot { transform-box: fill-box; transform-origin: center; animation: dotPulse 1.2s ease-in-out infinite; }
 .over .dot:nth-of-type(2) { animation-delay: .16s; }

@@ -317,3 +317,7 @@ $('#go').addEventListener('click', () => {
 
 render();
 intro();
+// Safari draws text in an svg in the fallback font if the web font arrives after it, and doesn't redraw it when the
+// font comes in: once Instrument Sans (the counts on the table) has loaded, every bit of the table's text is laid out
+// again (style.css: a property that changes nothing visible, so it has to be redone)
+Promise.all(['500', '600'].map(w => document.fonts.load(`${w} 16px "Instrument Sans"`))).then(() => svg.classList.add('fonts-in'), () => {});
