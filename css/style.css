@@ -21,7 +21,11 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 ol { list-style: none; }
 
 /* ═════════ layout: phone first, picture on top ═════════ */
-.app { height: 100%; display: flex; flex-direction: column; }
+/* the app fills the whole screen, under Safari's floating address bar too (100lvh: as tall as the screen gets, while 100dvh stops
+   above the bar), so the steps and the timeline's line run on under the bar instead of stopping at its top edge. The page
+   itself doesn't scroll (only the step list does), so the bar stays put; --under is how much of the screen it covers */
+html, body { overflow: hidden; }
+.app { height: 100%; height: 100lvh; display: flex; flex-direction: column; --under: calc(100lvh - 100dvh); }
 .visual { position: relative; flex: none; height: min(46dvh, calc(100vw + 30px)); min-height: 250px; background: var(--beige);
           padding-top: env(safe-area-inset-top); }
 .visual { height: min(52dvh, calc(100vw + 76px)); min-height: 290px; }
@@ -111,7 +115,7 @@ html:has(.app.start) body { background: var(--beige); }
 /* steps scrolled up fade out at the top of the list instead of being cut off under the picture (only once it's
    scrolled: at rest the first step sits right at the top) */
 .pane.scrolled { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px); mask-image: linear-gradient(to bottom, transparent, #000 32px); }
-#timeline { padding-top: 12px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }   /* 12 under the picture, as in Figma */      /* room under the last step */
+#timeline { padding-top: 12px; padding-bottom: calc(84px + env(safe-area-inset-bottom) + var(--under, 0px)); }   /* 12 under the picture, as in Figma */      /* room under the last step */
 .pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
 .pane[hidden] { display: none !important; }
 
