@@ -257,7 +257,7 @@ const TABLE = (() => {
      white. Sizes are Figma's pixels in the picture's units (the 368-unit table is 315px wide on a phone: ×1.17). At
      the sides, East · Dealer goes on two lines to fit. SEAT_AT: the middle of each circle. */
   // (out at the edges of the picture, as in Figma: past the table's own margin, so the svg lets them show)
-  const SEAT_AT = [[C, 326], [358.7, C - 14.6], [C, -16.3], [-18.7, C - 14.6]], SEAT_ROT = [0, 0, 0, 0];
+  const SEAT_AT = [[C, 337.6], [362.2, C - 13.4], [C, -24.5], [-22.2, C - 13.4]], SEAT_ROT = [0, 0, 0, 0];
   // (the same place whether or not hands are on the table: at the edges they're clear of them)
   const seatAt = (s, hands) => SEAT_AT[s];
   // each player's hand total during the deal: beside the circle at the top and bottom, under the name at the sides

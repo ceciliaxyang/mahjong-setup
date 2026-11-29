@@ -1,5 +1,5 @@
 :root {
-  --bg: #fff; --page: #f7f7f7; --fg: #000; --text: #222; --muted: #6a6a6a; --faint: #a3a3a3;
+  --bg: #f4f2ec; --page: #f7f7f7; --fg: #000; --text: #222; --muted: #6a6a6a; --faint: #a3a3a3;
   --line: #ddd; --hair: #ebebeb; --pill: #f2f2f2; --pill-hover: #e8e8e8; --red: #c8302c;
   --back: #0e6a4e; --face: #f7f7f5; --edge: #dcdcd6; --spring: cubic-bezier(.34, 1.56, .64, 1); --back-mid: #5e9c86; --back-soft: #e3f0eb; --felt: #f7f7f7;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -40,12 +40,12 @@ ol { list-style: none; }
            font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .here .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .here .of { margin-left: auto; flex: none; color: var(--muted); font-weight: 500; font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; }
-.panel { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; overflow: clip; border-top: 1px solid var(--hair); }
+.panel { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; overflow: clip; }   /* one beige page: no line under the picture */
 /* the picture has no words of its own: the steps say what's happening */
-/* 375 tall on every phone, as in Figma (the 315px table inside stays readable on small phones, and big ones don't
+/* 410 tall on every phone, as in Figma (the 315px table inside stays readable on small phones, and big ones don't
    gain empty picture); plus the notch, where there is one */
-.visual.bare { height: calc(375px + env(safe-area-inset-top)); min-height: 0; }
-.visual.bare > svg { top: calc(32px + env(safe-area-inset-top)); bottom: 28px; height: calc(100% - 60px - env(safe-area-inset-top)); }
+.visual.bare { height: calc(410px + env(safe-area-inset-top)); min-height: 0; }
+.visual.bare > svg { top: calc(50px + env(safe-area-inset-top)); bottom: 45px; height: calc(100% - 95px - env(safe-area-inset-top)); }
 
 /* the starting screen (.app.start), as in the Figma mock: on beige, the heap of tiles close up and cropped by the top
    of the screen, with the name, a line on what this is and Get started below it. The heap is sized by the screen's
@@ -82,14 +82,14 @@ html:has(.app.start) body { background: var(--beige); }
 .fab button[aria-pressed="true"] { background: var(--text); color: #fff; }
 .fab svg { width: 16px; height: 16px; }
 .panel.stepview .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }   /* above Back / Next */
-#timeline { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }      /* room under the last step */
+#timeline { padding-top: 39px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }   /* 39 under the picture, as in Figma */      /* room under the last step */
 .pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
 .pane[hidden] { display: none !important; }
 
 /* timeline: all the steps down a line; only the selected one opens to its instruction */
 .tl { position: relative; }
 /* As in Figma (step 2): rows 16 apart, the selected step a white card with a soft shadow */
-.tl::before { content: ""; position: absolute; left: 29px; top: 22px; bottom: 22px; width: 1px; background: var(--hair); }
+.tl::before { content: ""; position: absolute; left: 29px; top: 22px; bottom: 22px; width: 1px; background: #dfdcd6; }
 .tl > li + li { margin-top: 16px; }
 .vrow { position: relative; border-radius: 20px; transition: background .25s var(--ease), box-shadow .25s var(--ease), padding .25s var(--ease); }
 .vrow.on { background: #fff; padding: 16px 0; box-shadow: 0 8px 24px rgba(0, 0, 0, .1), 0 2px 16px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .02); }
