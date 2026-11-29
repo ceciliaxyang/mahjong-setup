@@ -230,11 +230,17 @@ const TABLE = (() => {
     `${fade ? ' data-fade="1"' : ''}${exit ? ` data-exit="${tf(exit[0], exit[1])}"` : ''}` +
     `${path ? ` data-path="${path.map(p => tf(...p)).join('|')}"` : ''}><g class="${cls}">${inner}</g></g>`;
   // seat labels sit outside the walls, turned to face their side of the table
-  const SEAT_AT = [[C, 330], [328, C], [C, 6], [12, C]], SEAT_ROT = [0, -90, 0, 90];
-  // just under each name (in its own reading direction): where that player's hand total goes during the deal
-  const UNDER_SEAT = [[C, 346], [344, C], [C, 22], [-4, C]];
-  const seatLabel = (s, words, hot) => K(`seat${s}:${words}:${hot}`, SEAT_AT[s][0], SEAT_AT[s][1],
-    text(0, 4, words, `font-size="11" font-weight="600" letter-spacing=".04em" fill="${hot ? 'var(--red)' : 'var(--muted)'}"`), { r: SEAT_ROT[s] });
+  // all upright; at the sides a long name (EAST · DEALER) goes on two lines to fit
+  const SEAT_AT = [[C, 330], [330, C], [C, 6], [10, C]], SEAT_ROT = [0, 0, 0, 0];
+  // just under each name: where that player's hand total goes during the deal
+  const UNDER_SEAT = [[C, 346], [330, C + 28], [C, 22], [10, C + 28]];
+  const seatLabel = (s, words, hot) => {
+    const style = `font-size="11" font-weight="600" letter-spacing=".04em" fill="${hot ? 'var(--red)' : 'var(--muted)'}"`;
+    const lines = s % 2 ? words.split(' · ') : [words];
+    const inner = lines.length === 1 ? text(0, 4, words, style)
+      : `<text text-anchor="middle" ${style}><tspan x="0" y="-2">${lines[0]}</tspan><tspan x="0" y="11">${lines[1]}</tspan></text>`;
+    return K(`seat${s}:${words}:${hot}`, SEAT_AT[s][0], SEAT_AT[s][1], inner, { r: SEAT_ROT[s] });
+  };
   const midLabel = (words, y = C + 4, size = 14) => words ? K(`mid:${words}`, C, y, text(0, 0, words, `font-size="${size}" font-weight="600" fill="var(--text)"`)) : '';
 
   class TableView {
