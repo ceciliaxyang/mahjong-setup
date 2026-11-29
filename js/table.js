@@ -257,7 +257,8 @@ const TABLE = (() => {
      white. Sizes are Figma's pixels in the picture's units (the 368-unit table is 315px wide on a phone: ×1.17). At
      the sides, East · Dealer goes on two lines to fit. SEAT_AT: the middle of each circle. */
   // (out at the edges of the picture, as in Figma: past the table's own margin, so the svg lets them show)
-  const SEAT_AT = [[C, 337.6], [362.2, C - 13.4], [C, -24.5], [-22.2, C - 13.4]], SEAT_ROT = [0, 0, 0, 0];
+  // (East · Dealer 7 lower than Figma's frame 2, and your hand row 7 higher, for room between them)
+  const SEAT_AT = [[C, 344.6], [362.2, C - 13.4], [C, -24.5], [-22.2, C - 13.4]], SEAT_ROT = [0, 0, 0, 0];
   // (the same place whether or not hands are on the table: at the edges they're clear of them)
   const seatAt = (s, hands) => SEAT_AT[s];
   // count: during the deal, how many tiles the player has so far, in red in their label (as in Figma's step 5): after
@@ -492,7 +493,8 @@ const TABLE = (() => {
         const nh = opt.nextHand, next = nh === 2 ? phys(1) : D, right = phys(1);
         SEAT_AT.forEach((_, s) => {
           const wind = (s - next + 4) % 4, dealer = wind === 0;
-          o += seatLabel(s, wind, dealer, nh === 1 ? s === right : dealer, seatAt(s, true));   // the red circle shows who deals next
+          // nobody lit (as in Figma's step 8), except, when someone else won, the player on the dealer's right, who deals next
+          o += seatLabel(s, wind, dealer, nh === 1 && s === right, seatAt(s, true));
         });
       } else if (step >= 4 || (this.laterHand && step >= 1)) {   // no seat names while the walls are built, until the dealer is known (from the second hand on)
         // during play, whoever's turn it is lights up
@@ -559,7 +561,7 @@ const TABLE = (() => {
           const [ws, wi] = seq[Math.min(m, 26)], [x, y] = centre(ws, wi);
           return [x, y];
         };
-        const tw = W - 1, th = LONG, row = 288 + th / 2;   // every tile is the wall's size; the row sits below the side walls' near ends, clear of the label under it
+        const tw = W - 1, th = LONG, row = 281 + th / 2;   // every tile is the wall's size; the row sits below the side walls' near ends, clear of the label under it
         // the others' tiles lie face down in a row in front of them, lengthwise like their wall. Each hand fills from
         // the back of the table forward, so every tile covers the sides of the one behind it.
         const HANDBACK = [null, lying(th, tw), lying(tw, th), lying(th, tw)];
@@ -618,7 +620,7 @@ const TABLE = (() => {
       }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)
-      if (step === 7 && (opt.flowers || sub >= 1)) {
+      if (step === 7 && (opt.flowers || sub >= 1) && opt.nextHand === undefined) {   // (not once the hand is over)
         const [cx, cy] = centre(bs, bi), inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][bs], cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
         o += K('flowerspot', cx + cw[0] * 17.3 - inward[0] * 2.7, cy + cw[1] * 17.3 - inward[1] * 2.7, `<g transform="translate(-12 -12)">${FLOWER}</g>`);
       }

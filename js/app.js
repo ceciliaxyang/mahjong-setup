@@ -20,7 +20,7 @@ const total = () => state.dice[0] + state.dice[1] + state.dice[2];
 const diceFor = t => { const a = Math.min(6, t - 2), b = Math.min(6, t - a - 1); return [a, b, t - a - b]; };
 const breakSeat = () => (total() - 1) % 4;
 const last = STEPS.length - 1;
-const WINNERS = [['you', 'The dealer'], ['other', 'Another player'], ['draw', 'Nobody']];
+const WINNERS = [['you', 'Dealer'], ['other', 'Someone else'], ['draw', 'No one']];
 
 const actions = {
   pick(i) { state.step = i; },
@@ -108,7 +108,7 @@ function extra(i) {
   if (tl === 'wall') return `<div class="roll"><span class="mini-dice" aria-hidden="true">${state.dice.map(d => `<span class="die sm">${TABLE.diePips(d)}</span>`).join('')}</span>
     <span class="roll-t">${total()} lands on <span class="seat">${lands}</span></span></div>`;
   if (tl === 'next')
-    return `<div class="choose"><span class="clbl">Who won?</span><div class="chips">${WINNERS.map(([k, l], j) =>
+    return `<div class="choose who"><span class="clbl">Who won?</span><div class="chips">${WINNERS.map(([k, l], j) =>
       `<button class="chip ${k === state.winner ? 'on' : ''}" data-act="winner" data-arg="${j}" aria-pressed="${k === state.winner}">${l}</button>`).join('')}</div></div>`;
   return '';
 }
