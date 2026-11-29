@@ -195,9 +195,9 @@ const TABLE = (() => {
   WALL_ORDER.sort(behind);
   const centre = (s, i) => { const [x, y, w, h] = stackRect(s, i); return [x + w / 2, y + h / 2]; };
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
-  // the counts on the table (round the table, along the wall, the dice total, each player's pile): Instrument Sans at
-  // 14px on a phone (the picture is drawn at 0.856px a unit)
-  const NUM = 'font-family="&apos;Instrument Sans&apos;, sans-serif" font-size="16.4"';
+  // the counts on the table (round the table, along the wall, the dice total, each player's pile), as Figma's
+  // Setup / Number: Instrument Serif Regular at 14px on a phone (the picture is drawn at 0.856px a unit)
+  const NUM = 'font-family="&apos;Instrument Serif&apos;, Georgia, serif" font-size="16.4" font-weight="400"';
 
   /* The pile of face-down tiles, mixed up: a round heap at random angles, every tile in a spot of its own, edges and
      all, so no two overlap. It grows from the middle out: each tile goes in the free spot nearest the middle out of
@@ -647,9 +647,9 @@ const TABLE = (() => {
             [...from([-3, 1, 5][k], 18), spin * -70, 1.22], [...from([4, -3, -5][k], 6), spin * -22, 1], [...from([2, -1, -2][k], 2), spin * -8, 1.07]];
           o += K(`d${k}`, x, y, die(d), throwing ? { path } : {});
         });
-        if (!throwing) o += K('sum', C, C + 34, text(0, 0, `${total}`, `${NUM} font-weight="600" fill="var(--text)"`));
+        if (!throwing) o += K('sum', C, C + 34, text(0, 0, `${total}`, `${NUM} fill="var(--text)"`));
       }
-      if (step === 2 && sub === 0) [[C, 270], [270, C], [C, 70], [70, C]].forEach(([x, y], s) => o += K(`pl${s}`, x, y, text(0, 5, '36', `${NUM} font-weight="600" fill="var(--muted)"`)));
+      if (step === 2 && sub === 0) [[C, 270], [270, C], [C, 70], [70, C]].forEach(([x, y], s) => o += K(`pl${s}`, x, y, text(0, 5, '36', `${NUM} fill="var(--text)"`)));
       // building the wall: a caption in Instrument Serif under the bottom wall, as in Figma's step 1: "18 across" once
       // the first layer is down (nothing while the tiles are still a pile), then "× 2 layers" comes in beside it with
       // the second layer (the two halves are separate
@@ -671,7 +671,7 @@ const TABLE = (() => {
           if (!n) return;
           const s = phys(rel), now = rel === at, col = done && s === bs ? 'var(--red)' : now ? 'var(--text)' : 'var(--faint)';
           const [x, y] = pos[s];
-          o += K(`c${s}:${n}`, x, y, text(0, 0, n, `${NUM} font-weight="500" fill="${col}"`), { from: [x, y + 12], fade: true, exit: [x, y - 12] });
+          o += K(`c${s}:${n}`, x, y, text(0, 0, n, `${NUM} fill="${col}"`), { from: [x, y + 12], fade: true, exit: [x, y - 12] });
         });
       }
       // counting stacks from the right end of the broken wall: the number travels along with the count
@@ -679,7 +679,7 @@ const TABLE = (() => {
         const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);   // (lit stacks are outlined in red, above)
         const [ix, iy] = [[0, -22], [-26, 0], [0, 24], [26, 0]][bs];
         // a plain number, like the counts round the table, ticking over as the count goes along
-        o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, `${NUM} font-weight="500" fill="var(--red)"`), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
+        o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, `${NUM} fill="var(--red)"`), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
       }
       // hands: tiles fly from the wall stack they were taken from; the dealer's are face up, the others' stand
       if (step >= 6) {

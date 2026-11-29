@@ -177,7 +177,7 @@ function render() {
   const tl = $('#timeline');
   if (!tl.firstChild) tl.innerHTML = `<div class="note-slot"></div><ol class="tl">${STEPS.map((s, i) => `
     <li class="vrow"><button class="pick" data-act="pick" data-arg="${i}"><span class="dot">${i + 1}</span><b>${s.t}</b></button>
-      <div class="full"><div></div></div></li>`).join('')}</ol>`;
+      <div class="full"><div></div></div></li>`).join('')}</ol><button class="dev-link" id="dev-open">Developer settings</button>`;
   // the hand note opens and closes (see opening): while every step is closed it keeps the last hand's words as it goes
   const slot = tl.querySelector('.note-slot'), note = handNote();
   if (opening !== 1) slot.innerHTML = `<div>${note}</div>`;
@@ -315,9 +315,25 @@ $('#go').addEventListener('click', () => {
   $('#timeline').scrollTop = 0;
 });
 
+/* ═════════ developer settings ═════════
+   Kept on this device, apart from the game: how the steps are shown, as cards (the default) or as the timeline.
+   Opened from the faint link under the steps. */
+const DEV_KEY = 'mahjong-setup-dev';
+const dev = (() => { try { return { steps: 'cards', ...JSON.parse(localStorage.getItem(DEV_KEY)) }; } catch (e) { return { steps: 'cards' }; } })();
+const applyDev = () => $('.app').classList.toggle('cards', dev.steps === 'cards');
+applyDev();
+document.addEventListener('click', e => {
+  if (e.target.closest('#dev-open')) { const d = $('#dev'); d.querySelector(`input[value="${dev.steps}"]`).checked = true; d.showModal(); }
+});
+$('#dev').addEventListener('change', e => {
+  if (e.target.name !== 'steps') return;
+  dev.steps = e.target.value; applyDev();
+  try { localStorage.setItem(DEV_KEY, JSON.stringify(dev)); } catch (err) { /* storage blocked: it lasts until the page closes */ }
+});
+
 render();
 intro();
 // Safari draws text in an svg in the fallback font if the web font arrives after it, and doesn't redraw it when the
-// font comes in: once Instrument Sans (the counts on the table) has loaded, every bit of the table's text is laid out
-// again (style.css: a property that changes nothing visible, so it has to be redone)
-Promise.all(['500', '600'].map(w => document.fonts.load(`${w} 16px "Instrument Sans"`))).then(() => svg.classList.add('fonts-in'), () => {});
+// font comes in: once Instrument Serif (the counts and the caption on the table) has loaded, every bit of the table's
+// text is laid out again (style.css: a property that changes nothing visible, so it has to be redone)
+document.fonts.load('400 16px "Instrument Serif"').then(() => svg.classList.add('fonts-in'), () => {});

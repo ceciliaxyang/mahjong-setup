@@ -3,7 +3,7 @@
   --line: #ddd; --hair: #ebebeb; --pill: #f2f2f2; --pill-hover: #e8e8e8; --red: #c8302c;
   --back: #0e6a4e; --face: #f7f7f5; --edge: #dcdcd6; --spring: cubic-bezier(.34, 1.56, .64, 1); --back-mid: #5e9c86; --back-soft: #e3f0eb; --felt: #f7f7f7;
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --beige: #f4f2ec; --title-green: #114e38; --red-700: #d7251c;   /* the starting screen; --red-700: every main button */
+  --beige: #f4f2ec; --title-green: #103729; --red-700: #d7251c;   /* the starting screen; --red-700: every main button */
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
@@ -281,7 +281,7 @@ p.after { margin-top: 14px; }
 .over .bloom { transform-box: fill-box; transform-origin: center; animation: bloom .8s var(--spring) .15s both; }
 @keyframes bloom { from { transform: scale(.15) rotate(-72deg); opacity: 0; } 40% { opacity: 1; } }
 @keyframes flash { 0% { opacity: 0; } 15%, 65% { opacity: 1; } 100% { opacity: 0; } }
-/* once the counts' font has loaded, the table's text is laid out again (Safari keeps the fallback font otherwise: app.js) */
+/* once Instrument Serif has loaded, the table's text is laid out again (Safari keeps the fallback font otherwise: app.js) */
 #table.fonts-in text { font-kerning: normal; }
 /* in play, the player whose turn it is: three dots pulse in their circle, one after another (table.js seatLabel) */
 .over .dot { transform-box: fill-box; transform-origin: center; animation: dotPulse 1.2s ease-in-out infinite; }
@@ -293,6 +293,34 @@ p.after { margin-top: 14px; }
 .over .deal-arrow path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: arrowDraw .7s .1s cubic-bezier(.4, 0, .2, 1) forwards; }
 @keyframes arrowDrift { 0% { opacity: 0; transform: translateX(-5px); } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(4px); } }
 @keyframes arrowDraw { to { stroke-dashoffset: 0; } }
+
+/* ═════════ the steps as cards (the default; Developer settings can switch back to the timeline) ═════════
+   A plain list of cards, each opening and closing in place. Closed, a card is flat: the step's number and title on
+   white, no shadow; the step you're on is open, raised, with its instructions and Next step. (main.cards: app.js) */
+.cards .tl::before { display: none; }                       /* no timeline line */
+.cards .tl > li + li { margin-top: 8px; }
+.cards .vrow { background: #fff; border-radius: 16px; padding: 0; box-shadow: none; }
+.cards .vrow.on { padding: 0 0 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .08), 0 2px 8px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .03); }
+.cards .vrow .pick, .cards .vrow.on .pick { padding: 12px 16px; gap: 12px; text-align: left; border-radius: 16px; }
+.cards .vrow.on .pick { padding: 16px 16px 8px; }
+.cards .vrow .dot { width: 24px; height: 24px; box-shadow: none; }
+.cards .vrow b { font-size: 18px; line-height: 22px; }
+.cards .vrow.on b { font-size: 24px; line-height: 26px; }
+.cards .vrow .full > div { padding: 0 16px 0 52px; }        /* lined up with the title (16 + 24 + 12) */
+.cards .vrow.on .full > div { padding-bottom: 12px; }
+
+/* ═════════ developer settings ═════════ */
+.dev-link { display: block; margin: 24px auto 0; padding: 8px 12px; font-size: 12px; line-height: 16px; color: var(--faint); }
+.dev { margin: auto; border: 0; border-radius: 20px; padding: 20px 20px 16px; width: min(320px, calc(100% - 48px)); color: var(--text);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .18); }
+.dev::backdrop { background: rgba(0, 0, 0, .25); }
+.dev h2 { margin: 0 0 4px; font: 400 24px/26px "Instrument Serif", Georgia, serif; letter-spacing: -.012em; }
+.dev p { margin: 0 0 12px; font-size: 13px; line-height: 16px; color: #8c8c8c; }
+.dev fieldset { border: 0; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dev legend { padding: 0; margin-bottom: 8px; font-size: 12px; line-height: 16px; font-weight: 500; color: #8c8c8c; }
+.dev label { display: flex; align-items: center; gap: 10px; font-size: 16px; line-height: 20px; }
+.dev input { margin: 0; width: 18px; height: 18px; accent-color: var(--text); }
+.dev .btn { width: 100%; }
 
 /* ═════════ desktop: picture on the left, steps on the right ═════════ */
 @media (min-width: 860px) {
