@@ -343,12 +343,12 @@ const TABLE = (() => {
     const lines = s % 2 && dealer ? words.split(' · ') : [words];
     const name = `font-size="14" font-weight="500" letter-spacing="-.002em" fill="#222"`;   // 12px, as in Figma's Setup / Player label
     const tiles = count ? `${count} tiles` : '';
-    const red = `font-weight="600" fill="var(--red)"`;
+    const red = `${NUM} fill="var(--red)"`;   // the tile counts, like the other counts on the table (Setup / Number)
     const inner = `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .4)'}"/>` +
       (busy ? [-5.6, 0, 5.6].map(dx => `<circle class="dot" cx="${dx}" cy="0" r="1.9" fill="#fff"/>`).join('')
         : text(0, 4.1, WINDS[wind], `font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`)) +
       lines.map((l, j) => `<text x="0" y="${39.2 + j * 14}" text-anchor="middle" ${name}>${l}${tiles && !(s % 2) && j === lines.length - 1 ? ` <tspan ${red}>${tiles}</tspan>` : ''}</text>`).join('') +
-      (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" font-size="14" letter-spacing="-.002em" ${red}>${tiles}</text>` : '');
+      (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" ${red}>${tiles}</text>` : '');
     // (keyed by seat and name only, so lighting up is redrawn in place: one red label at a time, no crossfade)
     return K(`seat${s}:${words}`, x, y, inner, { r: SEAT_ROT[s], sc: labelScale() });
   };
@@ -607,8 +607,9 @@ const TABLE = (() => {
         const nh = opt.nextHand, next = nh === 2 ? phys(1) : D, right = phys(1);
         SEAT_AT.forEach((_, s) => {
           const wind = (s - next + 4) % 4, dealer = wind === 0;
-          // nobody lit (as in Figma's step 8), except, when someone else won, the player on the dealer's right, who deals next
-          o += seatLabel(s, wind, dealer, nh === 1 && s === right, seatAt(s, true));
+          // who deals next lights up: the dealer, when they won or nobody did (they deal again); when someone else won,
+          // the player on the dealer's right
+          o += seatLabel(s, wind, dealer, nh === 0 ? dealer : nh === 1 && s === right, seatAt(s, true));
         });
       } else if (step >= 4 || (this.laterHand && step >= 1)) {   // no seat names while the walls are built, until the dealer is known (from the second hand on)
         // during play, whoever's turn it is lights up
@@ -624,7 +625,7 @@ const TABLE = (() => {
           // (once the count lands there); dealing, whoever is taking tiles; swapping flowers, nobody; in play, whoever's
           // turn it is; otherwise the dealer
           const hot = turn !== null ? s === turn : step === 4 ? (sub === 0 ? dealer : sub === 2 && s === bs) : step === 5 ? s === bs : step === 6 ? taker !== null && s === phys(taker) : step === 7 ? false : dealer;
-          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0, turn !== null && s === turn);   // the hand each ends with, from the start; in play, the dots for whoever's turn it is
+          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0, turn !== null && s === turn && opt.play !== 6);   // the hand each ends with, from the start; in play, the dots for whoever's turn it is, until the last discard, when North's wind comes back (so it doesn't load forever)
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
@@ -653,10 +654,10 @@ const TABLE = (() => {
       // building the wall: a caption in Instrument Serif under the bottom wall, as in Figma's step 1: "18 across" once
       // the first layer is down (nothing while the tiles are still a pile), then "× 2 layers" comes in beside it with
       // the second layer (the two halves are separate
-      // so the first slides over as the second fades in). It sits lower while the walls are back from the table's edge.
+      // so the first slides over as the second fades in). It keeps one spot, below the walls as they're built.
       // (not on the starting screen or the next hand's reshuffle, which draw the loose pile this way too: spread)
       if ((step === 2 && sub >= 1 || step === 3 && sub === 0) && !opt.spread) {
-        const both = step === 3 || sub >= 2, y = 297 + (step === 2 && sub >= 1 ? OUT[0][1] : 0);
+        const both = step === 3 || sub >= 2, y = this.laterHand ? 314 : 297 + OUT[0][1];   // (where it is while the walls sit back, and it stays there as they push in; from the second hand on, a little higher, clear of East's label, which shows while the walls are built)
         const serif = 'font-family="Instrument Serif, Georgia, serif" font-size="16.4" letter-spacing="-.23" fill="#222"';
         const A = 46.7, B = 51.4, GAP = 2.3, left = C - (A + (both ? GAP + B : 0)) / 2;
         o += K('cap:across', left + A / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>18 across</text>`);
@@ -760,7 +761,8 @@ const TABLE = (() => {
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)
       if (step === 7 && (opt.flowers || sub >= 1) && opt.nextHand === undefined) {   // (not once the hand is over)
         const [cx, cy] = centre(bs, bi), cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
-        o += K('flowerspot', cx + cw[0] * 17.3, cy + cw[1] * 17.3, `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)
+        const k = (T + G) / 2, side = bs % 2 ? [E[0] * k, 0] : [0, E[1] * k];   // centred on the wall's green as it looks (its top and the green of its sides, which show down and to the right), across the wall
+        o += K('flowerspot', cx + cw[0] * 17.3 + side[0], cy + cw[1] * 17.3 + side[1], `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)
       }
       this.place(o, !!opt.gather);
     }
