@@ -204,7 +204,7 @@ function intro() {
   if (REDUCED) return;
   flipping = [
     setTimeout(() => { svg.classList.add('flipping'); svg.classList.remove('faceup'); }, 1400),
-    setTimeout(() => { svg.classList.remove('flipping'); mixing = setInterval(() => { k++; mix(false); }, 1300); }, 2500),
+    setTimeout(() => { svg.classList.remove('flipping'); mixing = setInterval(() => { k++; mix(false); }, 1300); }, 3600),
   ];
 }
 $('#go').addEventListener('click', () => {

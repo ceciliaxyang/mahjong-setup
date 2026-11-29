@@ -102,13 +102,18 @@ const TABLE = (() => {
   /* The starting screen shows the tiles face up first, then they flip face down. KINDS: a whole set (4 of each of
      the 34 tiles and the 8 flowers), mixed up, one for each of the 144 tiles (0–71 the stacks' bottom tiles, 72–143
      the top layer). upTop: a tile's face-up top, laid over its green back until it flips (its art turned to run
-     along the tile). Each tile flips a moment after the one before, at random. */
+     along the tile). Each tile flips a moment after the one before, in a random order, over a second and a half. */
   const KINDS = (() => {
     const a = []; for (let k = 0; k < 34; k++) a.push(k, k, k, k); for (let k = 34; k < 42; k++) a.push(k);
     const rnd = rng(42); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   })();
-  const flipDelay = n => (((n * 37) % 29) / 29 * .5).toFixed(2);
+  const FLIP_ORDER = (() => {                                   // each tile's own turn to flip, in a random order
+    const a = [...Array(144).keys()], rnd = rng(9);
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  })();
+  const flipDelay = n => (FLIP_ORDER[n] / 143 * 1.5).toFixed(2);   // spread over 1.5s
   const upTop = (x, y, w, h, k) => {
     const turn = w > h ? -90 : 0, aw = turn ? h : w, ah = turn ? w : h;
     return `<g class="up"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)" stroke="rgba(0,0,0,.1)" stroke-width=".4"/>` +
