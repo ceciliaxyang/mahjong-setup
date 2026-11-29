@@ -411,6 +411,8 @@ const TABLE = (() => {
           <radialGradient id="pipRed" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#9e0d14"/><stop offset=".75" stop-color="#c8141c"/><stop offset="1" stop-color="#e86a6e"/></radialGradient>
           <linearGradient id="jadePale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ddd5"/><stop offset="1" stop-color="#bed4cb"/></linearGradient>
           <linearGradient id="jadeLite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb89c"/><stop offset="1" stop-color="#5aa58a"/></linearGradient>
+          <!-- the deal arrow's line: its tail fades out, the head end solid (in the arrow's own units, so it turns with it) -->
+          <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#222" stop-opacity="0"/><stop offset="1" stop-color="#222"/></linearGradient>
           <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
         </defs><g class="walls"></g><g class="over"></g>`;
@@ -851,7 +853,7 @@ const TABLE = (() => {
           const [, , sw, sh] = stackRect(ws, at), depth = ws % 2 ? sw : sh;
           const off = depth / 2 + Math.max(0, E[0] * inward[0] + E[1] * inward[1]) * 2 * T + 10;
           o += K(`dealdir${ws}`, cx + inward[0] * off, cy + inward[1] * off,
-            `<path pathLength="1" d="M -16 0 H 15.5 M 12 -2.6 L 15.5 0 L 12 2.6" fill="none" stroke="var(--text)" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>`,
+            `<path pathLength="1" d="M -16 0 H 15.5 M 12 -2.6 L 15.5 0 L 12 2.6" fill="none" stroke="url(#dealTail)" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>`,
             { r: Math.atan2(dy, dx) * 180 / Math.PI, cls: ws === walls[0] ? 'deal-arrow late' : 'deal-arrow' });   // (it draws itself on and drifts the way the deal goes: style.css)
         });
       }
