@@ -285,7 +285,7 @@ let mixing = null, flipping = [], flipper = null;
 /* The tiles spill in from the top: each slides the same way and distance into its spot, fading in as it comes, setting
    off at its own moment (further down the screen first, give or take), and no two ever overlap on the way
    (table.spillDelays). The same ease for every tile keeps that true. */
-const SPILL = { dir: [0, 1], D: 140, span: 500, jitter: 500, ms: 900 };
+const SPILL = { dir: [0, 1], D: 140, span: 500, jitter: 500, ms: 900, after: 750 };   // after: once the words are in (style.css)
 function spill(pieces) {
   const del = table.spillDelays(pieces, SPILL), L = Math.hypot(...SPILL.dir), [ux, uy] = SPILL.dir.map(v => v / L * SPILL.D);
   pieces.forEach((p, i) => {
@@ -294,7 +294,7 @@ function spill(pieces) {
       { transform: `translate(${(-ux).toFixed(1)}px, ${(-uy).toFixed(1)}px) ${to}`, opacity: 0 },
       { opacity: 1, offset: .3 },
       { transform: `translate(0px, 0px) ${to}`, opacity: 1 },
-    ], { duration: SPILL.ms, delay: 120 + del[i], easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards' });
+    ], { duration: SPILL.ms, delay: SPILL.after + del[i], easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards' });
   });
 }
 function intro() {
@@ -307,7 +307,7 @@ function intro() {
   };
   // the tiles start face up, then flip face down one after another, and then the mixing starts
   if (!REDUCED) svg.classList.add('faceup');
-  mix(true, !REDUCED);   // (the page opens blank, the tiles spill in from the top and the words slide up from the bottom: style.css, .arrive)
+  mix(true, !REDUCED);   // (the page opens blank, the words slide up from the bottom, then the tiles spill in from the top: style.css, .arrive)
   if (!REDUCED) spill(table.pieces(MIXES[0], SPREAD));
   // (.arrive comes off once the words have slid in, the last to arrive; or straight away with reduced motion)
   if (REDUCED) $('.app').classList.remove('arrive');
@@ -315,13 +315,13 @@ function intro() {
   if (REDUCED) return;
   flipping = [
     // each tile turns over as a block would, one after another (table.flipTiles)
-    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 2100),   // (once they've all spilled in)
+    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 2700),   // (once they've all spilled in)
     // then hands mix them, pushing groups of tiles about without any ever sliding over another (js/shuffle.js)
     setTimeout(() => {
       flipper = null; svg.classList.remove('faceup'); svg.classList.add('pushing');
       const { E, T } = TABLE.parts, pieces = table.pieces(MIXES[0], SPREAD);
       mixing = pushShuffle(pieces, (p, at) => table.movePiece(p, at), [E[0] * T, E[1] * T], 10);
-    }, 4300),
+    }, 4900),
   ];
 }
 $('#go').addEventListener('click', () => {
