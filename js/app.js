@@ -146,7 +146,7 @@ function extra(i) {
 // a step's words and its inputs; on the next hand, who won comes first
 const say = (i, again = false) => STEPS[i].winner
   ? `${extra(i)}<p class="after">${STEPS[i].byWinner?.[state.winner] ?? STEPS[i].text}</p>` +
-    (again ? '<button class="btn again" data-act="newHand">Start the next hand</button>' : '')
+    (again ? '<button class="next-step again" data-act="newHand">Start the next hand</button>' : '')
   : `<p>${stepText(i)}</p>${STEPS[i].note ? `<p class="aside"><b>Note:</b> ${STEPS[i].note}</p>` : ''}${extra(i)}` +
     (again ? '<button class="next-step" data-act="next">Next step</button>' : '');   // in the step list: on to the next step
 // a step's words, as they read in this hand (after the first, some steps already know who deals)
