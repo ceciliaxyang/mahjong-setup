@@ -28,8 +28,8 @@ const STEPS = [
     text: 'Depending on who won, the next dealer might change.',
     // the app shows just the case picked under “Who won?”
     byWinner: {
-      you: 'The dealer won, so they deal again. Build the wall again.',
-      draw: 'Nobody won, so the dealer deals again. Build the wall again.',
-      other: 'Someone else won, so the deal passes to the player on the dealer’s right: they’re the new East. Then build the wall again.',
+      you: 'The same dealer deals again.',
+      draw: 'The same dealer deals again.',
+      other: 'The player on the dealer’s right becomes the dealer and the new East.',
     } },
 ];
