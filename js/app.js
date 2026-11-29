@@ -184,25 +184,32 @@ document.addEventListener('keydown', e => {
 });
 
 /* ═════════ the starting screen ═════════
-   The tiles lie face down in a heap and keep getting mixed up (each mix is another heap the tiles glide to), as in
+   The tiles lie face up in a heap, flip face down, and keep getting mixed up (each mix is another heap the tiles glide to), as in
    Mahjong Coach. Get started: the last mix is the first step's heap, the picture shrinks back to its place with the
    tiles in it, the steps come up underneath, and the wall gets built. */
 const MIXES = [3, 11, 5, 13, 9, 7];   // 7: the heap the first step starts from
-let mixing = null;
+let mixing = null, flipping = [];
 function intro() {
   table.dealer = state.dealerSeat; table.laterHand = false;
   let k = 0;
-  const mix = snap => {
+  const mix = (snap, up = false) => {
     if (snap) svg.classList.add('snap');
-    table.render(1, 1, state.dice, { seed: MIXES[k % (MIXES.length - 1)], layers: true });
+    table.render(1, 1, state.dice, { seed: MIXES[k % (MIXES.length - 1)], layers: true, up });
     if (snap) { svg.getBoundingClientRect(); requestAnimationFrame(() => svg.classList.remove('snap')); }
   };
-  svg.classList.add('fade'); mix(true);
+  // the tiles start face up, then flip face down one after another, and then the mixing starts
+  if (!REDUCED) svg.classList.add('faceup');
+  svg.classList.add('fade'); mix(true, !REDUCED);
   requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('fade')));
-  if (!REDUCED) mixing = setInterval(() => { k++; mix(false); }, 1300);
+  if (REDUCED) return;
+  flipping = [
+    setTimeout(() => { svg.classList.add('flipping'); svg.classList.remove('faceup'); }, 1400),
+    setTimeout(() => { svg.classList.remove('flipping'); mixing = setInterval(() => { k++; mix(false); }, 1300); }, 2500),
+  ];
 }
 $('#go').addEventListener('click', () => {
-  clearInterval(mixing); mixing = null;
+  flipping.forEach(clearTimeout); clearInterval(mixing); mixing = null;
+  svg.classList.remove('faceup', 'flipping');
   state.step = 0; state.view = 0; save(); render();
   $('.app').classList.remove('start');
   picture(0, 'glide');   // the tiles glide into the first step's heap as the picture settles, then the wall gets built

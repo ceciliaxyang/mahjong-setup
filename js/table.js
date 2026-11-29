@@ -96,8 +96,24 @@ const TABLE = (() => {
   const stack = (x, y, w, h, extra = '') => `<g ${extra}><g class="sd"></g><g class="fc">${jadeTop(x, y, w, h)}</g></g>`;
   // one loose tile of the top layer, drawn around (0, 0); once it sits on its stack only its top shows (the stack
   // underneath draws the sides)
-  const tile = (w, h, r = 0, topOnly = false) => `<g class="stk single-tile">${topOnly ? '' : body(-w / 2, -h / 2, w, h, RR, down1(T), r)}` +
-    `<g class="fc">${jadeTop(-w / 2, -h / 2, w, h)}</g></g>`;
+  const tile = (w, h, r = 0, topOnly = false, up = null) => `<g class="stk single-tile"${up === null ? '' : ` style="--d: ${flipDelay(up)}s"`}>` +
+    `${topOnly ? '' : body(-w / 2, -h / 2, w, h, RR, down1(T), r)}` +
+    `<g class="fc">${jadeTop(-w / 2, -h / 2, w, h)}${up === null ? '' : upTop(-w / 2, -h / 2, w, h, KINDS[up])}</g></g>`;
+  /* The starting screen shows the tiles face up first, then they flip face down. KINDS: a whole set (4 of each of
+     the 34 tiles and the 8 flowers), mixed up, one for each of the 144 tiles (0–71 the stacks' bottom tiles, 72–143
+     the top layer). upTop: a tile's face-up top, laid over its green back until it flips (its art turned to run
+     along the tile). Each tile flips a moment after the one before, at random. */
+  const KINDS = (() => {
+    const a = []; for (let k = 0; k < 34; k++) a.push(k, k, k, k); for (let k = 34; k < 42; k++) a.push(k);
+    const rnd = rng(42); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  })();
+  const flipDelay = n => (((n * 37) % 29) / 29 * .5).toFixed(2);
+  const upTop = (x, y, w, h, k) => {
+    const turn = w > h ? -90 : 0, aw = turn ? h : w, ah = turn ? w : h;
+    return `<g class="up"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)" stroke="rgba(0,0,0,.1)" stroke-width=".4"/>` +
+      `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(${turn})"><svg x="${-aw * .44}" y="${-ah * .42}" width="${aw * .88}" height="${ah * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g></g>`;
+  };
   // back of the table first: blocks whose rows overlap go left to right, otherwise top to bottom of the page
   const behind = (a, b) => {
     const [ax, ay, , ah] = stackRect(...a), [bx, by, , bh] = stackRect(...b);
@@ -315,6 +331,7 @@ const TABLE = (() => {
     // o (optional) draws the moments in between, for animations:
     //   seed: another shuffle layout · tumble, t: dice mid-roll, frame t · land: dice just landed
     //   layers: show the two layers of each wall separately (the bottom row, then the top layer placed on it)
+    //   up: the loose tiles face up (the starting screen; the svg's faceup class shows them, and taking it off flips them)
     //   count: how far the count round the table has got · lit: how many stacks counted from the right
     //   stacks, hands, label: how many stacks have been dealt, each hand's size, and the words in the middle
     render(step, sub, dice, o = {}) {
@@ -368,6 +385,10 @@ const TABLE = (() => {
             g.querySelector('.sd').innerHTML = body(x, y, w, h, RR, pale ? STACK2_PALE : STACK2, r);
             g.dataset.r = `${r}|${pale}`;
           }
+          // face up on the starting screen, until the tiles flip
+          const fc = g.querySelector('.fc'), upG = fc.querySelector('.up');
+          if (o.up && loosePhase) { if (!upG) { fc.insertAdjacentHTML('beforeend', upTop(...stackRect(s, i), KINDS[s * 18 + i])); g.style.setProperty('--d', flipDelay(s * 18 + i) + 's'); } }
+          else if (upG) upG.remove();
           const e = turnVec(E, -r);
           g.querySelector('.fc').style.transform = single ? `translate(${(e[0] * T).toFixed(2)}px, ${(e[1] * T).toFixed(2)}px)` : '';
           top.style.fill = pale ? 'url(#jadePale)' : lite ? 'url(#jadeLite)' : 'url(#jade)';
@@ -393,7 +414,7 @@ const TABLE = (() => {
           else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy; placed = true; }
           if (!placed && s % 2) r += 90;   // side walls' tiles turn to match the others
           // once on its stack, only its top: the stack underneath (now 2 high) draws the sides
-          o += K(`top${s}-${i}`, x, y, tile(w, h, r, placed), { r });
+          o += K(`top${s}-${i}`, x, y, tile(w, h, r, placed, opt.up && !placed ? 72 + s * 18 + i : null), { r });
         }
       }
 
