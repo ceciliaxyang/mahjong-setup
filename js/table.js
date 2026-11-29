@@ -502,12 +502,16 @@ const TABLE = (() => {
         // during play, whoever's turn it is lights up
         // (the dealer first, while they make the first discard; then each player as they draw and discard)
         const turn = step === 7 && sub === 2 ? (opt.play ? phys(TURNS[Math.ceil(opt.play / 2) - 1]) : D) : null;
+        // dealing: whoever took the latest tiles (seats counted from the dealer): 4 tiles each for three rounds, then
+        // one each, then the dealer's extra one
+        const dealt = step === 6 ? hands.reduce((a, b) => a + b, 0) : 0;
+        const taker = !dealt ? null : dealt <= 48 ? Math.floor((dealt - 1) / 4) % 4 : dealt <= 52 ? dealt - 49 : 0;
         SEAT_AT.forEach((_, s) => {
           const wind = (s - D + 4) % 4, dealer = wind === 0;
-          // rolling the dice (step 4, sub 0), the dealer; finding the wall and breaking it, only the wall's player lights up (once the count lands there), not the
-          // dealer, as in Figma;           // dealing and swapping flowers, nobody (while dealing each player's count shows in their label instead);
-          // in play, only whoever's turn it is (one red label at a time)
-          const hot = turn !== null ? s === turn : step === 4 ? (sub === 0 ? dealer : sub === 2 && s === bs) : step === 5 ? s === bs : step === 6 || step === 7 ? false : dealer;
+          // who's lit (one at a time): rolling the dice, the dealer; finding and breaking the wall, the wall's player
+          // (once the count lands there); dealing, whoever is taking tiles; swapping flowers, nobody; in play, whoever's
+          // turn it is; otherwise the dealer
+          const hot = turn !== null ? s === turn : step === 4 ? (sub === 0 ? dealer : sub === 2 && s === bs) : step === 5 ? s === bs : step === 6 ? taker !== null && s === phys(taker) : step === 7 ? false : dealer;
           o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0);   // the hand each ends with, from the start
         });
       }
