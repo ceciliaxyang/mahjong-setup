@@ -42,7 +42,9 @@ ol { list-style: none; }
 .here .of { margin-left: auto; flex: none; color: var(--muted); font-weight: 500; font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .panel { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; overflow: clip; border-top: 1px solid var(--hair); }
 /* the picture has no words of its own: the steps say what's happening */
-.visual.bare { height: min(44dvh, calc(100vw + 20px)); min-height: 260px; }
+/* 375 tall on every phone, as in Figma (the 315px table inside stays readable on small phones, and big ones don't
+   gain empty picture); plus the notch, where there is one */
+.visual.bare { height: calc(375px + env(safe-area-inset-top)); min-height: 0; }
 .visual.bare > svg { top: calc(32px + env(safe-area-inset-top)); bottom: 28px; height: calc(100% - 60px - env(safe-area-inset-top)); }
 
 /* the starting screen (.app.start), as in the Figma mock: on beige, the heap of tiles close up and cropped by the top
