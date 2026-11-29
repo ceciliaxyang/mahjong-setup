@@ -452,7 +452,12 @@ const TABLE = (() => {
         const ax = cx + inward[0] * 16, ay = cy + inward[1] * 16, a = Math.atan2(dir[1], dir[0]) * 180 / Math.PI;
         o += K('drawdir', ax, ay, `<path d="M -7 0 H 6 M 2 -4 L 6 0 L 2 4" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`, { r: a });
       };
-      if (step === 6 && tilesOut < 53) mark(...seq[full], false);   // dealing: the next stack to take
+      // dealing: one arrow that stays put on top of the wall just left of the split, pointing the way the deal goes
+      if (step === 6 && tilesOut < 53) {
+        const [ax, ay] = centre(bs, Math.max(0, bi - 3)), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
+        o += K('dealdir', ax, ay, `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`, { r: Math.atan2(dy, dx) * 180 / Math.PI });
+      }
       if (opt.draw) mark(...seq[full], false);   // play: the tile left on the half-taken stack, or the next one
       if (opt.flowers) mark(bs, sub === 0 ? bi : bi + 1, true);
       this.place(o);
