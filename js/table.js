@@ -98,8 +98,10 @@ const TABLE = (() => {
   const thick = (w, h) => T * Math.min(w, h) / 10;              // a tile's thickness goes with its size
   const down1 = t => [[0, t * G / T, GREEN_DOWN, ''], [t * G / T, t, WHITE_SIDE, ''], [t, t + RIM, RIM_DOWN, ''], ...shadow(t)];          // one tile, face down
   const up1 = t => [[0, t - t * G / T, WHITE_SIDE, ''], [t - t * G / T, t, GREEN_UP, ''], [t, t + RIM, RIM_UP, ''], ...shadow(t)]; // one tile, face up
+  // a green back's top: the jade, a soft sheen fading down from its top edge, and a faint catch of light along that edge
   const jadeTop = (x, y, w, h, cls = '') => `<rect class="face${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#jade)"/>` +
-    `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/>`;
+    `<rect x="${x + .5}" y="${y + .5}" width="${w - 1}" height="${(h * .42).toFixed(2)}" rx="${RR - .5}" fill="url(#gleam)"/>` +
+    `<rect x="${x + 1.4}" y="${y + .35}" width="${w - 2.8}" height=".35" rx=".18" fill="rgba(190,245,220,.16)"/>`;
   // a wall stack: its sides (filled in by render, which knows how the stack is turned) and its top. A single tile
   // ("single") hides the top tile's layers and its top drops one tile along E.
   const stack = (x, y, w, h, extra = '') => `<g ${extra}><g class="sd"></g><g class="fc">${jadeTop(x, y, w, h)}</g></g>`;
@@ -362,6 +364,7 @@ const TABLE = (() => {
           <radialGradient id="pipRed" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#9e0d14"/><stop offset=".75" stop-color="#c8141c"/><stop offset="1" stop-color="#e86a6e"/></radialGradient>
           <linearGradient id="jadePale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ddd5"/><stop offset="1" stop-color="#bed4cb"/></linearGradient>
           <linearGradient id="jadeLite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb89c"/><stop offset="1" stop-color="#5aa58a"/></linearGradient>
+          <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
         </defs><g class="walls"></g><g class="over"></g>`;
       this.svg = svg;

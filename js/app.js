@@ -159,28 +159,28 @@ function render() {
     else row.removeAttribute('aria-current');
     full.inert = !on;
   });
-  // keep the whole open step in view (Next step included, clear of the floating view switch) once it has finished
-  // opening: measured as it settles, so a card that's still growing isn't taken for its final size
+  // bring the open step up to the top of the list once it has finished opening: measured as it settles, so a card that's still growing isn't taken for its final size
   // (scrolled by hand, up and down only: scrollIntoView could also push the panel sideways on iPhone)
   if (view === 0) {
     const row = tl.querySelector('.vrow.on');
-    const show = () => {   // (it only scrolls when it needs to)
+    const show = () => {
       if (!row || !row.classList.contains('on')) return;
       // the first step (as a new hand starts): right back to the top of the list, the hand note above it included
       if (state.step === 0) { if (tl.scrollTop > 0) tl.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-      const top = row.getBoundingClientRect().top - tl.getBoundingClientRect().top + tl.scrollTop, bottom = top + row.offsetHeight + 88;   // 88: room for the floating switch
-      // (its top kept below the list's faded top edge, 32 deep)
-      if (top < tl.scrollTop + 32 && tl.scrollTop > 0) tl.scrollTo({ top: Math.max(0, top - 32), behavior: 'smooth' });
-      else if (bottom > tl.scrollTop + tl.clientHeight) tl.scrollTo({ top: Math.min(top - 32, bottom - tl.clientHeight), behavior: 'smooth' });
+      // the open step up at the top of the list, just under its faded top edge (32 deep), or as far as the list goes
+      const top = row.getBoundingClientRect().top - tl.getBoundingClientRect().top + tl.scrollTop;
+      const to = Math.max(0, Math.min(top - 32, tl.scrollHeight - tl.clientHeight));
+      if (Math.abs(to - tl.scrollTop) > 1) tl.scrollTo({ top: to, behavior: 'smooth' });
       // (only when it has moved sideways: setting it at all would stop the smooth scroll above)
       if ($('.panel').scrollLeft) $('.panel').scrollLeft = 0;
       if (tl.scrollLeft) tl.scrollLeft = 0;
     };
-    // watch the card while it opens: each time it grows, check again once it has held still a moment
+    // watch the cards while one opens and the last one closes (a card closing above it moves it up): each time any of
+    // them changes size, check again once they've all held still a moment
     if (row) {
       let t = 0;
       const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(show, 80); });
-      ro.observe(row);
+      tl.querySelectorAll('.vrow').forEach(r => ro.observe(r));
       setTimeout(() => ro.disconnect(), 2500);
       t = setTimeout(show, 80);
     }
