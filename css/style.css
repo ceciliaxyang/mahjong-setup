@@ -304,16 +304,16 @@ p.after { margin-top: 14px; }
    A plain list of cards, each opening and closing in place. Closed, a card is flat: the step's number and title on
    white, no shadow; the step you're on is open, raised, with its instructions. (main.cards: app.js) */
 .cards .tl::before { display: none; }                       /* no timeline line */
-.cards .tl > li + li { margin-top: 8px; }
+.cards .tl > li + li { margin-top: 12px; }
 .cards .vrow { background: #fff; border-radius: 16px; padding: 0; box-shadow: none; }
-.cards .vrow.on { padding: 0 0 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .08), 0 2px 8px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .03); }
+.cards .vrow.on { padding: 12px 0; border-radius: 20px; box-shadow: 0 8px 24px rgba(0, 0, 0, .08), 0 2px 8px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .03); }
 .cards .vrow .pick, .cards .vrow.on .pick { padding: 12px 16px; gap: 12px; text-align: left; border-radius: 16px; }
-.cards .vrow.on .pick { padding: 16px 16px 8px; }
+.cards .vrow.on .pick { padding: 10px 16px 2px; }   /* a 38 header, as in Figma (the title 22 below the card's top) */
 .cards .vrow .dot { width: 24px; height: 24px; box-shadow: none; }
 .cards .vrow b { font-size: 18px; line-height: 22px; }
 .cards .vrow.on b { font-size: 24px; line-height: 26px; }
 .cards .vrow .full > div { padding: 0 16px 0 52px; }        /* lined up with the title (16 + 24 + 12) */
-.cards .vrow.on .full > div { padding-bottom: 12px; }
+.cards .vrow.on .full > div { padding-top: 4px; padding-bottom: 12px; }   /* 4 under the header, as in Figma */
 /* no Next step buttons on the cards: tap a card to go to that step (Start the next hand, on the last card, stays) */
 .cards .vrow .next-step:not(.again) { display: none; }
 
