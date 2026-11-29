@@ -261,7 +261,7 @@ const TABLE = (() => {
   const SEAT_AT = [[C, 344.6], [362.2, C - 13.4], [C, -24.5], [-22.2, C - 13.4]], SEAT_ROT = [0, 0, 0, 0];
   // (the same place whether or not hands are on the table: at the edges they're clear of them)
   const seatAt = (s, hands) => SEAT_AT[s];
-  // count: during the deal, how many tiles the player has so far, in red in their label (as in Figma's step 5): after
+  // count: during the deal, how many tiles the player ends up with, in red in their label (as in Figma's step 5): after
   // the name at the top and bottom, on a line of its own under it at the sides
   const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s], count = 0) => {
     const words = dealer ? 'East · Dealer' : SEATS[wind];
@@ -505,7 +505,7 @@ const TABLE = (() => {
           // dealer, as in Figma;           // dealing and swapping flowers, nobody (while dealing each player's count shows in their label instead);
           // in play, the dealer and whoever's turn it is
           const hot = turn !== null ? s === turn || dealer : step === 4 ? sub === 2 && s === bs : step === 5 ? s === bs : step === 6 || step === 7 ? false : dealer;
-          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? hands[wind] : 0);
+          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0);   // the hand each ends with, from the start
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
