@@ -52,7 +52,7 @@ ol { list-style: none; }
 .fab svg { width: 16px; height: 16px; flex: none; }
 .panel.stepview .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }   /* above Back / Next */
 #timeline { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }      /* room under the last step */
-.pane { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
+.pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
 .pane[hidden] { display: none !important; }
 
 /* timeline: all the steps down a line; only the selected one opens to its instruction */

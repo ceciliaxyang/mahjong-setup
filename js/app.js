@@ -128,7 +128,14 @@ function render() {
     full.inert = !on;
   });
   // keep the open step in view once it has opened
-  if (view === 0) setTimeout(() => tl.querySelector('.vrow.on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 320);
+  // (scrolled by hand, up and down only: scrollIntoView could also push the panel sideways on iPhone)
+  if (view === 0) setTimeout(() => {
+    const row = tl.querySelector('.vrow.on'); if (!row) return;
+    const top = row.getBoundingClientRect().top - tl.getBoundingClientRect().top + tl.scrollTop, bottom = top + row.offsetHeight + 80;   // 80: room for the floating button
+    if (top < tl.scrollTop) tl.scrollTo({ top: top - 8, behavior: 'smooth' });
+    else if (bottom > tl.scrollTop + tl.clientHeight) tl.scrollTo({ top: bottom - tl.clientHeight, behavior: 'smooth' });
+    $('.panel').scrollLeft = 0; tl.scrollLeft = 0;
+  }, 320);
 
   // step by step
   $('#detail').innerHTML = `

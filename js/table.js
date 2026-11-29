@@ -1,6 +1,6 @@
 /* The top-down table picture. It shows the table for any step and sub-step, and moves smoothly between them.
-   Tiles use Mahjong Coach's treatment: jade-green backs with a darker edge and a light rim along the top,
-   ivory faces with a grey edge, and the real tile faces (js/tiles.js).
+   Tiles use Mahjong Coach's colours: jade-green backs with a light rim along the top, ivory faces with the real
+   tile art (js/tiles.js). Every tile shows its edge the same way, below it, as seen from the dealer's seat.
    The dealer (East) sits at the bottom. Walls have 18 stacks; index 0 is that player's leftmost stack, and going
    clockwise round the table means a lower index.
 
@@ -14,7 +14,6 @@
 
 const TABLE = (() => {
   const W = 11, C = 170, NS = 'http://www.w3.org/2000/svg';
-  const D = 2.4;                                                // a tile's 3D edge, drawn below its face
   const OUT = [[0, 12], [12, 0], [0, -12], [-12, 0]];           // walls sit back while being built
   // At the split, the long piece slides back toward its own left end, which runs free past the corner (the right
   // end touches the next wall, so nothing can slide that way without overlapping it)
@@ -69,18 +68,28 @@ const TABLE = (() => {
     return [[C + u, 232 + v], [232 + v, C - u], [C - u, 108 - v], [108 - v, C + u]][s].concat(0);
   }
 
-  // a face-down tile (or stack) seen from above and a little in front: jade face, dark edge, light top rim
+  // Every tile is drawn the same way as the wall: its top, then below it (toward the dealer, who's looking from the
+  // bottom of the table) its edge, as thick as a tile — a green back and an ivory body. Face down, the green is on
+  // top; face up, it's underneath. A tile's thickness goes with its size (the wall's tiles: 10 wide, T thick).
+  const edge = (x, y, w, t, faceUp) => {
+    // the ivory body: a shade darker under a face-up tile, so its side reads apart from the ivory top
+    const g = t * G / T, ivory = (yy, hh) => `<rect x="${x}" y="${yy}" width="${w}" height="${hh}" rx=".6" fill="${faceUp ? '#d9d8ce' : '#e9e8e0'}" stroke="rgba(0,0,0,.08)" stroke-width=".4"/>`;
+    return faceUp ? ivory(y, t - g + .3) + `<rect x="${x}" y="${y + t - g}" width="${w}" height="${g}" rx=".6" fill="#0b5a43"/>`
+                  : `<rect x="${x}" y="${y}" width="${w}" height="${g + .3}" fill="#0b5a43"/>` + ivory(y + g, t - g);
+  };
+  const thick = (w, h) => T * Math.min(w, h) / 10;
+  // a face-down tile: jade top with a light rim, its edge below
   const back = (x, y, w, h, extra = '') =>
-    `<g ${extra}><rect x="${x}" y="${y + D * .5}" width="${w}" height="${h - D * .5}" rx="1.8" fill="#053628"/>` +
-    `<rect x="${x}" y="${y}" width="${w}" height="${h - D * .5}" rx="1.8" fill="#08493a"/>` +
-    `<rect x="${x}" y="${y}" width="${w}" height="${h - D}" rx="1.8" fill="url(#jade)"/>` +
+    `<g ${extra}>${edge(x, y + h - 1, w, thick(w, h) + 1, false)}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
     `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/></g>`;
-  // a face-up tile: ivory face with the real art, grey edge
-  const face = (x, y, w, h, k) =>
-    `<g><rect x="${x}" y="${y + D * .5}" width="${w}" height="${h - D * .5}" rx="${w * .16}" fill="#c2c2ba"/>` +
-    `<rect x="${x}" y="${y}" width="${w}" height="${h - D * .5}" rx="${w * .16}" fill="#dcdcd6"/>` +
-    `<rect x="${x}" y="${y}" width="${w}" height="${h - D}" rx="${w * .16}" fill="url(#ivory)" stroke="rgba(0,0,0,.06)" stroke-width=".5"/>` +
-    `<svg x="${x + w * .06}" y="${y + (h - D) * .08}" width="${w * .88}" height="${(h - D) * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g>`;
+  // a face-up tile: ivory top with the real art, its edge below. turn: which way the art faces (0 = toward the
+  // dealer; 90 / -90 / 180 for tiles lying in front of the other players), so only the art turns, never the edge
+  const face = (x, y, w, h, k, turn = 0) => {
+    const side = Math.abs(turn) === 90, aw = side ? h : w, ah = side ? w : h;   // the art's own width and height
+    return `<g>${edge(x, y + h - 1, w, thick(w, h) + 1, true)}` +
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h) * .16}" fill="url(#ivory)" stroke="rgba(0,0,0,.06)" stroke-width=".5"/>` +
+      `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(${turn})"><svg x="${-aw * .44}" y="${-ah * .42}" width="${aw * .88}" height="${ah * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g></g>`;
+  };
   // Hong Kong dice: ivory, with the 1 and 4 in red. Drawn around (0, 0).
   const PIPS = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]],
     4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]], 5: [[.26, .26], [.74, .26], [.5, .5], [.26, .74], [.74, .74]],
@@ -313,7 +322,10 @@ const TABLE = (() => {
           const [ws, wi] = seq[Math.min(m, 26)], [x, y] = centre(ws, wi);
           return [x, y];
         };
-        const tw = 12, th = 18 + D, row = 293 + th / 2;
+        const tw = 12, th = 17, row = 290 + th / 2;
+        // the others' tiles, face down: lengthwise along their side of the table, short enough (with their edge)
+        // not to overlap the next one
+        const HANDBACK = [null, back(-6, -2.8, 12, 5.6), back(-4, -5, 8, 10), back(-6, -2.8, 12, 5.6)];
         n.forEach((cnt, s) => {
           if (s === 0) {
             // step 7: two tiles are flowers (set aside at the right), replaced from the back of the wall; then the
@@ -324,7 +336,7 @@ const TABLE = (() => {
             for (let j = 0; j < Math.min(cnt, flowering ? 12 : cnt); j++) o += K(`h0-${j}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: fromStack(0, j) });
             if (flowering) {
               const tail = centre(bs, bi);
-              FLOWERS.forEach((k, f) => o += K(`h0-${12 + f}`, x0 + (inRow + f) * (tw + 1) + 6, row - 4, face(-tw / 2, -th / 2, tw, th, k), { r: -6 }));
+              FLOWERS.forEach((k, f) => o += K(`h0-${12 + f}`, x0 + (inRow + f) * (tw + 1) + 6, row - 4, face(-tw / 2, -th / 2, tw, th, k)));
               if (sub >= 1) [12, 13].forEach((j, f) => {
                 o += discarding && j === 13 ? K(`rep${f}`, ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[j]), { sc: 1.4 })
                   : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: tail });
@@ -334,9 +346,9 @@ const TABLE = (() => {
           }
           for (let k = 0; k < cnt; k++) {
             const off = (k - (cnt - 1) / 2) * 9, from = fromStack(s, k);
-            if (s === 1) o += K(`h1-${k}`, 298, C - off, back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5), { from });
-            if (s === 2) o += K(`h2-${k}`, C - off, 40, back(-4, -(12 + D) / 2, 8, 12 + D), { from });
-            if (s === 3) o += K(`h3-${k}`, 43, C + off, back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5), { from });
+            if (s === 1) o += K(`h1-${k}`, 298, C - off, HANDBACK[1], { from });
+            if (s === 2) o += K(`h2-${k}`, C - off, 40, HANDBACK[2], { from });
+            if (s === 3) o += K(`h3-${k}`, 43, C + off, HANDBACK[3], { from });
           }
         });
         // play: after the dealer's discard, South, West and North each draw the next tile from the wall (it joins the
@@ -346,8 +358,8 @@ const TABLE = (() => {
           TURNS.forEach((s, t) => {
             const drewAt = 2 * t + 1, end = [null, [298, C - 68], [C - 68, 40], [43, C + 68]][s];
             const [ws, wi] = seq[Math.floor((53 + t) / 2)];
-            if (opt.play === drewAt) o += K(`dr${s}`, ...end, s === 2 ? back(-4, -(12 + D) / 2, 8, 12 + D) : back(-6, -(8 + D * .5) / 2, 12, 8 + D * .5), { from: centre(ws, wi) });
-            if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], face(-tw / 2, -th / 2, tw, th, PLAYED[t]), { r: [0, -90, 180, 90][s], sc: 1.4, from: end });
+            if (opt.play === drewAt) o += K(`dr${s}`, ...end, HANDBACK[s], { from: centre(ws, wi) });
+            if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], s % 2 ? face(-th / 2, -tw / 2, th, tw, PLAYED[t], [0, -90, 180, 90][s]) : face(-tw / 2, -th / 2, tw, th, PLAYED[t], 180), { sc: 1.4, from: end });
           });
         }
         // during the deal, each player's total sits beside their hand
