@@ -254,6 +254,7 @@ const TABLE = (() => {
           top.style.stroke = counted ? 'var(--red)' : 'none';
           top.style.strokeWidth = counted ? '1.4' : '0';
           g.style.opacity = op;
+          g.classList.toggle('gone', op < .1);   // taken: just a faint outline of where it stood
           g.style.transform = `translate(${shift[0]}px, ${shift[1]}px) rotate(${r}deg)`;
           look[s][i] = { op, shift: shift.join(','), single: g.classList.contains('single') };
         }

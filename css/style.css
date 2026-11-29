@@ -173,7 +173,8 @@ p.after { margin-top: 14px; }
 .stk.covered .l1, .stk.covered .l2 { opacity: 0; }
 /* a side wall's inner face: hidden while the tiles lie loose; only the bottom tile's layers on a single tile */
 .stk .in polygon { transition: opacity .4s var(--ease); }
-.flat .stk .in polygon, .stk.single .in .in2 { opacity: 0; }   /* a side-wall stack's edge, hidden by the stack in front */
+.flat .stk .in polygon, .stk.single .in .in2 { opacity: 0; }
+.stk.gone .l1, .stk.gone .l2, .stk.gone .in polygon { opacity: 0; }   /* a taken stack: no edges, just a ghost of its top */   /* a side-wall stack's edge, hidden by the stack in front */
 /* stacks turn about their own middle when they're loose (shuffling, piles) */
 .stk { transform-box: fill-box; transform-origin: center; transition: fill .35s var(--ease), opacity .45s var(--ease), transform .65s var(--ease); }
 /* things that arrive in an animation: they pop in, or (the discard) slide up from your hand */
