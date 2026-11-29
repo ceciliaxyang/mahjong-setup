@@ -49,7 +49,7 @@ const ANIM = (() => {
     flowers: d => [
       { cap: 'Everyone has their tiles', frames: [{ s: [6, 2], ms: 1200 }] },
       { cap: 'Put any flowers face up', frames: [{ s: [7, 0], ms: 1400 }] },
-      { cap: 'Replacements come from the end of the wall, just right of the split', frames: [{ s: [7, 0], o: { flowers: true }, ms: 1800 }] },
+      { cap: 'Replacements come from the end of the wall, right before the split', frames: [{ s: [7, 0], o: { flowers: true }, ms: 1800 }] },
       { cap: 'Take one for each flower; the next would come from the stack after it', frames: [{ s: [7, 1], o: { flowers: true }, ms: 2400 },
         { s: [7, 1], o: { flowers: true, settled: true }, ms: 1400 }] },   // then the flower shrinks back into the row
     ],
