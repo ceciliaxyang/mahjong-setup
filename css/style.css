@@ -340,6 +340,11 @@ p.after { margin-top: 14px; }
 .app:not(.cards):not(.cta) .vrow.on + .vrow b { display: flex; flex-direction: column; }
 .app:not(.cards):not(.cta) .vrow.on + .vrow b::before { content: "Up next"; margin-bottom: 2px; font-family: "SF Pro Display", -apple-system, system-ui, sans-serif;
                                                         font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0; color: #6c6c6c; }
+/* once the step's picture has played through, a soft light sweeps once across the up-next title (app.js: nudge) */
+.app:not(.cards) .vrow.on + .vrow.shine b {
+  background: linear-gradient(100deg, var(--text) 0 38%, #b9b3a6 50%, var(--text) 62% 100%) 100% 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 1.3s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 /* ═════════ developer settings ═════════ */
 .dev-link { display: block; width: 100%; height: 72px; margin: 8px 0 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }   /* invisible (app.js); quick taps don't zoom the page or select anything */

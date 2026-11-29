@@ -62,6 +62,7 @@ function scrollToTop(el, ms = 480) {
 }
 function act(name, arg) {
   openTimers.forEach(clearTimeout); openTimers = []; opening = 0; cancelAnimationFrame(scrolling);
+  document.querySelectorAll('.vrow.shine').forEach(r => r.classList.remove('shine'));   // (any light still passing over a title stops)
   const before = { step: state.step, dice: total(), winner: state.winner };
   if (name === 'newHand') {
     shut = false;
@@ -100,7 +101,7 @@ function picture(i, how) {
   const tl = ANIM.TIMELINES[STEPS[i].tl](state.dice, { winner: state.winner });
   const start = () => {
     player = new ANIM.Player(table, svg, tl, state.dice, () => {},
-      { start: how === 'fade' ? 'snap' : how === 'hold' ? 'end' : how, snap: how === 'hold', loop: false, onEnd: controls });
+      { start: how === 'fade' ? 'snap' : how === 'hold' ? 'end' : how, snap: how === 'hold', loop: false, onEnd: () => { controls(); nudge(); } });
     if (how === 'glide' || how === 'fade') player.play();
     controls();
   };
@@ -117,6 +118,14 @@ const ICONS = {
   step: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2" width="11" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="6" height="1.6" rx=".8" fill="currentColor"/><rect x="5" y="8.2" width="4" height="1.6" rx=".8" fill="currentColor"/></svg>',
   replay: '<svg viewBox="0 0 11 11"><path d="M1.5 0V1.577A5.25 5.25 0 1 1 .054 6.002H1.575A3.75 3.75 0 1 0 2.25 3H4.5V4.5H1.5A1.5 1.5 0 0 1 .004 3.113L0 3V0H1.5Z" fill="currentColor"/></svg><span>Replay</span>',
 };
+// once a step's picture has played through, a light passes once over the title of the step that's up next (style.css: .shine)
+function nudge() {
+  const row = $('#timeline .vrow.on + .vrow');
+  if (!row || REDUCED) return;
+  row.classList.remove('shine'); row.getBoundingClientRect();
+  row.classList.add('shine');
+  row.querySelector('b').addEventListener('animationend', () => row.classList.remove('shine'), { once: true });
+}
 function controls() {
   const b = $('#pp'), kind = !player ? 'play' : player.playing ? 'pause' : player.atEnd() ? 'replay' : 'play';
   b.innerHTML = ICONS[kind];
