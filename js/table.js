@@ -727,13 +727,18 @@ const TABLE = (() => {
           });
         }
       }
-      // dealing: an arrow flashes on top of the wall the deal is taking from, pointing the way it goes, as the deal
+      // dealing: an arrow flashes beside the wall the deal is taking from, pointing the way it goes, as the deal
       // starts and again each time it moves on to the next wall (keyed by the wall, so each one flashes once)
       if (step === 6) {   // (kept on to the end, so the last wall's flash plays out)
         const ws = seq[Math.min(full, 26)][0], at = ws === bs ? Math.max(0, bi - 3) : 14;
-        const [ax, ay] = centre(ws, at), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][ws];
-        o += K(`dealdir${ws}`, ax, ay, `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
-          `<path d="M -11 0 H 9 M 3 -6 L 9 0 L 3 6" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`, { r: Math.atan2(dy, dx) * 180 / Math.PI, cls: 'flash' });
+        // a thin black arrow beside the wall, on the inside of the square (clear of the wall's tops and its sides, which
+        // run down the page along E): past half the wall's depth, its sides' reach that way, and a little gap
+        const [cx, cy] = centre(ws, at), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][ws], inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][ws];
+        const [, , sw, sh] = stackRect(ws, at), depth = ws % 2 ? sw : sh;
+        const off = depth / 2 + Math.max(0, E[0] * inward[0] + E[1] * inward[1]) * 2 * T + 5;
+        o += K(`dealdir${ws}`, cx + inward[0] * off, cy + inward[1] * off,
+          `<path d="M -16 0 H 15.5 M 12 -2.6 L 15.5 0 L 12 2.6" fill="none" stroke="var(--text)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`,
+          { r: Math.atan2(dy, dx) * 180 / Math.PI, cls: 'flash' });
       }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)
