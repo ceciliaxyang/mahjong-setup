@@ -8,7 +8,10 @@ const STEPS = [
   { t: 'Build the wall', s: '18 stacks, 2 high, in a square', tl: 'build',
     text: 'Turn every tile face down and mix them up. Each player builds a wall 18 long and 2 high, then push the four walls into a square.' },
   { t: 'Roll the dice', s: 'Three dice, added up', tl: 'roll', dice: true,
-    text: 'Decide who deals: they’re East. The dealer rolls three dice and adds them up.' },
+    text: 'Decide who deals: they’re East. The dealer rolls three dice and adds them up.',
+    // from the second hand on, the dealer is already decided by how the last hand ended
+    later: { same: 'The dealer deals again. They roll three dice and add them up.',
+             new: 'The new dealer (East) rolls three dice and adds them up.' } },
   { t: 'Find the wall', s: 'Count round from the dealer', tl: 'wall',
     text: 'Count the players counter-clockwise, starting with the dealer as 1, until the count reaches the dice total. That player’s wall is the one to break.' },
   { t: 'Break the wall', s: 'Count stacks from the right end', tl: 'split',
