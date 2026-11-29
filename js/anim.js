@@ -16,7 +16,7 @@ const ANIM = (() => {
     // and the four walls push together
     build: d => [
       { cap: 'All the tiles start face down in a scattered group', frames: [{ s: [1, 1], o: { seed: 7, layers: true }, ms: 1800 }] },
-      { cap: 'Each player lines up a row of 18 in front of them', frames: [{ s: [2, 1], o: { seed: 7, layers: true }, ms: 1800 }] },
+      { cap: 'Each player lines up a row of 18 in front of them', frames: [{ s: [2, 1], o: { seed: 7, layers: true }, ms: 1400 }] },   // (a little quicker on to the second layer: was 1.8s)
       { cap: 'Another 18 go on top of each row', frames: [{ s: [2, 2], o: { seed: 7, layers: true }, ms: 1800 }] },
       { cap: 'Push the four walls into a square', frames: [{ s: [3, 0], o: { seed: 7, layers: true }, ms: 2200 }] },
     ],
