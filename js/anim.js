@@ -21,7 +21,8 @@ const ANIM = (() => {
     // pick the dealer, then the throw: the faces flicker while the dice fly (the motion itself is one CSS animation)
     roll: d => [
       { cap: 'The dealer (East) rolls three dice', frames: [...TUMBLE, ...TUMBLE.slice(0, 2)].map(t => ({ s: [4, 0], dice: t, o: { tumble: true }, ms: 115 })) },
-      { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { tumble: true }, ms: 300 }, { s: [4, 0], ms: 2200 }] },
+      { cap: `Add them up: ${total(d)}`, frames: [{ s: [4, 0], o: { tumble: true }, ms: 300 },   // then the total counts up, one die at a time
+        { s: [4, 0], o: { sum: d[0] }, ms: 650 }, { s: [4, 0], o: { sum: d[0] + d[1] }, ms: 650 }, { s: [4, 0], o: { added: true }, ms: 2000 }] },
     ],
     wall: d => [
       { cap: 'Count round the table, starting with the dealer',
@@ -48,7 +49,8 @@ const ANIM = (() => {
       { cap: 'Everyone has their tiles', frames: [{ s: [6, 2], ms: 1200 }] },
       { cap: 'Put any flowers face up', frames: [{ s: [7, 0], ms: 1400 }] },
       { cap: 'Replacements come from the end of the wall, just right of the split', frames: [{ s: [7, 0], o: { flowers: true }, ms: 1800 }] },
-      { cap: 'Take one for each flower; the next would come from the stack after it', frames: [{ s: [7, 1], o: { flowers: true }, ms: 2400 }] },
+      { cap: 'Take one for each flower; the next would come from the stack after it', frames: [{ s: [7, 1], o: { flowers: true }, ms: 2400 },
+        { s: [7, 1], o: { flowers: true, settled: true }, ms: 1400 }] },   // then the flower shrinks back into the row
     ],
     // who won decides it: the dealer or nobody → the dealer deals again; anyone else → the deal passes to the dealer's right
     next: (d, { winner = 'you' } = {}) => winner !== 'other'
@@ -57,7 +59,7 @@ const ANIM = (() => {
          { cap: 'They’re the new East, and every seat name moves round one', frames: [{ s: [8, 2], ms: 2600 }] }],
     // the dealer discards, then South, West and North each draw the next tile from the wall and discard
     start: d => [
-      { cap: 'Ready to play', frames: [{ s: [7, 1], ms: 1200 }] },
+      { cap: 'Ready to play', frames: [{ s: [7, 1], o: { settled: true }, ms: 1200 }] },
       { cap: 'The dealer discards first', frames: [{ s: [7, 2], ms: 1200 }] },
       { cap: 'Turns go counter-clockwise. Each player draws the next tile from the wall, here', frames: [{ s: [7, 2], o: { draw: true, play: 0 }, ms: 1000 }] },
       // (a little longer after each discard, before the next player draws: 1.4s)

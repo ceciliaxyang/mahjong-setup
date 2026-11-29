@@ -313,9 +313,9 @@ const TABLE = (() => {
   // one keyed piece at (x, y), optionally turned (r, degrees) and scaled (sc); from: [x, y] it flies in from
   const tf = (x, y, r = 0, sc = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sc})`;
   // path: a list of [x, y, r, sc] it travels through on arrival (a one-off motion, like a dice throw)
-  // fade: also fade in while flying in · exit: [x, y] it drifts to as it fades out
-  const K = (key, x, y, inner, { r = 0, sc = 1, cls = '', from = null, path = null, fade = false, exit = null } = {}) =>
-    `<g data-k="${key}" style="transform: ${tf(x, y, r, sc)}"${from ? ` data-from="${tf(from[0], from[1], from[2] || 0, from[3] || 1)}"` : ''}` +
+  // fade: also fade in while flying in · exit: [x, y] it drifts to as it fades out · lift: floating over the table (style.css: .float)
+  const K = (key, x, y, inner, { r = 0, sc = 1, cls = '', from = null, path = null, fade = false, exit = null, lift = false } = {}) =>
+    `<g data-k="${key}"${lift ? ' class="float"' : ''} style="transform: ${tf(x, y, r, sc)}"${from ? ` data-from="${tf(from[0], from[1], from[2] || 0, from[3] || 1)}"` : ''}` +
     `${fade ? ' data-fade="1"' : ''}${exit ? ` data-exit="${tf(exit[0], exit[1])}"` : ''}` +
     `${path ? ` data-path="${path.map(p => tf(...p)).join('|')}"` : ''}><g class="${cls}">${inner}</g></g>`;
   /* Player labels, as in Figma (step 2): a small circle with the seat's wind, and the name under it in small grey
@@ -404,6 +404,7 @@ const TABLE = (() => {
           old.delete(k);
           delete e.dataset.leaving; e.style.opacity = '';
           e.style.transform = n.style.transform;
+          e.classList.toggle('float', n.classList.contains('float'));   // (its shadow eases out and back with it)
           if (e.innerHTML !== n.innerHTML) e.innerHTML = n.innerHTML;
         } else {
           const to = n.style.transform;
@@ -666,7 +667,8 @@ const TABLE = (() => {
             [...from([-3, 1, 5][k], 18), spin * -70, 1.22], [...from([4, -3, -5][k], 6), spin * -22, 1], [...from([2, -1, -2][k], 2), spin * -8, 1.07]];
           o += K(`d${k}`, x, y, die(d), throwing ? { path } : {});
         });
-        if (!throwing) o += K('sum', C, C + 34, text(0, 0, `${total}`, `${NUM} fill="var(--text)"`));
+        // the total under the dice, added up one die at a time (opt.sum: the running total, 3, then 8, then 10), each new number flipping in (style.css)
+        if (!throwing) o += K('sum', C, C + 34, text(0, 0, `${opt.sum ?? total}`, `${NUM} fill="var(--text)"`), { cls: opt.sum !== undefined || opt.added ? 'tick' : '' });
       }
       if (step === 2 && sub === 0) [[C, 270], [270, C], [C, 70], [70, C]].forEach(([x, y], s) => o += K(`pl${s}`, x, y, text(0, 5, '36', `${NUM} fill="var(--text)"`)));
       // building the wall: a caption in Instrument Serif under the bottom wall, as in Figma's step 1: "18 across" once
@@ -728,10 +730,13 @@ const TABLE = (() => {
             const x0 = C - ((inRow + (flowering ? NF : 0)) * (tw + 1) + (flowering ? 6 : 0)) / 2 + tw / 2;
             // (so they're already in hand when the flowers step sets them aside, at the right of the row)
             // while swapping flowers, the flower set aside shows bigger, so it's easy to see (back to its size after)
-            const big = flowering && sub < 2 ? 1.6 : 1;
+            const big = flowering && sub < 2 && !opt.settled ? 1.6 : 1;
+            // while it's big it floats: tipped a little and lifted, with a softer shadow further off (style.css: .float), as if held
+            // up over the tiles; back down, it goes straight back to its place in the row
             for (let j = 0; j < cnt; j++) {
               const flower = j >= keep, at = flowering && flower ? x0 + (inRow + j - keep) * (tw + 1) + 6 + (big > 1 ? 4 : 0) : x0 + j * (tw + 1);
-              o += K(`h0-${j}`, at, row, face(-tw / 2, -th / 2, tw, th, flower ? FLOWERS[j - keep] : HAND[j]), { from: fromStack(rel, j), sc: flowering && flower ? big : 1 });
+              const float = flowering && flower && big > 1;
+              o += K(`h0-${j}`, at, row - (float ? 6 : 0), face(-tw / 2, -th / 2, tw, th, flower ? FLOWERS[j - keep] : HAND[j]), { from: fromStack(rel, j), sc: flowering && flower ? big : 1, r: float ? -9 : 0, lift: float });
             }
             if (flowering && sub >= 1) FLOWERS.forEach((_, f) => {
               const j = keep + f;
