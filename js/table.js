@@ -17,7 +17,7 @@ const TABLE = (() => {
   const OUT = [[0, 12], [12, 0], [0, -12], [-12, 0]];           // walls sit back while being built
   // At the split, the long piece slides back toward its own left end, which runs free past the corner (the right
   // end touches the next wall, so nothing can slide that way without overlapping it)
-  const TO_LEFT_END = [[-4, 0], [0, 4], [4, 0], [0, -4]];
+  const TO_LEFT_END = [[-10, 0], [0, 10], [10, 0], [0, -10]];   // a clear gap at the split
   const HAND = [0, 1, 2, 10, 11, 12, 13, 21, 22, 22, 27, 31, 31, 33];   // a sample hand, face up in front of the dealer
   const FLOWERS = [34, 39];                                      // only the dealer has flowers, to keep it simple
   // play: whose turns are shown after the dealer's discard, what each discards, and where (in front of each player)
@@ -82,6 +82,10 @@ const TABLE = (() => {
   }
   // the layers of a 2-high stack, face down (green back, ivory body, twice: t2 is the top tile, t1 the bottom one)
   const STACK2 = [[0, G, GREEN, 't2'], [G, T, IVORY, 't2'], [T, T + G, GREEN, 't1'], [T + G, 2 * T, IVORY, 't1']];
+  // a faded wall (not the one being broken) in solid pale colours: see-through stacks would show each other's
+  // hidden sides
+  const PALE_GREEN = ['#bcd3ca'], PALE_IVORY = ['#f1f0ec'];
+  const STACK2_PALE = [[0, G, PALE_GREEN, 't2'], [G, T, PALE_IVORY, 't2'], [T, T + G, PALE_GREEN, 't1'], [T + G, 2 * T, PALE_IVORY, 't1']];
   const thick = (w, h) => T * Math.min(w, h) / 10;              // a tile's thickness goes with its size
   const down1 = t => [[0, t * G / T, GREEN, ''], [t * G / T, t, IVORY, '']];          // one tile, face down
   const up1 = t => [[0, t - t * G / T, IVORY_UP, ''], [t - t * G / T, t, GREEN, '']]; // one tile, face up
@@ -176,6 +180,7 @@ const TABLE = (() => {
       svg.setAttribute('viewBox', '0 0 340 340');
       svg.innerHTML = `<defs>
           <linearGradient id="jade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#127a5b"/><stop offset="1" stop-color="#0d6649"/></linearGradient>
+          <linearGradient id="jadePale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ddd5"/><stop offset="1" stop-color="#bed4cb"/></linearGradient>
           <linearGradient id="jadeLite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb89c"/><stop offset="1" stop-color="#5aa58a"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f3f3f0"/></linearGradient>
         </defs><g class="walls"></g><g class="over"></g>`;
@@ -269,7 +274,7 @@ const TABLE = (() => {
             // top lands on its own spot in the pile)
             shift = [lx - cx - E[0] * T, ly - cy - E[1] * T]; r = lr;
           }
-          if ((step === 4 && sub === 2) || step === 5) op = s === bs ? 1 : .3;
+          const pale = ((step === 4 && sub === 2) || step === 5) && s !== bs;   // only the wall to break stays strong
           // the short piece right of the split: counted out in red, then lighter while the wall breaks (only in that step)
           if (step === 5 && s === bs && i >= bi) { if (sub === 0) counted = i >= 18 - (o.lit ?? total); else lite = true; }
           if (((step === 5 && sub === 1) || step >= 6) && s === bs && i < bi) shift = TO_LEFT_END[s];
@@ -281,14 +286,14 @@ const TABLE = (() => {
           const single = loosePhase || (!!o.layers && step === 2 && sub === 1) || half === s + ':' + i;
           g.classList.toggle('single', single);
           // its sides follow how it's turned, so its height always runs along E on the page
-          if (g.dataset.r !== String(r)) {
+          if (g.dataset.r !== `${r}|${pale}`) {
             const [x, y, w, h] = stackRect(s, i);
-            g.querySelector('.sd').innerHTML = body(x, y, w, h, RR, STACK2, r);
-            g.dataset.r = r;
+            g.querySelector('.sd').innerHTML = body(x, y, w, h, RR, pale ? STACK2_PALE : STACK2, r);
+            g.dataset.r = `${r}|${pale}`;
           }
           const e = turnVec(E, -r);
           g.querySelector('.fc').style.transform = single ? `translate(${(e[0] * T).toFixed(2)}px, ${(e[1] * T).toFixed(2)}px)` : '';
-          top.style.fill = lite ? 'url(#jadeLite)' : 'url(#jade)';
+          top.style.fill = pale ? 'url(#jadePale)' : lite ? 'url(#jadeLite)' : 'url(#jade)';
           top.style.stroke = counted ? 'var(--red)' : 'none';
           top.style.strokeWidth = counted ? '1.4' : '0';
           g.style.opacity = op;
@@ -389,7 +394,7 @@ const TABLE = (() => {
           const [ws, wi] = seq[Math.min(m, 26)], [x, y] = centre(ws, wi);
           return [x, y];
         };
-        const tw = W - 1, th = LONG, row = 297 + th / 2;   // every tile is the wall's size; the row sits below the side walls' near ends
+        const tw = W - 1, th = LONG, row = 305 + th / 2;   // every tile is the wall's size; the row sits below the side walls' near ends
         // the others' tiles lie face down in a row in front of them, lengthwise like their wall. Each hand fills from
         // the back of the table forward, so every tile covers the sides of the one behind it.
         const HANDBACK = [null, lying(th, tw), lying(tw, th), lying(th, tw)];
