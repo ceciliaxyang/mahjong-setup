@@ -354,10 +354,10 @@ const TABLE = (() => {
           const [ws, wi] = seq[Math.min(m, 26)], [x, y] = centre(ws, wi);
           return [x, y];
         };
-        const tw = 11, th = 16.5, row = 297 + th / 2;   // below the side walls' near ends, edges and all
+        const tw = W - 1, th = LONG, row = 297 + th / 2;   // every tile is the wall's size; the row sits below the side walls' near ends
         // the others' tiles lie face down in a row in front of them, lengthwise like their wall. Each hand fills from
         // the back of the table forward, so every tile covers the sides of the one behind it.
-        const HANDBACK = [null, lying(11, 8), lying(8, 11), lying(11, 8)];
+        const HANDBACK = [null, lying(th, tw), lying(tw, th), lying(th, tw)];
         n.forEach((cnt, s) => {
           if (s === 0) {
             // step 7: two tiles are flowers (set aside at the right), replaced from the back of the wall; then the
@@ -370,14 +370,14 @@ const TABLE = (() => {
               const tail = centre(bs, bi);
               FLOWERS.forEach((k, f) => o += K(`h0-${12 + f}`, x0 + (inRow + f) * (tw + 1) + 6, row, face(-tw / 2, -th / 2, tw, th, k)));
               if (sub >= 1) [12, 13].forEach((j, f) => {
-                o += discarding && j === 13 ? K(`rep${f}`, ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[j]), { sc: 1.4 })
+                o += discarding && j === 13 ? K(`rep${f}`, ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[j]))
                   : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: tail });
               });
             }
             return;
           }
           for (let k = 0; k < cnt; k++) {
-            const off = (k - (cnt - 1) / 2) * 9, from = fromStack(s, k);
+            const off = (k - (cnt - 1) / 2) * W, from = fromStack(s, k);
             if (s === 1) o += K(`h1-${k}`, 298, C + off, HANDBACK[1], { from });
             if (s === 2) o += K(`h2-${k}`, C + off, 40, HANDBACK[2], { from });
             if (s === 3) o += K(`h3-${k}`, 43, C + off, HANDBACK[3], { from });
@@ -388,14 +388,14 @@ const TABLE = (() => {
         // 2 South discards, 3 West draws, and so on.
         if (step === 7 && sub === 2 && opt.play !== undefined) {
           TURNS.forEach((s, t) => {
-            const drewAt = 2 * t + 1, end = [null, [298, C + 68], [C + 68, 40], [43, C + 68]][s];
+            const drewAt = 2 * t + 1, end = [null, [298, C + 80], [C + 80, 40], [43, C + 80]][s];   // just past the end of the hand
             const [ws, wi] = seq[Math.floor((53 + t) / 2)];
             if (opt.play === drewAt) o += K(`dr${s}`, ...end, HANDBACK[s], { from: centre(ws, wi) });
-            if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], s % 2 ? face(-th / 2, -tw / 2, th, tw, PLAYED[t], [0, -90, 180, 90][s]) : face(-tw / 2, -th / 2, tw, th, PLAYED[t], 180), { sc: 1.4, from: end });
+            if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], s % 2 ? face(-th / 2, -tw / 2, th, tw, PLAYED[t], [0, -90, 180, 90][s]) : face(-tw / 2, -th / 2, tw, th, PLAYED[t], 180), { from: end });
           });
         }
         // during the deal, each player's total sits beside their hand
-        if (step === 6) [[C + 104, 303], [298, C - 76], [C + 76, 40], [43, C + 76]].forEach(([x, y], s) => {
+        if (step === 6) [[C + 104, 304], [298, C - 90], [C + 90, 40], [43, C + 90]].forEach(([x, y], s) => {
           if (n[s]) o += K(`n${s}`, x, y, `<circle r="10" fill="var(--text)"/>` + text(0, 4, n[s], 'font-size="11" font-weight="700" fill="#fff"'));
         });
       }
