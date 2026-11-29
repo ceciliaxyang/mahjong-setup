@@ -21,7 +21,7 @@ const STEPS = [
     text: 'For three rounds, starting with the dealer, each player takes 4 tiles. Then the dealer takes 2 tiles and everyone else takes 1.',
     note: 'Turns go counter-clockwise, but the wall is taken clockwise.' },
   { t: 'Swap flowers', s: 'Replace from the end of the wall', tl: 'flowers',
-    text: 'Put any flowers face up and replace each one from the end of the wall – just right of the split.' },
+    text: 'Put any flowers face up and replace each one from the end of the wall, right before the split.' },
   { t: 'Start playing', s: 'The dealer discards first', tl: 'start',
     text: 'The dealer discards first. Then turns go counter-clockwise: each player draws the next tile from the wall and discards one.' },
   { t: 'Next hand', s: 'Who deals next', tl: 'next', winner: true,
