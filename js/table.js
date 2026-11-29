@@ -47,41 +47,52 @@ const TABLE = (() => {
   const turnVec = ([x, y], deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; };
   const rectPts = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];   // clockwise on the page
   const pt = (q, e, z) => `${(q[0] + e[0] * z).toFixed(2)},${(q[1] + e[1] * z).toFixed(2)}`;
-  // colours for a block's sides: [facing you, facing right] (the right-hand faces a shade darker)
-  const GREEN = ['#0b5a43', '#084534'], IVORY = ['#e9e8e0', '#d6d5cc'], IVORY_UP = ['#d9d8ce', '#c6c5bb'], BACK = ['#0e6a4e', '#0a5640'];
-  // The visible sides of a block whose top outline is pts (in the piece's own frame; r: how far the piece is turned,
-  // so its height still runs along E on the page). bands: its layers down from the top, [from, to, colours, class];
-  // or fills: one colour pair per edge of pts (for a tile standing up, whose faces differ).
-  function sides(pts, bands, r = 0, fills = null) {
-    const e = turnVec(E, -r), n = pts.length; let out = '';
+  // colours for a block's sides (the first of each pair; the second is kept for a darker right-hand face)
+  const GREEN = ['#0b5a43', '#084534'], IVORY = ['#e9e8e0', '#d6d5cc'], IVORY_UP = ['#d9d8ce', '#c6c5bb'];
+  const RR = 1.8;                                               // how round a tile's corners are
+  // A block's body: its rounded top outline swept down along E, as one rounded shape, so its sides meet its top
+  // exactly and every corner, top and bottom, is round. bands are its layers down from the top, [from, to, colours,
+  // class], each drawn as the sweep from one depth to the next (deepest first, so the nearer layers sit over it).
+  // r: how far the piece will be turned, so its height still runs along E on the page.
+  function hull(ps) {                                           // convex hull, clockwise on the page
+    const p = ps.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 1e-9) lo.pop(); lo.push(q); }
+    for (const q of p.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 1e-9) up.pop(); up.push(q); }
+    const out = lo.slice(0, -1).concat(up.slice(0, -1));
+    // make it run clockwise on the page (y down): a positive shoelace sum
+    const area = out.reduce((a, q, i) => { const nq = out[(i + 1) % out.length]; return a + q[0] * nq[1] - nq[0] * q[1]; }, 0);
+    return area > 0 ? out : out.reverse();
+  }
+  function roundHull(centres, rr) {                             // the hull of circles of radius rr at these centres
+    const h = hull(centres), n = h.length, f = v => v.toFixed(2);
+    if (n < 2) return '';
+    const N = h.map((a, i) => { const b = h[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
+    let d = `M${f(h[0][0] + rr * N[n - 1][0])},${f(h[0][1] + rr * N[n - 1][1])}`;
     for (let i = 0; i < n; i++) {
-      const a = pts[i], b = pts[(i + 1) % n], nx = b[1] - a[1], ny = a[0] - b[0];   // the edge's outward normal
-      const ln = Math.hypot(nx, ny), dot = (nx * e[0] + ny * e[1]) / ln;
-      if (dot <= .02) continue;                                                     // it faces away
-      const shade = Math.abs(turnVec([nx, ny], r)[0]) > Math.abs(turnVec([nx, ny], r)[1]) ? 1 : 0;   // on the page: right-facing or near-facing
-      // the first layer starts a little up under the top face, so the sides meet the top's rounded corners
-      // without a notch or a seam (the top, drawn after, covers the overlap)
-      (fills ? [[0, bands, fills[i], '']] : bands).forEach(([z0, z1, col, cls], k) => {
-        if (k === 0) z0 -= 1.2;
-        const f = col[shade];
-        out += `<polygon${cls ? ` class="${cls}"` : ''} points="${pt(a, e, z0)} ${pt(b, e, z0)} ${pt(b, e, z1)} ${pt(a, e, z1)}" fill="${f}" stroke="${f}" stroke-width=".25" stroke-linejoin="round"/>`;
-      });
+      const a = h[i], b = h[(i + 1) % n], nn = N[i], nx = N[(i + 1) % n];
+      d += `A${rr},${rr} 0 0 1 ${f(a[0] + rr * nn[0])},${f(a[1] + rr * nn[1])}L${f(b[0] + rr * nn[0])},${f(b[1] + rr * nn[1])}`;
     }
-    return out;
+    return d + 'Z';
+  }
+  function body(x, y, w, h, rr, bands, r = 0) {
+    const e = turnVec(E, -r), cs = z => [[x + rr, y + rr], [x + w - rr, y + rr], [x + w - rr, y + h - rr], [x + rr, y + h - rr]].map(([a, b]) => [a + e[0] * z, b + e[1] * z]);
+    return bands.slice().reverse().map(([z0, z1, col, cls]) =>
+      `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1)), rr)}" fill="${col[0]}" stroke="rgba(0,0,0,.12)" stroke-width=".3"/>`).join('');
   }
   // the layers of a 2-high stack, face down (green back, ivory body, twice: t2 is the top tile, t1 the bottom one)
   const STACK2 = [[0, G, GREEN, 't2'], [G, T, IVORY, 't2'], [T, T + G, GREEN, 't1'], [T + G, 2 * T, IVORY, 't1']];
   const thick = (w, h) => T * Math.min(w, h) / 10;              // a tile's thickness goes with its size
   const down1 = t => [[0, t * G / T, GREEN, ''], [t * G / T, t, IVORY, '']];          // one tile, face down
   const up1 = t => [[0, t - t * G / T, IVORY_UP, ''], [t - t * G / T, t, GREEN, '']]; // one tile, face up
-  const jadeTop = (x, y, w, h, cls = '') => `<rect class="face${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2" fill="url(#jade)"/>` +
+  const jadeTop = (x, y, w, h, cls = '') => `<rect class="face${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#jade)"/>` +
     `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/>`;
   // a wall stack: its sides (filled in by render, which knows how the stack is turned) and its top. A single tile
   // ("single") hides the top tile's layers and its top drops one tile along E.
   const stack = (x, y, w, h, extra = '') => `<g ${extra}><g class="sd"></g><g class="fc">${jadeTop(x, y, w, h)}</g></g>`;
   // one loose tile of the top layer, drawn around (0, 0); once it sits on its stack only its top shows (the stack
   // underneath draws the sides)
-  const tile = (w, h, r = 0, topOnly = false) => `<g class="stk single-tile">${topOnly ? '' : sides(rectPts(-w / 2, -h / 2, w, h), down1(T), r)}` +
+  const tile = (w, h, r = 0, topOnly = false) => `<g class="stk single-tile">${topOnly ? '' : body(-w / 2, -h / 2, w, h, RR, down1(T), r)}` +
     `<g class="fc">${jadeTop(-w / 2, -h / 2, w, h)}</g></g>`;
   // back of the table first: blocks whose rows overlap go left to right, otherwise top to bottom of the page
   const behind = (a, b) => {
@@ -95,6 +106,18 @@ const TABLE = (() => {
   const centre = (s, i) => { const [x, y, w, h] = stackRect(s, i); return [x + w / 2, y + h / 2]; };
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
 
+  /* The pile of face-down tiles, mixed up: a loose grid with a little jitter and a slight turn to each tile, but a
+     spot of its own for every tile, roomy enough for its edges too, so no two overlap. k picks the spot (shuffled by
+     seed). The full pile holds all 144; once the first layer has gone out to the walls, the 72 left gather into a
+     smaller one. */
+  const FULL_PILE = { n: 144, cols: 12, cw: 17, ch: 23, turn: 15 }, HALF_PILE = { n: 72, cols: 9, cw: 15, ch: 21, turn: 10 };
+  function pileSpot(k, P, sd) {
+    const rows = Math.ceil(P.n / P.cols), slot = (k * 61 + sd * 29) % P.n;   // 61 shares no factor with 144 or 72
+    const col = slot % P.cols, row = Math.floor(slot / P.cols);
+    const jx = ((k * 37 + sd * 13) % 3) - 1, jy = ((k * 53 + sd * 7) % 3) - 1;
+    return [C + (col - (P.cols - 1) / 2) * P.cw + jx, C + (row - (rows - 1) / 2) * P.ch + jy,
+            ((k * 29 + sd * 41) % (2 * P.turn + 1)) - P.turn];
+  }
   // where each stack sits before the walls exist: g is 0–71 (seat * 18 + index)
   function loose(step, sub, o, s, i) {
     const g = s * 18 + i, turn = s % 2 ? 90 : 0;               // side walls' stacks turn to match the others
@@ -102,9 +125,9 @@ const TABLE = (() => {
       const col = g % 9, row = Math.floor(g / 9);
       return [C + (col - 4) * 13, C + (row - 3.5) * 19, turn];
     }
-    if (step === 1) {                                           // mixed up, a different jumble for each seed
-      const sd = o.seed || 0;
-      return [C + ((g * 53 + sd * 37) % 150) - 75, C + ((g * 37 + sd * 59) % 150) - 75, ((g * 29 + sd * 41) % 180) - 90 + turn];
+    if (step === 1) {                                           // mixed up: the bottom layer's spots in the whole pile
+      const [x, y, r] = pileSpot(g, FULL_PILE, o.seed || 0);
+      return [x, y, r + turn];
     }
     // each player's 36 tiles (18 stacks), gathered in front of them in two rows of nine
     const u = (i % 9 - 4) * 12, v = (Math.floor(i / 9) - .5) * 19;
@@ -112,13 +135,13 @@ const TABLE = (() => {
   }
 
   // a tile lying face down, drawn around (0, 0): green top with a light rim, its sides below like any block
-  const lying = (w, h) => sides(rectPts(-w / 2, -h / 2, w, h), down1(thick(w, h))) + jadeTop(-w / 2, -h / 2, w, h);
+  const lying = (w, h) => body(-w / 2, -h / 2, w, h, RR, down1(thick(w, h))) + jadeTop(-w / 2, -h / 2, w, h);
   // a face-up tile: its sides (ivory body, green back underneath), then its ivory top with the real art. turn: which
   // way the art faces (0 toward the dealer; 90 / -90 / 180 for tiles in front of the other players)
   const face = (x, y, w, h, k, turn = 0) => {
     const sideways = Math.abs(turn) === 90, aw = sideways ? h : w, ah = sideways ? w : h;   // the art's own width and height
-    return `<g>${sides(rectPts(x, y, w, h), up1(thick(w, h)))}` +
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h) * .16}" fill="url(#ivory)" stroke="rgba(0,0,0,.06)" stroke-width=".5"/>` +
+    return `<g>${body(x, y, w, h, RR, up1(thick(w, h)))}` +
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)" stroke="rgba(0,0,0,.06)" stroke-width=".5"/>` +
       `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(${turn})"><svg x="${-aw * .44}" y="${-ah * .42}" width="${aw * .88}" height="${ah * .84}" viewBox="0 0 60 80">${faceBody(k)}</svg></g></g>`;
   };
   // Hong Kong dice: ivory cubes, with the 1 and 4 in red. Drawn around (0, 0), the same way as everything else.
@@ -128,8 +151,8 @@ const TABLE = (() => {
   const DIE = ['#e2e1d8', '#cfcec5'];
   function die(n, s = 18) {
     const x = -s / 2, y = -s / 2;
-    let o = sides(rectPts(x, y, s, s), [[0, s * .7, DIE, '']]) +
-            `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * .2}" fill="url(#ivory)" stroke="rgba(0,0,0,.08)" stroke-width=".5"/>`;
+    let o = body(x, y, s, s, s * .22, [[0, s * .38, DIE, '']]) +
+            `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * .22}" fill="url(#ivory)" stroke="rgba(0,0,0,.08)" stroke-width=".5"/>`;
     if (n === '?') return o + text(0, s * .18, '?', `font-size="${s * .5}" font-weight="600" fill="var(--muted)"`);
     PIPS[n].forEach(([px, py]) => o += `<circle cx="${x + px * s}" cy="${y + py * s}" r="${s * (n === 1 ? .15 : .085)}" fill="${n === 1 || n === 4 ? '#c8141c' : '#111'}"/>`);
     return o;
@@ -165,7 +188,10 @@ const TABLE = (() => {
       WALL_ORDER.forEach(([s, i]) => {
         const [x, y, w, h] = stackRect(s, i);
         walls.insertAdjacentHTML('beforeend', stack(x, y, w, h, 'class="stk"'));
-        this.stacks[s][i] = walls.lastElementChild;
+        const g = walls.lastElementChild;
+        // it turns about the middle of its top (not of its whole outline, which takes in its sides)
+        g.style.transformBox = 'view-box'; g.style.transformOrigin = `${x + w / 2}px ${y + h / 2}px`;
+        this.stacks[s][i] = g;
       });
     }
 
@@ -239,7 +265,9 @@ const TABLE = (() => {
           let lite = step === 2 && sub === 1 && !o.layers, counted = false, op = step === 0 ? 0 : 1, shift = [ox, oy], r = 0;
           if (loosePhase) {
             const [lx, ly, lr] = loose(step, sub, o, s, i), [cx, cy] = centre(s, i);
-            shift = [lx - cx, ly - cy]; r = lr;
+            // (a loose tile is one high, so its top drops a tile's thickness along E: start it that much back, so its
+            // top lands on its own spot in the pile)
+            shift = [lx - cx - E[0] * T, ly - cy - E[1] * T]; r = lr;
           }
           if ((step === 4 && sub === 2) || step === 5) op = s === bs ? 1 : .3;
           // the short piece right of the split: counted out in red, then lighter while the wall breaks (only in that step)
@@ -255,7 +283,7 @@ const TABLE = (() => {
           // its sides follow how it's turned, so its height always runs along E on the page
           if (g.dataset.r !== String(r)) {
             const [x, y, w, h] = stackRect(s, i);
-            g.querySelector('.sd').innerHTML = sides(rectPts(x, y, w, h), STACK2, r);
+            g.querySelector('.sd').innerHTML = body(x, y, w, h, RR, STACK2, r);
             g.dataset.r = r;
           }
           const e = turnVec(E, -r);
@@ -277,8 +305,11 @@ const TABLE = (() => {
         for (const [s, i] of WALL_ORDER) {
           const [, , w, h] = stackRect(s, i), [cx, cy] = centre(s, i);
           let x, y, r = 0, placed = false;
-          if (step === 1 || (step === 2 && sub <= 1)) [x, y, r] = loose(1, 1, { seed: (opt.seed || 0) + 3 }, s, i);
+          // the top layer: the rest of the full pile, then (once the first layer has gone to the walls) a smaller pile
+          if (step === 1 || (step === 2 && sub === 0)) [x, y, r] = pileSpot(72 + s * 18 + i, FULL_PILE, opt.seed || 0);
+          else if (step === 2 && sub === 1) [x, y, r] = pileSpot(s * 18 + i, HALF_PILE, opt.seed || 0);
           else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy; placed = true; }
+          if (!placed && s % 2) r += 90;   // side walls' tiles turn to match the others
           // once on its stack, only its top: the stack underneath (now 2 high) draws the sides
           o += K(`top${s}-${i}`, x, y, tile(w, h, r, placed), { r });
         }
