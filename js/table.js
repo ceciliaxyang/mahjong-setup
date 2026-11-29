@@ -581,6 +581,10 @@ const TABLE = (() => {
       // the top layer of each wall, as its own tiles: loose in the scattered group until it's placed on its row
       if (opt.layers && step >= 1 && step <= 3) {
         // in the same back-to-front order as the walls
+        // From the second hand on the walls sit back only half as far while they're built (clear of the players' names), so
+        // the tiles at the edge of what's left of the pile would run under them: those are pulled in to lie on top of the
+        // pile instead (a tile higher, drawn last), as a real heap piles up. Its spot is kept, so it still moves on from there.
+        const crowd = this.laterHand && step === 2 && sub <= 1, EDGE = [IN + BACK[3][0] + 3, IN2 + BACK[1][0] - 3], later = [];   // (inside the walls' inner edges, with a little gap)
         for (const [s, i] of WALL_ORDER) {
           const [, , w, h] = stackRect(s, i), [cx, cy] = centre(s, i);
           let x, y, r = 0, placed = false;
@@ -589,12 +593,23 @@ const TABLE = (() => {
           if (step === 1 || (step === 2 && sub <= 1)) {
             [x, y, r] = pile(opt.seed || 0).top[s * 18 + i];
             if (step === 1 && opt.spread) { x = C + (x - C) * opt.spread; y = C + (y - C) * opt.spread; }
+            if (crowd) {
+              const inside = (k, deg) => footprint(C + (x - C) * k, C + (y - C) * k, deg).every(([u, v]) => u > EDGE[0] && u < EDGE[1] && v > EDGE[0] && v < EDGE[1]);
+              let k = 1;
+              while (!inside(k, r) && k > .6) k -= .02;
+              if (k < 1) {
+                const [, , w2, h2] = stackRect(s, i);
+                later.push([y, () => K(`top${s}-${i}`, C + (x - C) * k - E[0] * T, C + (y - C) * k - E[1] * T, tile(w2, h2, r + (s % 2 ? 90 : 0), false, null), { r: r + (s % 2 ? 90 : 0) })]);
+                continue;
+              }
+            }
           }
           else { const [ox, oy] = step === 2 ? BACK[s] : [0, 0]; x = cx + ox; y = cy + oy; placed = true; }
           if (!placed && s % 2) r += 90;   // side walls' tiles turn to match the others
           // once on its stack, only its top: the stack underneath (now 2 high) draws the sides
           o += K(`top${s}-${i}`, x, y, tile(w, h, r, placed, opt.up && !placed ? 72 + s * 18 + i : null), { r });
         }
+        later.sort((a, b) => a[0] - b[0]).forEach(([, draw]) => o += draw());   // the ones on top, back to front
       }
 
       // seats
