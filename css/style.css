@@ -144,6 +144,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
 .next-step { display: inline-flex; margin-top: 22px; padding: 10px 16px; border-radius: 32px; background: var(--text); color: #fff;
              font-size: 14px; line-height: 18px; font-weight: 500; transition: transform .15s ease, opacity .15s ease; }
 .next-step:hover { opacity: .85; }
+.next-step:disabled { opacity: .35; pointer-events: none; }   /* Start the next hand, until someone's picked under Who won? */
 .next-step:active { transform: scale(.97); }
 /* a number to step up and down (the dice total) */
 .stepper { display: flex; align-items: center; background: var(--pill); border-radius: 32px; }

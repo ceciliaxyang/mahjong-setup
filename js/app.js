@@ -9,10 +9,10 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ═════════ state ═════════ */
 // hand: which hand of the game this is; prev: who won the last one (so the steps can say who deals now)
 // dealerSeat: where the dealer sits, seen from the phone holder (0 them, 1 on their right, 2 opposite, 3 on their left)
-const state = { step: 0, view: 0, dice: [3, 5, 2], winner: 'you', hand: 1, prev: null, dealerSeat: 0 };
+const state = { step: 0, view: 0, dice: [3, 5, 2], winner: null, hand: 1, prev: null, dealerSeat: 0 };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved) Object.assign(state, { step: saved.step || 0, view: 0, dice: saved.dice || state.dice, winner: saved.winner || 'you', hand: saved.hand || 1, prev: saved.prev ?? null, dealerSeat: saved.dealerSeat || 0 });
+  if (saved) Object.assign(state, { step: saved.step || 0, view: 0, dice: saved.dice || state.dice, winner: null, hand: saved.hand || 1, prev: saved.prev ?? null, dealerSeat: saved.dealerSeat || 0 });
 } catch (e) { /* start fresh */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: progress just isn't kept */ } };
 
@@ -29,9 +29,10 @@ const actions = {
   // the next hand: back to building the wall, remembering how this one ended. The phone stays with the same person
   // all game, so the picture is always drawn from their seat, and the dealer moves round it.
   newHand() {
+    if (!state.winner) return;   // nothing picked under “Who won?” yet
     // someone other than the dealer won: the deal passes to the player on the dealer's right
     if (state.winner === 'other') state.dealerSeat = (state.dealerSeat + 1) % 4;
-    state.prev = state.winner; state.hand = (state.hand || 1) + 1; state.winner = 'you'; state.step = 0;
+    state.prev = state.winner; state.hand = (state.hand || 1) + 1; state.winner = null; state.step = 0;   // (who wins the new hand isn't known yet)
   },
   prev() { if (state.step > 0) state.step--; },
   // the dice total, 3 to 18; the picture throws three dice that add up to it
@@ -61,6 +62,7 @@ function act(name, arg) {
   openTimers.forEach(clearTimeout); openTimers = []; opening = 0; cancelAnimationFrame(scrolling);
   const before = { step: state.step, dice: total(), winner: state.winner };
   if (name === 'newHand') {
+    if (!state.winner) return;   // (the button stays off until someone's picked under “Who won?”)
     opening = 1;
     scrollToTop($('#timeline'));   // straight back to the top, the last card closing as it goes
     actions.newHand(); save(); render();
@@ -146,7 +148,7 @@ function extra(i) {
 // a step's words and its inputs; on the next hand, who won comes first
 const say = (i, again = false) => STEPS[i].winner
   ? `${extra(i)}<p class="after">${STEPS[i].byWinner?.[state.winner] ?? STEPS[i].text}</p>` +
-    (again ? '<button class="next-step again" data-act="newHand">Start the next hand</button>' : '')
+    (again ? `<button class="next-step again" data-act="newHand"${state.winner ? '' : ' disabled'}>Start the next hand</button>` : '')   // (once someone's picked under “Who won?”)
   : `<p>${stepText(i)}</p>${STEPS[i].note ? `<p class="aside"><b>Note:</b> ${STEPS[i].note}</p>` : ''}${extra(i)}` +
     (again ? '<button class="next-step" data-act="next">Next step</button>' : '');   // in the step list: on to the next step
 // a step's words, as they read in this hand (after the first, some steps already know who deals)
@@ -308,7 +310,7 @@ $('#go').addEventListener('click', () => {
   flipping.forEach(clearTimeout); if (flipper) flipper.stop(); flipper = null; if (mixing) mixing.stop(); mixing = null;
   svg.classList.remove('faceup', 'pushing');
   // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
-  Object.assign(state, { step: 0, view: 0, hand: 1, prev: null, winner: 'you', dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
+  Object.assign(state, { step: 0, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
   save(); render();
   $('.app').classList.remove('start');
   picture(0, 'glide');   // the tiles glide into the first step's heap as the picture settles, then the wall gets built

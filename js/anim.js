@@ -53,7 +53,10 @@ const ANIM = (() => {
         { s: [7, 1], o: { flowers: true, settled: true }, ms: 1400 }] },   // then the flower shrinks back into the row
     ],
     // who won decides it: the dealer or nobody → the dealer deals again; anyone else → the deal passes to the dealer's right
-    next: (d, { winner = 'you' } = {}) => winner !== 'other'
+    next: (d, { winner = null } = {}) => !winner
+      // nothing picked under “Who won?” yet: the hand as it ended, nobody lit up
+      ? [{ cap: 'Who won?', frames: [{ s: [8, 0], o: { undecided: true }, ms: 2600 }] }]
+      : winner !== 'other'
       ? [{ cap: winner === 'you' ? 'The dealer won, so they deal again' : 'Nobody won, so the dealer deals again', frames: [{ s: [8, 0], ms: 2600 }] }]
       : [{ cap: 'Another player won, so the deal passes to the player on the dealer’s right', frames: [{ s: [8, 1], ms: 2400 }] },
          { cap: 'They’re the new East, and every seat name moves round one', frames: [{ s: [8, 2], ms: 2600 }] }],

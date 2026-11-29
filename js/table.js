@@ -510,7 +510,7 @@ const TABLE = (() => {
       // table during the build, only half as far, so they stay clear of the names
       const BACK = this.laterHand ? OUT.map(([x, y]) => [x / 2, y / 2]) : OUT;
       // the next hand keeps the table as play left it; only the seat names (and who deals) change
-      if (step === 8) { o = { ...o, play: 6, nextHand: sub }; step = 7; sub = 2; }
+      if (step === 8) { o = { ...o, play: 6, nextHand: o.undecided ? undefined : sub }; step = 7; sub = 2; }   // (undecided: who won isn't picked yet)
       // Seats on the page are fixed (0 is the bottom: whoever holds the phone, 1 right, 2 top, 3 left). The dealer
       // sits at D (this.dealer), and everything that starts from the dealer (the dice, the count, the deal, turns)
       // starts there; "relative" seats count round from the dealer: 0 the dealer, 1 on their right, and so on.
