@@ -658,11 +658,12 @@ const TABLE = (() => {
           o += K(`c${s}:${n}`, x, y, text(0, 0, n, `font-size="14" font-weight="500" fill="${col}"`), { from: [x, y + 12], fade: true, exit: [x, y - 12] });
         });
       }
-      // counting stacks from the right end of the broken wall: the number travels along with the count
+      // counting stacks from the right end of the broken wall: the count in one spot beside the middle of that wall,
+      // ticking up in place as the count goes along (the stacks counted are outlined in red, above)
       if (step === 5 && sub === 0) {
-        const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);   // (lit stacks are outlined in red, above)
+        const lit = opt.lit ?? total, [cx, cy] = centre(bs, 8.5);
         const [ix, iy] = [[0, -22], [-26, 0], [0, 24], [26, 0]][bs];
-        // a plain number, like the counts round the table, ticking over as the count goes along
+        // a plain number, like the counts round the table: each new one rolls in from below as the last rolls away
         o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, 'font-size="14" font-weight="500" fill="var(--red)"'), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
       }
       // hands: tiles fly from the wall stack they were taken from; the dealer's are face up, the others' stand
