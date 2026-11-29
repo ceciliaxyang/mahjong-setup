@@ -747,13 +747,6 @@ const TABLE = (() => {
         o += K('flowerspot', cx + cw[0] * 17.3, cy + cw[1] * 17.3, `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)
       }
       this.place(o, !!opt.gather);
-      // during play, everyone's tiles but the player whose turn it is fade back (their hand, what they've drawn and
-      // discarded), so it's easy to follow who's moving: the dealer for the first discard, then each player in turn
-      const playing = step === 7 && sub === 2 && opt.nextHand === undefined, mover = playing ? (opt.play ? phys(TURNS[Math.ceil(opt.play / 2) - 1]) : D) : null;
-      [...this.over.children].forEach(e => {
-        const m = /^(?:h|dd|dr|dc)(\d)/.exec(e.dataset.k || ''), seat = m ? +m[1] : /^rep/.test(e.dataset.k || '') ? 0 : null;
-        e.classList.toggle('dim', playing && seat !== null && seat !== mover);
-      });
     }
   }
   // the pips alone, for the dice buttons in the steps

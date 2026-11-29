@@ -281,8 +281,6 @@ p.after { margin-top: 14px; }
 .over .bloom { transform-box: fill-box; transform-origin: center; animation: bloom .8s var(--spring) .15s both; }
 @keyframes bloom { from { transform: scale(.15) rotate(-72deg); opacity: 0; } 40% { opacity: 1; } }
 @keyframes flash { 0% { opacity: 0; } 15%, 65% { opacity: 1; } 100% { opacity: 0; } }
-/* during play, the players whose turn it isn't fade back (table.js) */
-.over > g.dim { opacity: .3; }
 /* the deal's arrow: it draws itself on from its tail, drifts slowly the way the deal goes while it lingers, then fades */
 .over .deal-arrow { animation: arrowDrift 3.4s cubic-bezier(.3, .6, .5, 1) forwards; }
 .over .deal-arrow path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: arrowDraw .7s .1s cubic-bezier(.4, 0, .2, 1) forwards; }
