@@ -48,7 +48,7 @@ const TABLE = (() => {
   const rectPts = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];   // clockwise on the page
   const pt = (q, e, z) => `${(q[0] + e[0] * z).toFixed(2)},${(q[1] + e[1] * z).toFixed(2)}`;
   // colours for a block's sides (the first of each pair; the second is kept for a darker right-hand face)
-  const GREEN = ['#0b5a43', '#084534'], IVORY = ['#e9e8e0', '#d6d5cc'], IVORY_UP = ['#d9d8ce', '#c6c5bb'];
+  const GREEN = ['#0b5a43', '#084534'], IVORY = ['#e9e8e0', '#d6d5cc'], IVORY_UP = ['#d9d8ce', '#c6c5bb'];   // (the old sides: see WHITE_SIDE etc. below)
   const RR = 1.8;                                               // how round a tile's corners are
   // A block's body: its rounded top outline swept down along E, as one rounded shape, so its sides meet its top
   // exactly and every corner, top and bottom, is round. bands are its layers down from the top, [from, to, colours,
@@ -75,22 +75,29 @@ const TABLE = (() => {
     }
     return d + 'Z';
   }
-  function body(x, y, w, h, rr, bands, r = 0) {
+  // stroke: an outline round each layer (the dice keep one; tiles, as in Mahjong Coach, have none)
+  function body(x, y, w, h, rr, bands, r = 0, stroke = null) {
     const e = turnVec(E, -r), cs = z => [[x + rr, y + rr], [x + w - rr, y + rr], [x + w - rr, y + h - rr], [x + rr, y + h - rr]].map(([a, b]) => [a + e[0] * z, b + e[1] * z]);
     return bands.slice().reverse().map(([z0, z1, col, cls]) =>
-      `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1)), rr)}" fill="${col[0]}" stroke="rgba(0,0,0,.12)" stroke-width=".3"/>`).join('');
+      `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1)), rr)}" fill="${col[0]}"${stroke ? ` stroke="${stroke}" stroke-width=".3"` : ''}/>`).join('');
   }
+  /* The tiles' sides, as Mahjong Coach draws them: no outline; a face-up tile shows its white body (2/3 of its
+     thickness) then its green back layer (1/3) with a thin dark rim at the bottom, a face-down one its green back
+     on top then the white body, with a light grey rim. Under every tile a soft shadow (two faint layers, a little
+     past its bottom edge: like Coach's blurred one, without the cost of blurring 144 tiles). */
+  const WHITE_SIDE = ['#e4e4de'], GREEN_UP = ['#18744f'], RIM_UP = ['#0a4a33'], GREEN_DOWN = ['#0b5a40'], RIM_DOWN = ['#c9c9c2'];
+  const RIM = .4, shadow = (z, cls = '') => [[RIM + z * .5, z + RIM + 1.4, ['rgba(0,0,0,.06)'], cls], [RIM + z * .5, z + RIM + 2.8, ['rgba(0,0,0,.035)'], cls]];
   // the layers of a 2-high stack, face down (green back, ivory body, twice: t2 is the top tile, t1 the bottom one)
-  const STACK2 = [[0, G, GREEN, 't2'], [G, T, IVORY, 't2'], [T, T + G, GREEN, 't1'], [T + G, 2 * T, IVORY, 't1']];
+  const STACK2 = [[0, G, GREEN_DOWN, 't2'], [G, T, WHITE_SIDE, 't2'], [T, T + G, GREEN_DOWN, 't1'], [T + G, 2 * T, WHITE_SIDE, 't1'], [2 * T, 2 * T + RIM, RIM_DOWN, 't1'], ...shadow(2 * T, 't1')];
   // a faded wall (not the one being broken) in solid pale colours: see-through stacks would show each other's
   // hidden sides
   // a face-up tile (the starting screen, before the tiles flip): its ivory body on top, its green back underneath
-  const STACK1_UP = [[T, 2 * T - G, IVORY_UP, 't1'], [2 * T - G, 2 * T, GREEN, 't1']];
+  const STACK1_UP = [[T, 2 * T - G, WHITE_SIDE, 't1'], [2 * T - G, 2 * T, GREEN_UP, 't1'], [2 * T, 2 * T + RIM, RIM_UP, 't1'], ...shadow(2 * T, 't1')];
   const PALE_GREEN = ['#bcd3ca'], PALE_IVORY = ['#f1f0ec'];
-  const STACK2_PALE = [[0, G, PALE_GREEN, 't2'], [G, T, PALE_IVORY, 't2'], [T, T + G, PALE_GREEN, 't1'], [T + G, 2 * T, PALE_IVORY, 't1']];
+  const STACK2_PALE = [[0, G, PALE_GREEN, 't2'], [G, T, PALE_IVORY, 't2'], [T, T + G, PALE_GREEN, 't1'], [T + G, 2 * T, PALE_IVORY, 't1'], [2 * T, 2 * T + RIM, ['#e2e1db'], 't1']];
   const thick = (w, h) => T * Math.min(w, h) / 10;              // a tile's thickness goes with its size
-  const down1 = t => [[0, t * G / T, GREEN, ''], [t * G / T, t, IVORY, '']];          // one tile, face down
-  const up1 = t => [[0, t - t * G / T, IVORY_UP, ''], [t - t * G / T, t, GREEN, '']]; // one tile, face up
+  const down1 = t => [[0, t * G / T, GREEN_DOWN, ''], [t * G / T, t, WHITE_SIDE, ''], [t, t + RIM, RIM_DOWN, ''], ...shadow(t)];          // one tile, face down
+  const up1 = t => [[0, t - t * G / T, WHITE_SIDE, ''], [t - t * G / T, t, GREEN_UP, ''], [t, t + RIM, RIM_UP, ''], ...shadow(t)]; // one tile, face up
   const jadeTop = (x, y, w, h, cls = '') => `<rect class="face${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#jade)"/>` +
     `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/>`;
   // a wall stack: its sides (filled in by render, which knows how the stack is turned) and its top. A single tile
@@ -233,7 +240,7 @@ const TABLE = (() => {
     if (n === '?') n = 1;
     const near = [2, 3, 1, 5, 4, 6].find(v => v !== n && v !== 7 - n), right = [3, 1, 2, 6, 4, 5].find(v => v !== n && v !== 7 - n && v !== near && v !== 7 - near);
     // the body, then each visible side face (a sheared square, inset to sit inside the rounded edges) with its pips
-    let o = body(x, y, s, s, rr, [[0, H, ['#cfcdc3'], '']]);
+    let o = body(x, y, s, s, rr, [[0, H, ['#cfcdc3'], '']], 0, 'rgba(0,0,0,.12)');
     const face = (ox, oy, ux, uy, k, fill) => `<g transform="matrix(${ux[0]} ${ux[1]} ${uy[0] / s} ${uy[1] / s} ${ox} ${oy})">` +
       `<rect x="${rr * .6}" y="0" width="${s - rr * 1.2}" height="${s}" fill="${fill}"/>${pipsAt(k, s, .8)}</g>`;
     // near face: across the bottom edge, down along E · right face: down the right edge, along E
