@@ -416,7 +416,7 @@ const TABLE = (() => {
         // the player on their right when someone else won
         const at = nh === 0 ? D : right, TOKEN_AT = [[C - 62, 330], [328, C + 62], [C + 62, 16], [12, C - 62]];
         o += K('dtoken', ...TOKEN_AT[at], `<circle r="9" fill="var(--red)"/><text y="4.5" text-anchor="middle" font-family="${SERIF}" font-size="12" font-weight="700" fill="#fff">東</text>`);
-      } else if (step >= 4) {                                  // no compass labels while the walls are built
+      } else if (step >= 4 || (this.laterHand && step >= 1)) {   // no seat names while the walls are built, until the dealer is known (from the second hand on)
         // during play, whoever's turn it is lights up
         const turn = step === 7 && sub === 2 && opt.play !== undefined ? phys(TURNS[Math.max(0, Math.ceil(opt.play / 2) - 1)]) : null;
         SEAT_AT.forEach((_, s) => {

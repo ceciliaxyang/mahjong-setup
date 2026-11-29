@@ -55,7 +55,7 @@ const table = new TABLE.TableView(svg);
 let player = null, shown = null, fading = null;
 
 function picture(i, how) {
-  table.dealer = state.dealerSeat;
+  table.dealer = state.dealerSeat; table.laterHand = state.hand > 1;   // from the second hand on, the seats are known from the start
   clearTimeout(fading); fading = null;
   if (player) player.pause();
   if (!how) how = shown === null ? 'fade' : i === shown + 1 ? 'glide' : 'fade';   // going back plays that step again from its start
