@@ -184,28 +184,25 @@ document.addEventListener('keydown', e => {
 });
 
 /* ═════════ the starting screen ═════════
-   The tiles lie face down in a heap and get mixed up a few times (each mix is another heap the tiles glide to), as in
-   Mahjong Coach, then rest in the first step's heap. Only a few mixes, well apart and after the page has loaded:
-   moving all 144 tiles over and over was too much for the iPhone app. Get started: the picture shrinks back to its
-   place with the tiles in it, the steps come up underneath, and the wall gets built. */
-const MIXES = [3, 11, 5, 7];   // the last one, 7, is the heap the first step starts from
+   The tiles lie face down in a heap and keep getting mixed up (each mix is another heap the tiles glide to), as in
+   Mahjong Coach. Get started: the last mix is the first step's heap, the picture shrinks back to its place with the
+   tiles in it, the steps come up underneath, and the wall gets built. */
+const MIXES = [3, 11, 5, 13, 9, 7];   // 7: the heap the first step starts from
 let mixing = null;
 function intro() {
   table.dealer = state.dealerSeat; table.laterHand = false;
   let k = 0;
   const mix = snap => {
     if (snap) svg.classList.add('snap');
-    table.render(1, 1, state.dice, { seed: MIXES[k], layers: true });
+    table.render(1, 1, state.dice, { seed: MIXES[k % (MIXES.length - 1)], layers: true });
     if (snap) { svg.getBoundingClientRect(); requestAnimationFrame(() => svg.classList.remove('snap')); }
   };
   svg.classList.add('fade'); mix(true);
   requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('fade')));
-  if (REDUCED) return;
-  const next = () => { k++; mix(false); mixing = k < MIXES.length - 1 ? setTimeout(next, 1800) : null; };
-  mixing = setTimeout(next, 1200);
+  if (!REDUCED) mixing = setInterval(() => { k++; mix(false); }, 1300);
 }
 $('#go').addEventListener('click', () => {
-  clearTimeout(mixing); mixing = null;
+  clearInterval(mixing); mixing = null;
   state.step = 0; state.view = 0; save(); render();
   $('.app').classList.remove('start');
   picture(0, 'glide');   // the tiles glide into the first step's heap as the picture settles, then the wall gets built
