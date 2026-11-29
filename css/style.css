@@ -79,6 +79,12 @@ html:has(.app.start) body { background: var(--beige); }
 .app.start .here, .app.start .panel > * { opacity: 0; pointer-events: none; transition: none; }
 .intro { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity .3s var(--ease), visibility 0s .3s; }
 .app:not(.start) .intro { opacity: 0; visibility: hidden; }
+/* opening the page: it starts blank (just the beige), then the tiles slide down in from the top and the name, line and
+   Get started slide up in from the bottom, each fading in (.arrive comes off once they're in: app.js) */
+.app.arrive .visual.bare > svg { animation: tilesIn 1s cubic-bezier(.2, .7, .2, 1) .15s both; }
+.app.arrive .intro .copy { animation: copyIn .8s cubic-bezier(.2, .7, .2, 1) .5s both; }
+@keyframes tilesIn { from { opacity: 0; translate: 0 -56px; } }
+@keyframes copyIn { from { opacity: 0; translate: 0 32px; } }
 .app.start .intro { transition: opacity .5s var(--ease); }
 .intro .copy { position: absolute; left: 0; right: 0; bottom: calc(51px + env(safe-area-inset-bottom)); display: flex; flex-direction: column;
                align-items: center; text-align: center; }
@@ -371,6 +377,7 @@ p.after { margin-top: 14px; }
   #detail h2 { font-size: 28px; line-height: 32px; letter-spacing: -.8px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .app.arrive .visual.bare > svg, .app.arrive .intro .copy { animation: none; }
   .wall, .stk, .vrow .full { transition: none; }
   .over .pop, .over .slide { animation: none; }
   .over .deal-arrow, .over .deal-arrow path { animation: none; stroke-dashoffset: 0; }

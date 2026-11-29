@@ -292,23 +292,25 @@ function intro() {
   };
   // the tiles start face up, then flip face down one after another, and then the mixing starts
   if (!REDUCED) svg.classList.add('faceup');
-  svg.classList.add('fade'); mix(true, !REDUCED);
-  requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('fade')));
+  mix(true, !REDUCED);   // (the page opens blank and the tiles slide in from the top, the words from the bottom: style.css, .arrive)
+  // (.arrive comes off once the words have slid in, the last to arrive; or straight away with reduced motion)
+  if (REDUCED) $('.app').classList.remove('arrive');
+  else $('.intro .copy').addEventListener('animationend', () => $('.app').classList.remove('arrive'), { once: true });
   if (REDUCED) return;
   flipping = [
     // each tile turns over as a block would, one after another (table.flipTiles)
-    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 1400),
+    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 1700),   // (once they've slid in)
     // then hands mix them, pushing groups of tiles about without any ever sliding over another (js/shuffle.js)
     setTimeout(() => {
       flipper = null; svg.classList.remove('faceup'); svg.classList.add('pushing');
       const { E, T } = TABLE.parts, pieces = table.pieces(MIXES[0], SPREAD);
       mixing = pushShuffle(pieces, (p, at) => table.movePiece(p, at), [E[0] * T, E[1] * T], 10);
-    }, 3600),
+    }, 3900),
   ];
 }
 $('#go').addEventListener('click', () => {
   flipping.forEach(clearTimeout); if (flipper) flipper.stop(); flipper = null; if (mixing) mixing.stop(); mixing = null;
-  svg.classList.remove('faceup', 'pushing');
+  svg.classList.remove('faceup', 'pushing'); $('.app').classList.remove('arrive');
   // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
   Object.assign(state, { step: 0, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
   save(); render();
