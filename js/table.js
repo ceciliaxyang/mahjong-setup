@@ -334,14 +334,16 @@ const TABLE = (() => {
     const visualW = Math.min(innerWidth, 1280) - 440, size = Math.min(visualW - 136, innerHeight - 48 - 24);
     return Math.min(1, 315 / size);
   };
-  const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s], count = 0) => {
+  // busy: it's this player's turn in play: three dots pulse in the circle in place of their wind (style.css)
+  const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s], count = 0, busy = false) => {
     const words = dealer ? 'East · Dealer' : SEATS[wind];
     const lines = s % 2 && dealer ? words.split(' · ') : [words];
     const name = `font-size="14" font-weight="500" letter-spacing="-.002em" fill="#222"`;   // 12px, as in Figma's Setup / Player label
     const tiles = count ? `${count} tiles` : '';
     const red = `font-weight="600" fill="var(--red)"`;
     const inner = `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .4)'}"/>` +
-      text(0, 4.1, WINDS[wind], `font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`) +
+      (busy ? [-5.6, 0, 5.6].map(dx => `<circle class="dot" cx="${dx}" cy="0" r="1.9" fill="#fff"/>`).join('')
+        : text(0, 4.1, WINDS[wind], `font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`)) +
       lines.map((l, j) => `<text x="0" y="${39.2 + j * 14}" text-anchor="middle" ${name}>${l}${tiles && !(s % 2) && j === lines.length - 1 ? ` <tspan ${red}>${tiles}</tspan>` : ''}</text>`).join('') +
       (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" font-size="14" letter-spacing="-.002em" ${red}>${tiles}</text>` : '');
     // (keyed by seat and name only, so lighting up is redrawn in place: one red label at a time, no crossfade)
@@ -619,7 +621,7 @@ const TABLE = (() => {
           // (once the count lands there); dealing, whoever is taking tiles; swapping flowers, nobody; in play, whoever's
           // turn it is; otherwise the dealer
           const hot = turn !== null ? s === turn : step === 4 ? (sub === 0 ? dealer : sub === 2 && s === bs) : step === 5 ? s === bs : step === 6 ? taker !== null && s === phys(taker) : step === 7 ? false : dealer;
-          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0);   // the hand each ends with, from the start
+          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0, turn !== null && s === turn);   // the hand each ends with, from the start; in play, the dots for whoever's turn it is
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
