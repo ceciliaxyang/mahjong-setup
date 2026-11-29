@@ -297,6 +297,9 @@ p.after { margin-top: 14px; }
 /* the deal's arrow: it draws itself on from its tail, drifts slowly the way the deal goes while it lingers, then fades */
 .over .deal-arrow { animation: arrowDrift 3.4s cubic-bezier(.3, .6, .5, 1) forwards; }
 .over .deal-arrow path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: arrowDraw .7s .1s cubic-bezier(.4, 0, .2, 1) forwards; }
+/* the first one waits a moment after the step opens (hidden while it waits) */
+.over .deal-arrow.late { animation-delay: .8s; animation-fill-mode: both; }
+.over .deal-arrow.late path { animation-delay: .9s; }
 @keyframes arrowDrift { 0% { opacity: 0; transform: translateX(-5px); } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(4px); } }
 @keyframes arrowDraw { to { stroke-dashoffset: 0; } }
 
