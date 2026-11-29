@@ -317,21 +317,28 @@ $('#go').addEventListener('click', () => {
 
 /* ═════════ developer settings ═════════
    Kept on this device, apart from the game: how the steps are shown, as cards (the default) or as the timeline.
-   Opened by tapping three times on an invisible spot under the last step. */
+   Opened by tapping three times, quickly, in the empty space under the last step (an invisible strip the width of
+   the list). */
 const DEV_KEY = 'mahjong-setup-dev';
 const dev = (() => { try { return { steps: 'cards', ...JSON.parse(localStorage.getItem(DEV_KEY)) }; } catch (e) { return { steps: 'cards' }; } })();
 const applyDev = () => $('.app').classList.toggle('cards', dev.steps === 'cards');
 applyDev();
 // (hidden: an invisible spot under the last step, tapped three times within a second and a half)
-// (counted on pointerup, so quick taps on a phone each count, not just the clicks the browser lets through)
-let devTaps = [];
-document.addEventListener('pointerup', e => {
+// (each tap counted once, from the touch itself on a phone (touchend), or the click elsewhere; a click that just
+// follows a touch is the same tap)
+let devTaps = [], lastTouch = 0;
+const devTap = e => {
   if (!e.target.closest('#dev-open')) return;
-  const now = Date.now(); devTaps = devTaps.filter(t => now - t < 1500).concat(now);
+  const now = Date.now();
+  if (e.type === 'touchend') { lastTouch = now; e.preventDefault(); } else if (now - lastTouch < 700) return;
+  devTaps = devTaps.filter(t => now - t < 1500).concat(now);
   if (devTaps.length < 3) return;
   devTaps = [];
-  const d = $('#dev'); d.querySelector(`input[value="${dev.steps}"]`).checked = true; d.showModal();
-});
+  const d = $('#dev'); d.querySelector(`input[value="${dev.steps}"]`).checked = true;
+  if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+};
+document.addEventListener('touchend', devTap, { passive: false });
+document.addEventListener('click', devTap);
 $('#dev').addEventListener('change', e => {
   if (e.target.name !== 'steps') return;
   dev.steps = e.target.value; applyDev();
