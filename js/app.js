@@ -282,6 +282,24 @@ const MIXES = [3, 11, 5, 13, 9, 7];   // 7: the heap the first step starts from
 // tight, most pushes jam, and working them out takes too long on a phone)
 const SPREAD = 1.15;
 let mixing = null, flipping = [], flipper = null;
+/* The tiles spill in, as if tipped out of a box at the top of the screen: each one slides out from near there across
+   the table to its spot, fading in as it comes and turning a little as it settles. They don't go as one block: each
+   sets off a moment apart, and the ones going furthest take longest (so the heap fans out from the top). */
+const SPILL_FROM = [170, 70];   // (the middle of the table, above the top of the screen: the heap is cropped by it)
+function spill(pieces) {
+  const far = Math.max(...pieces.map(p => Math.hypot(p.x - SPILL_FROM[0], p.y - SPILL_FROM[1])));
+  pieces.forEach(p => {
+    const to = p.el.style.transform, dx = p.x - SPILL_FROM[0], dy = p.y - SPILL_FROM[1], d = Math.hypot(dx, dy) / far;
+    // it starts most of the way back toward the spill's source, a little to one side, and turned a little off
+    const back = .55 + Math.random() * .2, side = (Math.random() - .5) * 24, spin = (Math.random() - .5) * 36;
+    const sx = -dx * back + (-dy / (d * far || 1)) * side, sy = -dy * back + (dx / (d * far || 1)) * side;
+    p.el.animate([
+      { transform: `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) ${to} rotate(${spin.toFixed(1)}deg)`, opacity: 0 },
+      { opacity: 1, offset: .3 },
+      { transform: to, opacity: 1 },
+    ], { duration: 750 + d * 450, delay: 120 + d * 260 + Math.random() * 320, easing: 'cubic-bezier(.16, .75, .3, 1)', fill: 'backwards' });
+  });
+}
 function intro() {
   table.dealer = state.dealerSeat; table.laterHand = false;
   let k = 0;
@@ -292,7 +310,8 @@ function intro() {
   };
   // the tiles start face up, then flip face down one after another, and then the mixing starts
   if (!REDUCED) svg.classList.add('faceup');
-  mix(true, !REDUCED);   // (the page opens blank and the tiles slide in from the top, the words from the bottom: style.css, .arrive)
+  mix(true, !REDUCED);   // (the page opens blank, the tiles spill in from the top and the words slide up from the bottom: style.css, .arrive)
+  if (!REDUCED) spill(table.pieces(MIXES[0], SPREAD));
   // (.arrive comes off once the words have slid in, the last to arrive; or straight away with reduced motion)
   if (REDUCED) $('.app').classList.remove('arrive');
   else $('.intro .copy').addEventListener('animationend', () => $('.app').classList.remove('arrive'), { once: true });
