@@ -184,6 +184,7 @@ p.after { margin-top: 14px; }
 .roll-t .seat { color: var(--red); }
 /* Start the next hand: Next step's pill, a little larger and in the main red */
 .next-step.again { padding: 12px 20px; font-size: 16px; line-height: 20px; background: var(--red-700); }
+.next-step.again:disabled { opacity: 1; background: #e4e2dc; color: #a19d94; }   /* (off until someone's picked under Who won?: grey, not a faded red) */
 .note-slot { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .35s var(--ease), opacity .3s var(--ease); }
 .note-slot.shown { grid-template-rows: 1fr; opacity: 1; }
 .note-slot > div { min-height: 0; overflow: hidden; }
