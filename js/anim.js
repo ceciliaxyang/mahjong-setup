@@ -58,10 +58,10 @@ const ANIM = (() => {
     // the dealer discards, then South, West and North each draw the next tile from the wall and discard
     start: d => [
       { cap: 'Ready to play', frames: [{ s: [7, 1], ms: 1200 }] },
-      { cap: 'The dealer discards first', frames: [{ s: [7, 2], ms: 1800 }] },
-      { cap: 'Turns go counter-clockwise. Each player draws the next tile from the wall, here', frames: [{ s: [7, 2], o: { draw: true, play: 0 }, ms: 2200 }] },
-      { cap: 'South draws, then discards', frames: [1, 2].map(p => ({ s: [7, 2], o: { draw: true, play: p }, ms: 1200 })) },
-      { cap: 'Then West, then North: the wall is drawn clockwise', frames: [3, 4, 5, 6].map(p => ({ s: [7, 2], o: { draw: true, play: p }, ms: p === 6 ? 2600 : 1200 })) },
+      { cap: 'The dealer discards first', frames: [{ s: [7, 2], ms: 1200 }] },
+      { cap: 'Turns go counter-clockwise. Each player draws the next tile from the wall, here', frames: [{ s: [7, 2], o: { draw: true, play: 0 }, ms: 1000 }] },
+      { cap: 'South draws, then discards', frames: [1, 2].map(p => ({ s: [7, 2], o: { draw: true, play: p }, ms: 1000 })) },
+      { cap: 'Then West, then North: the wall is drawn clockwise', frames: [3, 4, 5, 6].map(p => ({ s: [7, 2], o: { draw: true, play: p }, ms: p === 6 ? 2600 : 1000 })) },
     ],
   };
 
