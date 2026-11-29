@@ -131,7 +131,6 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; font-weight: 600; letter-sp
 .vrow .stepper button { width: 32px; height: 32px; background: var(--pill); font-size: 18px; }
 .vrow .stepper button:hover { background: var(--pill-hover); }
 .vrow .stepper output { min-width: 36px; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--text); }
-.vrow .roll { margin-top: 14px; }
 /* Next step, at the bottom of the open step: small and dark, like a chip that's on */
 .next-step { display: inline-flex; margin-top: 22px; padding: 10px 16px; border-radius: 32px; background: var(--text); color: #fff;
              font-size: 14px; line-height: 18px; font-weight: 500; transition: transform .15s ease, opacity .15s ease; }
@@ -145,13 +144,19 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; font-weight: 600; letter-sp
 .stepper output { min-width: 30px; text-align: center; font-size: 17px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .say .choose:first-child, .vrow .full .choose:first-child { margin-top: 2px; }
 p.after { margin-top: 14px; }
-/* the roll, small: three little dice and where the count lands */
-.roll { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
-.mini-dice { display: flex; gap: 6px; flex: none; }
+/* the roll, small, as in Figma's Setup / Roll: in a beige box, three little dice in a loose heap (overlapping, each
+   tipped a little) and where the count lands, the seat in red */
+.roll { display: flex; width: fit-content; align-items: center; gap: 8px; margin-top: 14px; padding: 16px 20px 16px 16px; border-radius: 16px;
+        background: var(--beige); }
+.mini-dice { display: flex; flex: none; }
+.mini-dice .die + .die { margin-left: -6px; }
+.mini-dice .die:nth-child(1) { transform: rotate(-2deg); }
+.mini-dice .die:nth-child(2) { transform: rotate(-4deg); }
+.mini-dice .die:nth-child(3) { transform: translateY(2px) rotate(4deg); }
 .die.sm { width: 28px; height: 28px; margin-bottom: 4px; padding: 4px; border-radius: 8px; cursor: default;
           box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05), 0 3px 0 var(--edge), 0 4px 0 #c2c2ba, 0 5px 8px rgba(0, 0, 0, .1); }
-.die.sm:hover { transform: none; }
-.roll-t { font-size: 17px; line-height: 22px; font-weight: 500; color: var(--fg); letter-spacing: -.012em; }
+.roll-t { font-size: 14px; line-height: 22px; font-weight: 500; color: var(--text); letter-spacing: -.012em; }
+.roll-t .seat { color: var(--red); }
 .btn.again { margin-top: 16px; flex: none; width: 100%; }
 .hand-note { font-size: 13px; line-height: 18px; color: var(--muted); background: var(--felt); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
 .hand-note b { color: var(--text); font-weight: 600; }

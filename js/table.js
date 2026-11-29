@@ -494,7 +494,9 @@ const TABLE = (() => {
         const turn = step === 7 && sub === 2 && opt.play !== undefined ? phys(TURNS[Math.max(0, Math.ceil(opt.play / 2) - 1)]) : null;
         SEAT_AT.forEach((_, s) => {
           const wind = (s - D + 4) % 4, dealer = wind === 0;
-          const hot = turn !== null ? s === turn : dealer || (((step === 4 && sub === 2) || step === 5) && s === bs);
+          // finding the wall, only the wall's player lights up once the count lands there (not the dealer, as in Figma);
+          // breaking it, the dealer and that player
+          const hot = turn !== null ? s === turn : step === 4 ? sub === 2 && s === bs : dealer || (step === 5 && s === bs);
           o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6));
         });
       }

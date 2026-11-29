@@ -14,7 +14,7 @@ const STEPS = [
     later: { same: 'The dealer deals again. They roll three dice and add them up.',
              new: 'The new dealer (East) rolls three dice and adds them up.' } },
   { t: 'Find the wall', s: 'Count round from the dealer', tl: 'wall',
-    text: 'Count the players counter-clockwise, starting with the dealer as 1, until the count reaches the dice total. That player’s wall is the one to break.' },
+    text: 'Count the players counter-clockwise, starting with the dealer as 1, until the count reaches the dice total.' },
   { t: 'Break the wall', s: 'Count stacks from the right end', tl: 'split',
     text: 'On that wall, count the same number of stacks from its right end, and split it there.' },
   { t: 'Deal', s: '2 stacks at a time: 14 and 13', tl: 'deal',
