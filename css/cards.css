@@ -1,1 +1,26 @@
-/* The card-list mock-up (cards.html): everything it shows is now in style.css (the cards are the app's default) */
+/* The step-layout lab (cards.html): the app as it is, plus a switcher at the bottom of the screen to try other ways of
+   laying out the steps (js/lab.js). Nothing here is used by the app itself (index.html). */
+
+/* the switcher: a small segmented control floating at the bottom, once past the starting screen */
+.lab { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; transform: translateX(-50%);
+       display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .92);
+       -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+       box-shadow: 0 6px 20px rgba(0, 0, 0, .1), 0 0 0 1px rgba(0, 0, 0, .05); transition: opacity .3s var(--ease); }
+.app.start ~ .lab, .app.start .lab { opacity: 0; pointer-events: none; }
+.lab button { padding: 7px 12px; border-radius: 999px; font-size: 13px; line-height: 16px; font-weight: 500; color: #6c6c6c; white-space: nowrap; }
+.lab button[aria-pressed="true"] { background: var(--text); color: #fff; }
+
+/* ── Timeline · Up next ──
+   No Next step button in the open step. Instead the step after it is the one thing that looks tappable: raised on a
+   white card (a smaller version of the open one), a red "Up next" over its title, and a chevron at its right. */
+.upnext .vrow .next-step:not(.again) { display: none; }
+.upnext .vrow.on + .vrow { margin-top: 10px; background: #fff; border-radius: 16px;
+                           box-shadow: 0 2px 10px rgba(0, 0, 0, .06), 0 0 0 1px rgba(0, 0, 0, .035); }
+.upnext .vrow.on + .vrow .pick { padding: 12px 16px 12px 16px; transition: transform .15s var(--ease); }
+.upnext .vrow.on + .vrow .pick:active { transform: scale(.98); }
+.upnext .vrow.on + .vrow b { display: flex; flex-direction: column; }
+.upnext .vrow.on + .vrow b::before { content: "Up next"; margin-bottom: 2px; font-family: "SF Pro Display", -apple-system, system-ui, sans-serif;
+                                     font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0; color: var(--red-700); }
+.upnext .vrow.on + .vrow .pick::after { content: ""; flex: none; margin-left: auto; margin-right: 4px; width: 8px; height: 8px;
+                                        border-top: 1.5px solid #8c8c8c; border-right: 1.5px solid #8c8c8c; transform: rotate(45deg); }
+.upnext .vrow.on + .vrow + .vrow { margin-top: 10px; }   /* (the same room under the card as over it) */
