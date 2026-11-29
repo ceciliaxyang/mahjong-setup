@@ -44,12 +44,15 @@ ol { list-style: none; }
 .visual.bare > svg { top: calc(52px + env(safe-area-inset-top)); bottom: 8px; height: calc(100% - 60px - env(safe-area-inset-top)); }
 
 /* the two views: the whole timeline, or one step at a time */
-/* the floating button that switches views: it names the view it goes to */
-.fab { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 8px;
-       padding: 12px 18px 12px 14px; border-radius: 100px; background: #fff; color: var(--text); font-size: 14px; line-height: 18px; font-weight: 500;
-       box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 6px 20px rgba(0, 0, 0, .16), 0 1px 3px rgba(0, 0, 0, .12); transition: transform .15s ease, bottom .3s var(--ease); }
-.fab:active { transform: scale(.96); }
-.fab svg { width: 16px; height: 16px; flex: none; }
+/* the floating toggle between the two views: two icons, the current one filled */
+.fab { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 3; display: flex; gap: 2px; padding: 4px;
+       border-radius: 100px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 6px 20px rgba(0, 0, 0, .16), 0 1px 3px rgba(0, 0, 0, .12);
+       transition: bottom .3s var(--ease); }
+.fab button { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--muted);
+              transition: background .2s var(--ease), color .2s var(--ease), transform .15s ease; }
+.fab button:active { transform: scale(.92); }
+.fab button[aria-pressed="true"] { background: var(--text); color: #fff; }
+.fab svg { width: 16px; height: 16px; }
 .panel.stepview .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }   /* above Back / Next */
 #timeline { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }      /* room under the last step */
 .pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
@@ -167,6 +170,7 @@ p.after { margin-top: 14px; }
 .stk .fc { transition: transform .5s var(--ease); }
 .stk.single .fc { transform: translateY(4.6px); }   /* one tile's thickness (T in table.js) */
 .stk.single .l2 { opacity: 0; }
+.stk.covered .l1, .stk.covered .l2 { opacity: 0; }   /* a side-wall stack's edge, hidden by the stack in front */
 /* stacks turn about their own middle when they're loose (shuffling, piles) */
 .stk { transform-box: fill-box; transform-origin: center; transition: fill .35s var(--ease), opacity .45s var(--ease), transform .65s var(--ease); }
 /* things that arrive in an animation: they pop in, or (the discard) slide up from your hand */

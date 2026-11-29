@@ -106,10 +106,11 @@ const say = i => STEPS[i].winner ? `${extra(i)}<p class="after">${STEPS[i].text}
 function render() {
   const { step, view } = state, st = STEPS[step];
 
-  // the floating button offers the other view
-  const fab = $('#fab');
-  fab.dataset.arg = 1 - view;
-  fab.innerHTML = view === 0 ? `${ICONS.step}Step by step` : `${ICONS.list}All steps`;
+  // the floating toggle: all steps or one at a time, the current one filled
+  document.querySelectorAll('#fab button').forEach((b, v) => {
+    if (!b.firstChild) b.innerHTML = v === 0 ? ICONS.list : ICONS.step;
+    b.setAttribute('aria-pressed', v === view);
+  });
   $('.panel').classList.toggle('stepview', view === 1);
   $('#timeline').hidden = view !== 0;
   $('#detail').hidden = view !== 1;

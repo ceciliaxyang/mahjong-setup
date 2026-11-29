@@ -23,7 +23,10 @@
     <div class="pane" id="timeline" aria-label="All the steps"></div>
     <div class="pane" id="detail" aria-label="One step"></div>
     <!-- switches between the two views -->
-    <button class="fab" id="fab" data-act="view"></button>
+    <div class="fab" id="fab" role="group" aria-label="View">
+      <button data-act="view" data-arg="0" aria-label="All steps"></button>
+      <button data-act="view" data-arg="1" aria-label="Step by step"></button>
+    </div>
   </section>
 </main>
 <script src="js/content.js"></script>

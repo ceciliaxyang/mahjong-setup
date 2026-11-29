@@ -47,7 +47,7 @@ const TABLE = (() => {
     `<g class="fc"><rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
     `<rect x="${x + 1}" y="${y + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/></g></g>`;
   // one loose tile of the top layer (drawn around 0, 0): a face and one tile's side
-  const tile = (w, h) => `<g class="stk single-tile">${side(-w / 2, h / 2, w, 'l1')}<g class="fc"><rect class="face" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
+  const tile = (w, h, covered = false) => `<g class="stk single-tile${covered ? ' covered' : ''}">${side(-w / 2, h / 2, w, 'l1')}<g class="fc"><rect class="face" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="1.8" fill="url(#jade)"/>` +
     `<rect x="${-w / 2 + 1}" y="${-h / 2 + .5}" width="${w - 2}" height=".8" rx=".4" fill="rgba(150,235,200,.45)"/></g></g>`;
   const centre = (s, i) => { const [x, y, w, h] = stackRect(s, i); return [x + w / 2, y + h / 2]; };
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
@@ -129,9 +129,13 @@ const TABLE = (() => {
       this.over = svg.querySelector('.over');
       this.walls = []; this.stacks = [];
       const walls = svg.querySelector('.walls');
+      // the four walls go in from the back of the table forward (West, then the side walls, then the dealer's own),
+      // so a nearer wall always covers the edge of one behind it
+      const groups = [0, 1, 2, 3].map(() => document.createElementNS(NS, 'g'));
+      [2, 1, 3, 0].forEach(s => walls.appendChild(groups[s]));
       for (let s = 0; s < 4; s++) {
-        const wg = document.createElementNS(NS, 'g');
-        wg.setAttribute('class', 'wall'); walls.appendChild(wg); this.walls.push(wg);
+        const wg = groups[s];
+        wg.setAttribute('class', 'wall'); this.walls.push(wg);
         // draw each wall from the back of the table forward, so every stack's edge sits over the one behind it
         const order = [...Array(18).keys()];
         if (s === 1) order.reverse();
@@ -208,6 +212,7 @@ const TABLE = (() => {
       const dealt = new Set(seq.slice(0, full).map(([s, i]) => s + ':' + i));
 
       // the walls (and, before they exist, the loose tiles)
+      const look = [[], [], [], []];   // each stack's opacity, offset and height, to work out which edges show
       for (let s = 0; s < 4; s++) {
         const building = step === 2 && sub >= 1;
         const [ox, oy] = building ? OUT[s] : [0, 0];
@@ -232,19 +237,35 @@ const TABLE = (() => {
           top.style.strokeWidth = counted ? '1.4' : '0';
           g.style.opacity = op;
           g.style.transform = `translate(${shift[0]}px, ${shift[1]}px) rotate(${r}deg)`;
+          look[s][i] = { op, shift: shift.join(','), single: g.classList.contains('single') };
         }
       }
+      // In the side walls the stacks run toward you, one in front of the next, so a stack's edge is hidden by the
+      // stack in front of it (otherwise it peeks out between them as stripes). It shows only where nothing stands in
+      // front: at the near end, or once that stack has been taken or moved apart at the split.
+      const walled = step >= 3 || (step === 2 && sub >= 1);
+      [1, 3].forEach(s => {
+        for (let i = 0; i < 18; i++) {
+          const ni = s === 1 ? i - 1 : i + 1, me = look[s][i], nb = look[s][ni];
+          const hidden = walled && !!nb && !nb.single && nb.shift === me.shift && nb.op >= me.op;
+          this.stacks[s][i].classList.toggle('covered', hidden);
+        }
+      });
 
       const opt = o; o = '';
 
       // the top layer of each wall, as its own tiles: loose in the scattered group until it's placed on its row
       if (opt.layers && step >= 1 && step <= 3) {
-        for (let s = 0; s < 4; s++) for (let i = 0; i < 18; i++) {
+        // back of the table first, and each side wall from its far end, so nearer tiles cover the edges behind them
+        for (const s of [2, 1, 3, 0]) for (let n = 0; n < 18; n++) {
+          const i = s === 1 ? 17 - n : n;
           const [, , w, h] = stackRect(s, i), [cx, cy] = centre(s, i);
-          let x, y, r = 0;
+          let x, y, r = 0, placed = false;
           if (step === 1 || (step === 2 && sub <= 1)) [x, y, r] = loose(1, 1, { seed: (opt.seed || 0) + 3 }, s, i);
-          else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy; }
-          o += K(`top${s}-${i}`, x, y, tile(w, h), { r });
+          else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy; placed = true; }
+          // on a side wall, a placed tile's edge shows only at the near end
+          const covered = placed && s % 2 === 1 && i !== (s === 1 ? 0 : 17);
+          o += K(`top${s}-${i}`, x, y, tile(w, h, covered), { r });
         }
       }
 
@@ -322,7 +343,7 @@ const TABLE = (() => {
           const [ws, wi] = seq[Math.min(m, 26)], [x, y] = centre(ws, wi);
           return [x, y];
         };
-        const tw = 12, th = 17, row = 290 + th / 2;
+        const tw = 11, th = 16.5, row = 297 + th / 2;   // below the side walls' near ends, edges and all
         // the others' tiles, face down: lengthwise along their side of the table, short enough (with their edge)
         // not to overlap the next one
         const HANDBACK = [null, back(-6, -2.8, 12, 5.6), back(-4, -5, 8, 10), back(-6, -2.8, 12, 5.6)];
@@ -336,7 +357,7 @@ const TABLE = (() => {
             for (let j = 0; j < Math.min(cnt, flowering ? 12 : cnt); j++) o += K(`h0-${j}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: fromStack(0, j) });
             if (flowering) {
               const tail = centre(bs, bi);
-              FLOWERS.forEach((k, f) => o += K(`h0-${12 + f}`, x0 + (inRow + f) * (tw + 1) + 6, row - 4, face(-tw / 2, -th / 2, tw, th, k)));
+              FLOWERS.forEach((k, f) => o += K(`h0-${12 + f}`, x0 + (inRow + f) * (tw + 1) + 6, row, face(-tw / 2, -th / 2, tw, th, k)));
               if (sub >= 1) [12, 13].forEach((j, f) => {
                 o += discarding && j === 13 ? K(`rep${f}`, ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[j]), { sc: 1.4 })
                   : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: tail });
