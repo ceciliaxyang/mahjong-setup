@@ -333,8 +333,8 @@ p.after { margin-top: 14px; }
 .cards .vrow.on b { font-size: 24px; line-height: 26px; }
 .cards .vrow .full > div { padding: 0 16px 0 52px; }        /* lined up with the title (16 + 24 + 12) */
 .cards .vrow.on .full > div { padding-top: 4px; padding-bottom: 12px; }   /* 4 under the header, as in Figma */
-/* no Next step buttons on the cards: tap a card to go to that step (Start the next hand, on the last card, stays) */
-.cards .vrow .next-step:not(.again) { display: none; }
+/* no Next step buttons: tap a step to go to it (Start the next hand, on the last step, stays) */
+.vrow .next-step:not(.again) { display: none; }   /* (cards and timeline alike) */
 
 /* ═════════ developer settings ═════════ */
 .dev-link { display: block; width: 100%; height: 72px; margin: 8px 0 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }   /* invisible (app.js); quick taps don't zoom the page or select anything */
