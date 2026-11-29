@@ -118,9 +118,7 @@ html:has(.app.start) body { background: var(--beige); }
 /* timeline: all the steps down a line; only the selected one opens to its instruction */
 .tl { position: relative; }
 /* As in Figma (step 2): rows 16 apart, the selected step a white card with a soft shadow */
-/* the line runs from the first step's circle on past the last one, to the bottom of the list's scroll (so, scrolled to the end,
-   the bottom of the screen): under the last step, the hidden developer strip (8 + 72) and the room kept under it */
-.tl::before { content: ""; position: absolute; left: 28.5px; top: 22px; bottom: calc(-164px - env(safe-area-inset-bottom)); width: 1px; background: #dfdcd6; }
+.tl::before { content: ""; position: absolute; left: 28.5px; top: 22px; bottom: 22px; width: 1px; background: #dfdcd6; }
 .tl > li + li { margin-top: 16px; }
 .vrow { position: relative; border-radius: 20px; transition: background .25s var(--ease), box-shadow .25s var(--ease), padding .25s var(--ease); }
 .vrow.on { background: #fff; padding: 16px 0; box-shadow: 0 8px 24px rgba(0, 0, 0, .1), 0 2px 16px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .02); }
@@ -373,8 +371,7 @@ p.after { margin-top: 14px; }
   .pane { padding: 20px 28px 32px; }
   /* the steps sit in the middle of the window, top to bottom (from the top once they're taller than it) */
   #timeline { display: flex; flex-direction: column; }
-  #timeline { padding-bottom: 32px; }
-  .tl::before { bottom: 22px; }   /* (the steps sit in a panel here: the line stops at the last step) */   /* (no floating switch here for now, so no room kept for it) */
+  #timeline { padding-bottom: 32px; }   /* (no floating switch here for now, so no room kept for it) */
   #timeline > .note-slot { margin-top: auto; }   /* (with the hand note, when there is one, as one group) */
   #timeline > .tl { margin-bottom: auto; }
   #detail { padding: 20px 32px 32px; }
