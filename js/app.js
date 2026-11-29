@@ -242,8 +242,8 @@ function intro() {
 $('#go').addEventListener('click', () => {
   flipping.forEach(clearTimeout); if (mixing) mixing.stop(); mixing = null;
   svg.classList.remove('faceup', 'flipping', 'pushing');
-  // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer
-  Object.assign(state, { step: 0, view: 0, hand: 1, prev: null, winner: 'you', dealerSeat: 0 }); table.dealer = 0; table.laterHand = false;
+  // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
+  Object.assign(state, { step: 0, view: 0, hand: 1, prev: null, winner: 'you', dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
   save(); render();
   $('.app').classList.remove('start');
   picture(0, 'glide');   // the tiles glide into the first step's heap as the picture settles, then the wall gets built
