@@ -74,16 +74,18 @@ function picture(i, how) {
   fading = setTimeout(() => { fading = null; start(); svg.getBoundingClientRect(); svg.classList.remove('fade'); }, 200);
 }
 
+// the picture's play, pause and replay icons are Figma's (Setup / Play button); replay is a word with its icon
 const ICONS = {
-  pause: '<svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="2.8" height="9" rx=".8" fill="currentColor"/><rect x="7.2" y="1.5" width="2.8" height="9" rx=".8" fill="currentColor"/></svg>',
-  play: '<svg viewBox="0 0 12 12"><path d="M2.5 1.2v9.6L10.6 6z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 8 11"><path d="M7.5 0V10.5H4.5V0H7.5ZM3 0V10.5H0V0H3Z" fill="currentColor"/></svg>',
+  play: '<svg viewBox="0 0 10 11"><path d="M1.128.102C.955.002.753-.026.559.025.399.067.257.161.156.292.055.424 0 .585 0 .75v9.195c0 .132.035.261.101.375.066.114.161.209.276.274.114.066.244.1.376.1.132 0 .261-.035.375-.101l7.881-4.598c.113-.066.206-.161.271-.274.065-.114.1-.242.1-.373 0-.131-.034-.26-.099-.373-.065-.114-.159-.208-.272-.275L1.128.102Z" fill="currentColor"/></svg>',
   list: '<svg viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3.5" r="1.6"/><circle cx="3" cy="8" r="1.6"/><circle cx="3" cy="12.5" r="1.6"/><rect x="6.5" y="2.7" width="8" height="1.6" rx=".8"/><rect x="6.5" y="7.2" width="8" height="1.6" rx=".8"/><rect x="6.5" y="11.7" width="8" height="1.6" rx=".8"/></g></svg>',
   step: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2" width="11" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="6" height="1.6" rx=".8" fill="currentColor"/><rect x="5" y="8.2" width="4" height="1.6" rx=".8" fill="currentColor"/></svg>',
-  replay: '<svg viewBox="0 0 12 12"><path d="M2.2 6a3.8 3.8 0 1 0 1.2-2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2.6.9v2.8h2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  replay: '<svg viewBox="0 0 11 11"><path d="M1.5 0V1.577A5.25 5.25 0 1 1 .054 6.002H1.575A3.75 3.75 0 1 0 2.25 3H4.5V4.5H1.5A1.5 1.5 0 0 1 .004 3.113L0 3V0H1.5Z" fill="currentColor"/></svg><span>Replay</span>',
 };
 function controls() {
   const b = $('#pp'), kind = !player ? 'play' : player.playing ? 'pause' : player.atEnd() ? 'replay' : 'play';
   b.innerHTML = ICONS[kind];
+  b.classList.toggle('word', kind === 'replay');
   b.setAttribute('aria-label', { pause: 'Pause', play: 'Play', replay: 'Play again' }[kind]);
 }
 $('#pp').addEventListener('click', () => {
@@ -153,15 +155,30 @@ function render() {
     else row.removeAttribute('aria-current');
     full.inert = !on;
   });
-  // keep the open step in view once it has opened
+  // keep the whole open step in view (Next step included, clear of the floating view switch) once it has finished
+  // opening: measured as it settles, so a card that's still growing isn't taken for its final size
   // (scrolled by hand, up and down only: scrollIntoView could also push the panel sideways on iPhone)
-  if (view === 0) setTimeout(() => {
-    const row = tl.querySelector('.vrow.on'); if (!row) return;
-    const top = row.getBoundingClientRect().top - tl.getBoundingClientRect().top + tl.scrollTop, bottom = top + row.offsetHeight + 80;   // 80: room for the floating button
-    if (top < tl.scrollTop) tl.scrollTo({ top: top - 8, behavior: 'smooth' });
-    else if (bottom > tl.scrollTop + tl.clientHeight) tl.scrollTo({ top: bottom - tl.clientHeight, behavior: 'smooth' });
-    $('.panel').scrollLeft = 0; tl.scrollLeft = 0;
-  }, 320);
+  if (view === 0) {
+    const row = tl.querySelector('.vrow.on');
+    const show = () => {   // (it only scrolls when it needs to)
+      if (!row || !row.classList.contains('on')) return;
+      const top = row.getBoundingClientRect().top - tl.getBoundingClientRect().top + tl.scrollTop, bottom = top + row.offsetHeight + 88;   // 88: room for the floating switch
+      // (its top kept below the list's faded top edge, 32 deep)
+      if (top < tl.scrollTop + 32 && tl.scrollTop > 0) tl.scrollTo({ top: Math.max(0, top - 32), behavior: 'smooth' });
+      else if (bottom > tl.scrollTop + tl.clientHeight) tl.scrollTo({ top: Math.min(top - 32, bottom - tl.clientHeight), behavior: 'smooth' });
+      // (only when it has moved sideways: setting it at all would stop the smooth scroll above)
+      if ($('.panel').scrollLeft) $('.panel').scrollLeft = 0;
+      if (tl.scrollLeft) tl.scrollLeft = 0;
+    };
+    // watch the card while it opens: each time it grows, check again once it has held still a moment
+    if (row) {
+      let t = 0;
+      const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(show, 80); });
+      ro.observe(row);
+      setTimeout(() => ro.disconnect(), 2500);
+      t = setTimeout(show, 80);
+    }
+  }
 
   // step by step
   $('#detail').innerHTML = `
@@ -174,6 +191,8 @@ function render() {
     </div>`;
 }
 
+// the list fades out at its top only once it has been scrolled
+document.querySelectorAll('.pane').forEach(p => p.addEventListener('scroll', () => p.classList.toggle('scrolled', p.scrollTop > 2), { passive: true }));
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   act(el.dataset.act, el.dataset.arg === undefined ? undefined : +el.dataset.arg);

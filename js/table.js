@@ -267,7 +267,7 @@ const TABLE = (() => {
     const words = dealer ? 'East · Dealer' : SEATS[wind];
     const lines = s % 2 && dealer ? words.split(' · ') : [words];
     const name = `font-size="14" font-weight="500" letter-spacing="-.002em" fill="#222"`;   // 12px, as in Figma's Setup / Player label
-    const inner = `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .6)'}"/>` +
+    const inner = `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .4)'}"/>` +
       text(0, 4.1, WINDS[wind], `font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`) +
       lines.map((l, j) => text(0, 38.8 + j * 14, l, name)).join('');
     return K(`seat${s}:${words}:${hot}`, x, y, inner, { r: SEAT_ROT[s] });

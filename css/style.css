@@ -34,6 +34,14 @@ ol { list-style: none; }
             background: rgba(0, 0, 0, .06); color: var(--text); }
 .here .pp:hover { background: rgba(0, 0, 0, .1); }
 .here .pp svg { width: 11px; height: 11px; }
+/* as in Figma: the button sits at the picture's bottom right; once an animation has played, it's the word Replay
+   with its icon, no circle */
+.visual.bare .here { top: auto; bottom: 15px; right: 19px; }
+.visual.bare .here .pp { margin-right: 0; }
+.here .pp.word { width: auto; border-radius: 16px; padding: 0 2px; display: flex; align-items: center; gap: 4px; background: none;
+                 font-size: 12px; line-height: 10px; font-weight: 500; letter-spacing: -.002em; color: var(--text); }
+.here .pp.word:hover { background: none; opacity: .7; }
+.here .pp.word svg { width: 11px; height: 11px; }
 .here { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; align-items: center;
         gap: 8px; z-index: 1; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text); }
 .here .n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center;
@@ -84,10 +92,10 @@ html:has(.app.start) body { background: var(--beige); }
 .fab button[aria-pressed="true"] { background: var(--text); color: #fff; }
 .fab svg { width: 16px; height: 16px; }
 .panel.stepview .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }   /* above Back / Next */
-/* steps scrolled up fade out at the top of the list instead of being cut off under the picture (at rest the first
-   step sits 39 down, below the fade) */
-.pane { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px); mask-image: linear-gradient(to bottom, transparent, #000 32px); }
-#timeline { padding-top: 39px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }   /* 39 under the picture, as in Figma */      /* room under the last step */
+/* steps scrolled up fade out at the top of the list instead of being cut off under the picture (only once it's
+   scrolled: at rest the first step sits right at the top) */
+.pane.scrolled { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px); mask-image: linear-gradient(to bottom, transparent, #000 32px); }
+#timeline { padding-top: 12px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }   /* 12 under the picture, as in Figma */      /* room under the last step */
 .pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
 .pane[hidden] { display: none !important; }
 
