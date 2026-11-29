@@ -5,6 +5,8 @@
 
 const ANIM = (() => {
   const total = d => d[0] + d[1] + d[2];
+  // a move in play (Start playing): p is the move; -p, the moment before it, when the next player's turn comes up
+  const up = p => p < 0 ? { draw: true, play: -p - 1, up: true } : { draw: true, play: p };
   const seat = d => SEATS[(total(d) - 1) % 4];
   // made-up dice for the tumble, before they land
   const TUMBLE = [[2, 6, 4], [5, 1, 3], [6, 3, 1], [1, 4, 6], [4, 2, 5], [3, 6, 2]];
@@ -65,9 +67,9 @@ const ANIM = (() => {
       { cap: 'Ready to play', frames: [{ s: [7, 1], o: { settled: true }, ms: 1200 }] },
       { cap: 'The dealer discards first', frames: [{ s: [7, 2], ms: 1200 }] },
       { cap: 'Turns go counter-clockwise. Each player draws the next tile from the wall, here', frames: [{ s: [7, 2], o: { draw: true, play: 0 }, ms: 1000 }] },
-      // (a little longer after each discard, before the next player draws: 1.4s)
-      { cap: 'South draws, then discards', frames: [1, 2].map(p => ({ s: [7, 2], o: { draw: true, play: p }, ms: p === 2 ? 1400 : 1000 })) },
-      { cap: 'Then West, then North: the wall is drawn clockwise', frames: [3, 4, 5, 6].map(p => ({ s: [7, 2], o: { draw: true, play: p }, ms: p === 6 ? 2600 : p === 4 ? 1400 : 1000 })) },
+      // each player's name turns red first (up: it's their turn), then a moment later they draw
+      { cap: 'South draws, then discards', frames: [-1, 1, 2].map(p => ({ s: [7, 2], o: up(p), ms: p < 0 ? 800 : p === 2 ? 900 : 1000 })) },
+      { cap: 'Then West, then North: the wall is drawn clockwise', frames: [-3, 3, 4, -5, 5, 6].map(p => ({ s: [7, 2], o: up(p), ms: p < 0 ? 800 : p === 6 ? 2600 : p === 4 ? 900 : 1000 })) },
     ],
   };
 

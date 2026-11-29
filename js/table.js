@@ -633,7 +633,8 @@ const TABLE = (() => {
       } else if (step >= 4 || (this.laterHand && step >= 1)) {   // no seat names while the walls are built, until the dealer is known (from the second hand on)
         // during play, whoever's turn it is lights up
         // (the dealer first, while they make the first discard; then each player as they draw and discard)
-        const turn = step === 7 && sub === 2 ? (opt.play ? phys(TURNS[Math.ceil(opt.play / 2) - 1]) : D) : null;
+        const turn = step === 7 && sub === 2 ? (opt.up ? phys(TURNS[opt.play / 2])   // (up: the next player's turn has come, before they draw)
+          : opt.play ? phys(TURNS[Math.ceil(opt.play / 2) - 1]) : D) : null;
         // dealing: whoever took the latest tiles (seats counted from the dealer): 4 tiles each for three rounds, then
         // one each, then the dealer's extra one
         const dealt = step === 6 ? hands.reduce((a, b) => a + b, 0) : 0;
