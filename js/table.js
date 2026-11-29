@@ -311,6 +311,36 @@ const TABLE = (() => {
          `<g transform="translate(${x} ${y})">${pipsAt(n, s, 1)}</g>`;
     return o;
   }
+  /* Natural motion (a trial, switched on from the layout lab: view.natural). Pieces still move to the same places, but
+     not as one machine: a short move is quick and a long one takes longer, each piece sets off a moment apart (the same
+     moment every time: from its key), a tile lifts a touch as it travels and settles as it lands. Off, the CSS
+     transitions move everything at once, as before. */
+  const TF = /translate\(([-\d.]+)px, ([-\d.]+)px\)(?: rotate\(([-\d.]+)deg\))?(?: scale\(([-\d.]+)\))?/;
+  const parseTf = t => { const m = TF.exec(t || ''); return m && { x: +m[1], y: +m[2], r: +(m[3] || 0), s: +(m[4] || 1) }; };
+  const tfOf = ({ x, y, r, s }) => `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(4)})`;
+  const seedOf = key => { let h = 2166136261; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
+  function glide(view, el, to, key) {
+    const quiet = view.svg.classList.contains('snap') || view.svg.classList.contains('pushing');
+    if (!view.natural || quiet) { if (el._nat) { el._nat.cancel(); el._nat = null; } el.style.transform = to; return; }
+    const from = el.style.transform;
+    el.style.transform = to;
+    if (!from || from === to) return;
+    const a = parseTf(from), b = parseTf(to);
+    if (!a || !b) return;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d < .5 && Math.abs(b.r - a.r) < .5 && Math.abs(b.s - a.s) < .01) return;
+    if (el._nat) el._nat.cancel();
+    const dur = Math.min(820, 300 + d * 1.7), delay = seedOf(key) * Math.min(110, 30 + d * .6);
+    const lift = d > 14 ? 1.035 : 1, over = Math.min(1.6, d * .025), ux = d ? dx / d : 0, uy = d ? dy / d : 0;
+    const mid = { x: a.x + dx * .5, y: a.y + dy * .5, r: a.r + (b.r - a.r) * .55, s: ((a.s + b.s) / 2) * lift };
+    el._nat = el.animate([
+      { transform: tfOf(a), offset: 0 },
+      { transform: tfOf(mid), offset: .45, easing: 'cubic-bezier(.2, .5, .35, 1)' },
+      { transform: tfOf({ ...b, x: b.x + ux * over, y: b.y + uy * over }), offset: .82, easing: 'cubic-bezier(.3, 0, .4, 1)' },
+      { transform: tfOf(b), offset: 1 },
+    ], { duration: dur, delay, easing: 'cubic-bezier(.45, 0, .25, 1)', fill: 'backwards' });
+    el._nat.onfinish = () => { el._nat = null; };
+  }
   // one keyed piece at (x, y), optionally turned (r, degrees) and scaled (sc); from: [x, y] it flies in from
   const tf = (x, y, r = 0, sc = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sc})`;
   // path: a list of [x, y, r, sc] it travels through on arrival (a one-off motion, like a dice throw)
@@ -404,7 +434,7 @@ const TABLE = (() => {
         if (e) {
           old.delete(k);
           delete e.dataset.leaving; e.style.opacity = '';
-          e.style.transform = n.style.transform;
+          glide(this, e, n.style.transform, k);
           e.classList.toggle('float', n.classList.contains('float'));   // (its shadow eases out and back with it)
           if (e.innerHTML !== n.innerHTML) e.innerHTML = n.innerHTML;
         } else {
@@ -424,11 +454,11 @@ const TABLE = (() => {
         }
       });
       // let the browser see the new pieces where they start before sending them on (a layout read does it)
-      if (added.length) { this.over.getBoundingClientRect(); added.forEach(([n, to]) => { n.style.opacity = ''; n.style.transform = to; }); }
+      if (added.length) { this.over.getBoundingClientRect(); added.forEach(([n, to]) => { n.style.opacity = ''; glide(this, n, to, n.dataset.k); }); }
       old.forEach(e => {
         if (e.dataset.leaving) return;
         e.dataset.leaving = '1'; e.style.opacity = '0';
-        if (e.dataset.exit) e.style.transform = e.dataset.exit;
+        if (e.dataset.exit) glide(this, e, e.dataset.exit, e.dataset.k);
         setTimeout(() => { if (e.dataset.leaving) e.remove(); }, 450);
       });
     }
@@ -602,7 +632,7 @@ const TABLE = (() => {
           top.style.strokeWidth = counted ? '1.4' : '0';
           g.style.opacity = op;
           g.classList.toggle('gone', op < .1);
-          g.style.transform = `translate(${shift[0]}px, ${shift[1]}px) rotate(${r}deg)`;
+          glide(this, g, `translate(${shift[0]}px, ${shift[1]}px) rotate(${r}deg)`, `s${s}-${i}`);
         }
       }
 

@@ -105,7 +105,17 @@ const ANIM = (() => {
         else { this.playing = false; this.onEnd(); return; }
         this.show(m, f);
         this.tick();
-      }, this.frame().ms);
+      }, this.beat());
+    }
+    /* How long this frame holds. Natural motion (a trial, view.natural): a run of the same beat (counting round the table,
+       counting stacks, the deal) goes the way a person does it, a little slow to start, quicker once going, back to
+       an easy pace for the last one, and never exactly even (the same small give each time: from where it is). */
+    beat() {
+      const fr = this.frame(), frames = this.timeline[this.m].frames, n = frames.length;
+      if (!this.view.natural || n < 4 || (fr.o && fr.o.tumble) || this.f === n - 1) return fr.ms;
+      const u = this.f / (n - 2), shape = this.f === 0 ? 1.3 : 1.12 - .3 * Math.sin(Math.min(1, u) * Math.PI * .5) + (u > .85 ? .12 : 0);
+      const give = 1 + (((Math.sin((this.m + 1) * 12.9898 + this.f * 78.233) * 43758.5453) % 1 + 1) % 1 - .5) * .14;
+      return Math.round(fr.ms * shape * give);
     }
     play() { this.playing = true; this.tick(); }
     pause() { this.playing = false; clearTimeout(this.timer); }

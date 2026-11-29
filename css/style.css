@@ -291,6 +291,10 @@ p.after { margin-top: 14px; }
 .snap .stk, .snap .stk .fc, .snap .stk .sd polygon, .snap .over > g { transition: none !important; }
 /* every loose piece glides to its next place, and fades in or out */
 .over > g { transition: transform .6s var(--ease), opacity .4s var(--ease), filter .6s var(--ease); }
+/* natural motion (a trial, from the layout lab: table.js, glide): the pieces' moves are played one by one in script, so
+   the transitions here leave their position alone */
+.nat .stk { transition: fill .35s var(--ease), opacity .45s var(--ease); }
+.nat .over > g { transition: opacity .4s var(--ease), filter .6s var(--ease); }
 /* a tile floating over the table (the flower set aside while it's big): a soft shadow, well off down and to the right */
 .over > g.float { filter: drop-shadow(4px 10px 5px rgba(0, 0, 0, .22)); }
 /* the dice total, fading and sliding up in once the dice land */
