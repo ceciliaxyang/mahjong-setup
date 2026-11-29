@@ -425,10 +425,12 @@ const TABLE = (() => {
           o += seatLabel(s, dealer ? 'EAST · DEALER' : SEATS[wind].toUpperCase(), hot);
         });
       }
-      if (step === 0 && sub === 2) {   // counter-clockwise arrow
+      // the turn order goes counter-clockwise: a grey dashed arrow round the middle. While dealing it is there too, so
+      // it reads against the red arrow on the wall, which goes the other way (the wall is used up clockwise)
+      if ((step === 0 && sub === 2) || (step === 6 && tilesOut < 53)) {
         o += K('ccw', 0, 0, `<path d="M ${C + 46} ${C + 30} A 56 56 0 1 0 ${C + 30} ${C + 46}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 4"/>
               <path d="M ${C + 38} ${C + 25} l 9 6 l 3 -10" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`);
-        o += midLabel('counter-clockwise', C + 4, 11);
+        if (step === 0) o += midLabel('counter-clockwise', C + 4, 11);
       }
       // dice. A throw (opt.tumble) starts in the dealer's hand at the bottom of the table: each die flies up, spins,
       // bounces twice (it grows while it's in the air) and lands in a row, its face flickering until it settles.
