@@ -447,7 +447,8 @@ const TABLE = (() => {
       if (step === 5 && sub === 0) {
         const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);   // (lit stacks are outlined in red, above)
         const [ix, iy] = [[0, -22], [-26, 0], [0, 24], [26, 0]][bs];
-        o += K('lit', cx + ix, cy + iy, `<circle r="10" fill="var(--red)"/>` + text(0, 4, lit, 'font-size="11" font-weight="700" fill="#fff"'));
+        // a plain number, like the counts round the table, ticking over as the count goes along
+        o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, 'font-size="16" font-weight="700" fill="var(--red)"'), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
       }
       // hands: tiles fly from the wall stack they were taken from; the dealer's are face up, the others' stand
       if (step >= 6) {
@@ -502,7 +503,8 @@ const TABLE = (() => {
         }
         // during the deal, each player's total sits beside their hand
         if (step === 6) [[C + 104, 304], [298, C - 90], [C + 90, 40], [43, C + 90]].forEach(([x, y], s) => {
-          if (n[s]) o += K(`n${s}`, x, y, `<circle r="10" fill="var(--text)"/>` + text(0, 4, n[s], 'font-size="11" font-weight="700" fill="#fff"'));
+          // plain numbers, styled like the counts round the table, ticking over as each player's hand grows
+          if (n[s]) o += K(`n${s}:${n[s]}`, x, y, text(0, 5, n[s], 'font-size="16" font-weight="700" fill="var(--text)"'), { fade: true, from: [x, y + 8], exit: [x, y - 8] });
         });
       }
       // where to take tiles from, outlined in red with an arrow along the wall the way the taking goes: while dealing
