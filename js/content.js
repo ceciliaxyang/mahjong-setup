@@ -17,7 +17,7 @@ const STEPS = [
   { t: 'Break the wall', s: 'Count stacks from the right end', tl: 'split',
     text: 'On that wall, count the same number of stacks from its right end, and split it there.' },
   { t: 'Deal', s: '2 stacks at a time: 14 and 13', tl: 'deal',
-    text: 'Starting with the dealer, each player in turn takes 2 stacks from just left of the split. Go round 3 times. Then everyone takes 1 more tile, and the dealer takes 2. The dealer has 14, everyone else 13.' },
+    text: 'Starting with the dealer, each player in turn takes 2 stacks from just left of the split. Turns go counter-clockwise, but the wall is taken clockwise. Go round 3 times. Then everyone takes 1 more tile, and the dealer takes 2. The dealer has 14, everyone else 13.' },
   { t: 'Swap flowers', s: 'Replace from the end of the wall', tl: 'flowers',
     text: 'Put any flowers face up and replace each one from the end of the wall: the stack just right of the split.' },
   { t: 'Start playing', s: 'The dealer discards first', tl: 'start',
