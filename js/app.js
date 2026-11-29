@@ -185,17 +185,20 @@ document.addEventListener('keydown', e => {
 });
 
 /* ═════════ the starting screen ═════════
-   The tiles lie face up in a heap, flip face down, and keep getting mixed up (each mix is another heap the tiles glide to), as in
-   Mahjong Coach. Get started: the last mix is the first step's heap, the picture shrinks back to its place with the
+   The tiles lie face up in a heap, flip face down, and then hands keep mixing them, pushing groups of tiles about
+   without any ever sliding over another, as in Mahjong Coach (js/shuffle.js). Get started: the last mix is the first step's heap, the picture shrinks back to its place with the
    tiles in it, the steps come up underneath, and the wall gets built. */
 const MIXES = [3, 11, 5, 13, 9, 7];   // 7: the heap the first step starts from
+// the starting heap a little looser than the first step's, so the hands have room to push tiles about (packed as
+// tight, most pushes jam, and working them out takes too long on a phone)
+const SPREAD = 1.15;
 let mixing = null, flipping = [];
 function intro() {
   table.dealer = state.dealerSeat; table.laterHand = false;
   let k = 0;
   const mix = (snap, up = false) => {
     if (snap) svg.classList.add('snap');
-    table.render(1, 1, state.dice, { seed: MIXES[k % (MIXES.length - 1)], layers: true, up });
+    table.render(1, 1, state.dice, { seed: MIXES[k % (MIXES.length - 1)], layers: true, up, spread: SPREAD });
     if (snap) { svg.getBoundingClientRect(); requestAnimationFrame(() => svg.classList.remove('snap')); }
   };
   // the tiles start face up, then flip face down one after another, and then the mixing starts
@@ -205,12 +208,17 @@ function intro() {
   if (REDUCED) return;
   flipping = [
     setTimeout(() => { svg.classList.add('flipping'); svg.classList.remove('faceup'); }, 1400),
-    setTimeout(() => { svg.classList.remove('flipping'); mixing = setInterval(() => { k++; mix(false); }, 1300); }, 3600),
+    // then hands mix them, pushing groups of tiles about without any ever sliding over another (js/shuffle.js)
+    setTimeout(() => {
+      svg.classList.remove('flipping'); svg.classList.add('pushing');
+      const { E, T } = TABLE.parts, pieces = table.pieces(MIXES[0], SPREAD);
+      mixing = pushShuffle(pieces, (p, at) => table.movePiece(p, at), [E[0] * T, E[1] * T], 10);
+    }, 3600),
   ];
 }
 $('#go').addEventListener('click', () => {
-  flipping.forEach(clearTimeout); clearInterval(mixing); mixing = null;
-  svg.classList.remove('faceup', 'flipping');
+  flipping.forEach(clearTimeout); if (mixing) mixing.stop(); mixing = null;
+  svg.classList.remove('faceup', 'flipping', 'pushing');
   state.step = 0; state.view = 0; save(); render();
   $('.app').classList.remove('start');
   picture(0, 'glide');   // the tiles glide into the first step's heap as the picture settles, then the wall gets built

@@ -198,8 +198,8 @@ const TABLE = (() => {
       return [C + (col - 4) * 13, C + (row - 3.5) * 19, turn];
     }
     if (step === 1) {                                           // mixed up: the bottom layer's spots in the whole pile
-      const [x, y, r] = pile(o.seed || 0).bottom[g];
-      return [x, y, r + turn];
+      const [x, y, r] = pile(o.seed || 0).bottom[g], k = o.spread || 1;   // spread: the starting screen's looser heap
+      return [C + (x - C) * k, C + (y - C) * k, r + turn];
     }
     // each player's 36 tiles (18 stacks), gathered in front of them in two rows of nine
     const u = (i % 9 - 4) * 12, v = (Math.floor(i / 9) - .5) * 19;
@@ -345,10 +345,46 @@ const TABLE = (() => {
     // step, sub: where you are. dice: the three dice.
     // o (optional) draws the moments in between, for animations:
     //   seed: another shuffle layout · tumble, t: dice mid-roll, frame t · land: dice just landed
+    //   spread: the mixed-up heap that much looser (the starting screen: room for the hands to push tiles about)
     //   layers: show the two layers of each wall separately (the bottom row, then the top layer placed on it)
     //   up: the loose tiles face up (the starting screen; the svg's faceup class shows them, and taking it off flips them)
     //   count: how far the count round the table has got · lit: how many stacks counted from the right
     //   stacks, hands, label: how many stacks have been dealt, each hand's size, and the words in the middle
+    /* The start screen's push-shuffle (js/shuffle.js) moves the loose tiles itself, frame by frame. pieces(seed): every
+       loose tile of that heap (as render drew it: step 1, layers) as { x, y, rot, hw, hh }, x, y the middle of its
+       face, hw × hh its half size before turning. movePiece(p): draws a piece where it now is. A tile's sides follow
+       how it's turned, so they're redrawn once it has turned a couple of degrees. */
+    pieces(seed, spread = 1) {
+      const out = [], o = { seed, spread };
+      for (const [s, i] of WALL_ORDER) {
+        const [x, y, w, h] = stackRect(s, i), [lx, ly, r] = loose(1, 1, o, s, i);
+        out.push({ kind: 'stack', el: this.stacks[s][i], x: lx, y: ly, rot: r, hw: w / 2, hh: h / 2, rect: [x, y, w, h], drawn: r });
+      }
+      for (const [s, i] of WALL_ORDER) {
+        const [, , w, h] = stackRect(s, i);
+        let [x, y, r] = pile(seed).top[s * 18 + i]; if (s % 2) r += 90;
+        x = C + (x - C) * spread; y = C + (y - C) * spread;
+        out.push({ kind: 'top', el: this.over.querySelector(`[data-k="top${s}-${i}"]`), x, y, rot: r, hw: w / 2, hh: h / 2, rect: [0, 0, w, h], drawn: r });
+      }
+      return out.filter(p => p.el);
+    }
+    movePiece(p, at = p) {   // at: where it's drawn, if not exactly where it is ({ x, y, rot })
+      const [x0, y0, w, h] = p.rect, turned = Math.abs(at.rot - p.drawn) > 2;
+      if (p.kind === 'stack') {
+        const [cx, cy] = [x0 + w / 2, y0 + h / 2];
+        p.el.style.transform = `translate(${(at.x - cx - E[0] * T).toFixed(2)}px, ${(at.y - cy - E[1] * T).toFixed(2)}px) rotate(${at.rot.toFixed(2)}deg)`;
+        if (turned) {
+          const e = turnVec(E, -at.rot);
+          p.el.querySelector('.fc').style.transform = `translate(${(e[0] * T).toFixed(2)}px, ${(e[1] * T).toFixed(2)}px)`;
+          p.el.querySelector('.sd').innerHTML = body(x0, y0, w, h, RR, STACK2, at.rot);
+          p.el.dataset.r = `${at.rot}|false|false`; p.drawn = at.rot;
+        }
+      } else {
+        p.el.style.transform = `translate(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px) rotate(${at.rot.toFixed(2)}deg) scale(1)`;
+        if (turned) { p.el.firstChild.innerHTML = tile(w, h, at.rot); p.drawn = at.rot; }
+      }
+    }
+
     render(step, sub, dice, o = {}) {
       // the next hand keeps the table as play left it; only the seat names (and who deals) change
       if (step === 8) { o = { ...o, play: 6, nextHand: sub }; step = 7; sub = 2; }
@@ -427,7 +463,10 @@ const TABLE = (() => {
           let x, y, r = 0, placed = false;
           // the top layer: the rest of the full pile, then (once the first layer has gone to the walls) a smaller pile
           // the top layer stays in the middle of the heap until it goes onto the rows
-          if (step === 1 || (step === 2 && sub <= 1)) [x, y, r] = pile(opt.seed || 0).top[s * 18 + i];
+          if (step === 1 || (step === 2 && sub <= 1)) {
+            [x, y, r] = pile(opt.seed || 0).top[s * 18 + i];
+            if (step === 1 && opt.spread) { x = C + (x - C) * opt.spread; y = C + (y - C) * opt.spread; }
+          }
           else { const [ox, oy] = step === 2 ? OUT[s] : [0, 0]; x = cx + ox; y = cy + oy; placed = true; }
           if (!placed && s % 2) r += 90;   // side walls' tiles turn to match the others
           // once on its stack, only its top: the stack underneath (now 2 high) draws the sides

@@ -58,7 +58,9 @@ ol { list-style: none; }
 .panel > * { transition: opacity .4s var(--ease) .35s; }
 .app.start .visual.bare { height: 100dvh; min-height: 100dvh; background: var(--beige); }
 html:has(.app.start) body { background: var(--beige); }
-.app.start .visual.bare > svg { top: -92.5dvh; left: calc(50% - 87.5dvh); width: 175dvh; height: 175dvh; }
+/* (10dvh higher than the mock's heap: the looser heap the hands push about reaches further, and this keeps its lower
+   edge where the mock has it, clear of the name) */
+.app.start .visual.bare > svg { top: -102.5dvh; left: calc(50% - 87.5dvh); width: 175dvh; height: 175dvh; }
 .app.start .here, .app.start .panel > * { opacity: 0; pointer-events: none; transition: none; }
 .intro { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity .3s var(--ease), visibility 0s .3s; }
 .app:not(.start) .intro { opacity: 0; visibility: hidden; }
@@ -82,6 +84,9 @@ html:has(.app.start) body { background: var(--beige); }
 .fab button[aria-pressed="true"] { background: var(--text); color: #fff; }
 .fab svg { width: 16px; height: 16px; }
 .panel.stepview .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }   /* above Back / Next */
+/* steps scrolled up fade out at the top of the list instead of being cut off under the picture (at rest the first
+   step sits 39 down, below the fade) */
+.pane { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px); mask-image: linear-gradient(to bottom, transparent, #000 32px); }
 #timeline { padding-top: 39px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }   /* 39 under the picture, as in Figma */      /* room under the last step */
 .pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
 .pane[hidden] { display: none !important; }
@@ -238,6 +243,8 @@ p.after { margin-top: 14px; }
 .faceup .stk .up { opacity: 1; transition: none; }
 .flipping .stk .fc > * { transform-box: fill-box; transform-origin: center; animation: flip .4s var(--d, 0s) ease-in-out both; }
 @keyframes flip { 50% { transform: scaleX(0); } }
+/* while hands push the tiles about on the starting screen, every tile is drawn exactly where it is, frame by frame */
+.pushing .stk, .pushing .stk .fc, .pushing .over > g { transition: none !important; }
 .snap .stk, .snap .stk .fc, .snap .stk .sd polygon, .snap .over > g { transition: none !important; }
 /* every loose piece glides to its next place, and fades in or out */
 .over > g { transition: transform .6s var(--ease), opacity .4s var(--ease); }
