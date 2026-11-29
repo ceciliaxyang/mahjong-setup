@@ -3,7 +3,7 @@
   --line: #ddd; --hair: #ebebeb; --pill: #f2f2f2; --pill-hover: #e8e8e8; --red: #c8302c;
   --back: #0e6a4e; --face: #f7f7f5; --edge: #dcdcd6; --spring: cubic-bezier(.34, 1.56, .64, 1); --back-mid: #5e9c86; --back-soft: #e3f0eb; --felt: #f7f7f7;
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --beige: #f4f2ec; --title-green: #114e38; --start-red: #d7251c;   /* the starting screen */
+  --beige: #f4f2ec; --title-green: #114e38; --red-700: #d7251c;   /* the starting screen; --red-700: every main button */
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
@@ -66,7 +66,7 @@ html:has(.app.start) body { background: var(--beige); }
             color: var(--title-green); white-space: nowrap; }
 .intro p { margin-top: 12px; width: 260px; font-size: 16px; line-height: 18px; letter-spacing: -.2px; color: #6c6c6c; }
 .intro .btn { flex: none; margin-top: 32px; padding: 14px 40px; min-width: 168px; font-size: 16px; line-height: 20px; font-weight: 500;
-              background: var(--start-red); color: #fff; pointer-events: auto; }
+              color: #fff; pointer-events: auto; }
 
 /* the two views: the whole timeline, or one step at a time */
 /* the floating toggle between the two views: two icons, the current one filled */
@@ -90,12 +90,13 @@ html:has(.app.start) body { background: var(--beige); }
 .vrow.on { background: var(--pill); }
 .vrow .pick { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 9px; border-radius: 16px; }
 .vrow.on .pick { padding-top: 10px; }
-.vrow .dot { position: relative; z-index: 1; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--line);
-             color: var(--muted); display: grid; place-items: center; font-size: 12px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums;
+.vrow .dot { position: relative; z-index: 1; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px var(--line);
+             color: var(--muted); display: grid; place-items: center; font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums;
              transition: background .25s, color .25s, box-shadow .25s; }
 .vrow.on .dot { background: var(--text); color: #fff; box-shadow: none; }
-.vrow b { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--text); }
-.vrow.on b { font-size: 17px; line-height: 22px; font-weight: 600; color: var(--fg); letter-spacing: -.2px; }
+/* step titles in Instrument Serif, as in the Figma components (Setup/Step title, Setup/Step title selected) */
+.vrow b { font-family: "Instrument Serif", Georgia, serif; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--text); }
+.vrow.on b { font-size: 21px; line-height: 22px; font-weight: 400; color: var(--text); letter-spacing: -.012em; }
 .vrow .full { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease); }
 .vrow .full > div { overflow: hidden; padding: 0 14px 0 45px; }
 .vrow.on .full { grid-template-rows: 1fr; }
@@ -119,7 +120,7 @@ p.after { margin-top: 14px; }
 .die.sm { width: 28px; height: 28px; margin-bottom: 4px; padding: 4px; border-radius: 8px; cursor: default;
           box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05), 0 3px 0 var(--edge), 0 4px 0 #c2c2ba, 0 5px 8px rgba(0, 0, 0, .1); }
 .die.sm:hover { transform: none; }
-.roll-t { font-size: 17px; line-height: 22px; font-weight: 600; color: var(--fg); letter-spacing: -.2px; }
+.roll-t { font-size: 17px; line-height: 22px; font-weight: 500; color: var(--fg); letter-spacing: -.012em; }
 .btn.again { margin-top: 16px; flex: none; width: 100%; }
 .hand-note { font-size: 13px; line-height: 18px; color: var(--muted); background: var(--felt); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
 .hand-note b { color: var(--text); font-weight: 600; }
@@ -179,7 +180,7 @@ p.after { margin-top: 14px; }
 .subs li.cur p { color: var(--fg); font-weight: 500; cursor: default; }
 .nav { display: flex; gap: 10px; padding-top: 14px; position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 14px); }
 .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 24px; border-radius: 100px;
-       background: var(--text); color: #fff; font-size: 16px; line-height: 20px; font-weight: 500; white-space: nowrap;
+       background: var(--red-700); color: #fff; font-size: 16px; line-height: 20px; font-weight: 500; white-space: nowrap;
        transition: transform .15s ease, opacity .15s ease, background .15s ease; }
 .btn:hover { opacity: .85; }
 .btn:active { transform: scale(.97); }

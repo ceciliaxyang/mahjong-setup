@@ -258,7 +258,7 @@ const TABLE = (() => {
   // just under each name: where that player's hand total goes during the deal
   const UNDER_SEAT = [[C, 346], [330, C + 28], [C, 22], [10, C + 28]];
   const seatLabel = (s, words, hot) => {
-    const style = `font-size="11" font-weight="600" letter-spacing=".04em" fill="${hot ? 'var(--red)' : 'var(--muted)'}"`;
+    const style = `font-size="11" font-weight="600" letter-spacing="${hot ? '.04em' : '-.002em'}" fill="${hot ? 'var(--red)' : 'var(--muted)'}"`;   // as in Figma's Setup / Seat name
     const lines = s % 2 ? words.split(' · ') : [words];
     const inner = lines.length === 1 ? text(0, 4, words, style)
       : `<text text-anchor="middle" ${style}><tspan x="0" y="-2">${lines[0]}</tspan><tspan x="0" y="11">${lines[1]}</tspan></text>`;
