@@ -161,7 +161,8 @@ function controls() {
   // a picture that doesn't move (Next hand, until another player's picked as the winner: then the seat names go round,
   // worth watching again): no play, pause or replay, the control fades out; it fades back in for any picture that does
   // (style.css: .here.still)
-  const still = !!player && player.timeline.reduce((n, m) => n + m.frames.length, 0) <= 1;
+  // (also while the tiles finish flipping, after Get started: it fades in as step 1's picture starts)
+  const still = !!afterFlip || (!!player && player.timeline.reduce((n, m) => n + m.frames.length, 0) <= 1);
   $('#here').classList.toggle('still', still);
   b.tabIndex = still ? -1 : 0; b.setAttribute('aria-hidden', String(still));
 }
@@ -411,6 +412,7 @@ $('#go').addEventListener('click', () => {
   // the tiles glide into the first step's heap as the picture settles, then the wall gets built
   if (waitFlip) {
     afterFlip = () => { afterFlip = null; flipping = []; svg.classList.remove('faceup'); picture(0, 'glide'); };
+    controls();   // (no play control until then)
     // (and if the flip never gets to finish, say the page was in the background, step 1 goes on regardless)
     setTimeout(() => { if (afterFlip) { const go = afterFlip; if (flipper) flipper.stop(); flipper = null; go(); } }, 4000);
   }
