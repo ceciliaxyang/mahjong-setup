@@ -126,8 +126,9 @@ const TABLE = (() => {
         out.push([t.zs + (t.ze - t.zs) * j / N, t.zs + (t.ze - t.zs) * (j + 1) / N, [c], t.cls]);
       }
     }
-    // (the shadow reaches out past the tile's bottom edge, as the old two layers did, fading in ten fine steps)
-    if (shade) { const [z0, cls] = shade; for (let j = 1; j <= 10; j++) out.push([z0, total + .55 * j, ['rgba(40,30,20,.043)'], cls]); }
+    // (the shadow reaches out past the tile's bottom edge, as the old two layers did)
+    // (one shape, blurred: a real soft shadow, rather than stacked layers)
+    if (shade) { const [z0, cls] = shade; out.push([z0, total + 3.4, ['rgba(40,30,20,.36)', 'tshadow'], cls]); }
     return out;
   }
   // stroke: an outline round each layer (the dice keep one; tiles, as in Mahjong Coach, have none)
@@ -135,7 +136,7 @@ const TABLE = (() => {
     if (MAT && !stroke) bands = refine(bands);
     const e = turnVec(E, -r), cs = z => [[x + rr, y + rr], [x + w - rr, y + rr], [x + w - rr, y + h - rr], [x + rr, y + h - rr]].map(([a, b]) => [a + e[0] * z, b + e[1] * z]);
     return bands.slice().reverse().map(([z0, z1, col, cls]) =>
-      `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1)), rr)}" fill="${col[0]}"${stroke ? ` stroke="${stroke}" stroke-width=".3"` : ''}/>`).join('');
+      `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1)), rr)}" fill="${col[0]}"${col[1] ? ` filter="url(#${col[1]})"` : ''}${stroke ? ` stroke="${stroke}" stroke-width=".3"` : ''}/>`).join('');
   }
   /* The tiles' sides, as Mahjong Coach draws them: no outline; a face-up tile shows its white body (2/3 of its
      thickness) then its green back layer (1/3) with a thin dark rim at the bottom, a face-down one its green back
@@ -606,6 +607,8 @@ const TABLE = (() => {
           <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#6a6a6a" stop-opacity="0"/><stop offset="1" stop-color="#6a6a6a"/></linearGradient>
           <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
+          <!-- a material's soft shadow under each tile (setMaterial) -->
+          <filter id="tshadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.6"/></filter>
           <!-- a material's sheen across a face-up top (setMaterial) -->
           <linearGradient id="gloss" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".001" stop-color="#fff" stop-opacity=".5"/><stop offset=".34" stop-color="#fff" stop-opacity=".12"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>
         </defs><g class="zoom"><g class="walls"></g><g class="over"></g><g class="reach"></g></g><g class="over fixed"></g>`;
@@ -838,8 +841,8 @@ const TABLE = (() => {
         return `url(#${id})`;
       };
       let o = '';
-      // the shadow: two soft layers past the stack's bottom edge
-      o += `<path class="t1" d="${hullOf(RIM + T, total + 2)}" fill="rgba(40,30,20,.2)"/><path class="t1" d="${hullOf(RIM + T, total + 4.5)}" fill="rgba(40,30,20,.12)"/>`;
+      // the shadow: one soft, blurred shape past the stack's bottom edge
+      o += `<path class="t1" d="${hullOf(RIM + T, total + 3.4)}" fill="rgba(40,30,20,.36)" filter="url(#tshadow)"/>`;
       // the bottom tile, then the top one (t2: hidden while the stack is one high)
       for (const [layer, za, zb] of [['t1', T, total], ['t2', 0, T]]) {
         const [p1, p2] = [[x + w + E[0] * za, y + rr + E[1] * za], [x + w + E[0] * zb, y + rr + E[1] * zb]];
