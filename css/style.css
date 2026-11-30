@@ -41,7 +41,11 @@ html, body { overflow: hidden; }
 .here .pp svg { width: 11px; height: 11px; }
 /* as in Figma: the button sits at the picture's bottom right; once an animation has played, it's the word Replay
    with its icon, no circle */
-.visual.bare .here { top: auto; bottom: 9px; right: 19px; }   /* level with East · Dealer */
+/* Replay: the same size as the players' names (14 of the table's 368 units, so it grows with the picture: the table is
+   the picture's height less 95) and on the same line as East · Dealer (its baseline 29.8 units under the table's bottom
+   edge, which is 45 above the picture's) */
+.visual.bare .here { top: auto; right: 19px; bottom: calc(33px - (var(--pic) - 95px) * 29.8 / 368); }
+.visual.bare .here .pp.word { font-size: calc((var(--pic) - 95px) * 14 / 368); }
 .visual.bare .here .pp { margin-right: 0; }
 .here .pp.word { width: auto; border-radius: 16px; padding: 0 2px; display: flex; align-items: center; gap: 4px; background: none;
                  font-size: 12px; line-height: 10px; font-weight: 500; letter-spacing: -.002em; color: var(--text); }
@@ -62,7 +66,7 @@ html, body { overflow: hidden; }
    never under 410, and never so big North and South (just outside the table) come within 16 of the screen's edges (87.2vw + 67:
    the table is the picture's height less 95, and its labels reach .573 of that out from the middle); that last one wins, on
    narrow phones too */
-.visual.bare { height: calc(min(max(410px, min(100dvh - 300px, 465px)), 87.2vw + 67px) + env(safe-area-inset-top)); min-height: 0; }
+.visual.bare { --pic: min(max(410px, min(100dvh - 300px, 465px)), 87.2vw + 67px); height: calc(var(--pic) + env(safe-area-inset-top)); min-height: 0; }
 .visual.bare > svg { top: calc(50px + env(safe-area-inset-top)); bottom: 45px; height: calc(100% - 95px - env(safe-area-inset-top)); }
 
 /* the starting screen (.app.start), as in the Figma mock: on beige, the heap of tiles close up and cropped by the top
@@ -394,6 +398,12 @@ p.after { margin-top: 14px; }
   .panel { flex: none; width: 440px; border-top: 0; background: var(--bg); }   /* no line between the picture and the steps: one beige page */
   .visual.bare { height: auto; }
   .visual.bare > svg { top: 48px; bottom: 24px; height: calc(100% - 72px); }   /* as much room for the tiles as the window gives */
+  /* Replay, as the players' names here: 12px (table.js labelScale draws them at their phone size), its baseline level
+     with East · Dealer's: the table (sz, as labelScale works it out) sits in the middle of the svg, and that baseline is
+     174.6 of its 368 units below the middle plus 39.2 label units (12px names: 33.56px) */
+  .visual.bare { --sz: min(min(100vw, 1280px) - 576px, 100lvh - 72px); }
+  .visual.bare .here { bottom: calc(24px + (100lvh - 72px) / 2 - var(--sz) * 174.6 / 368 - 33.56px - 12px); }
+  .visual.bare .here .pp.word { font-size: 12px; }
   .panel { transition: width .7s var(--ease); }
   .app.start .visual.bare { height: auto; min-height: 0; }
   .app.start .panel { width: 0; box-shadow: none; }
