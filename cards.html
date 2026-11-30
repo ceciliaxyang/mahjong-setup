@@ -17,9 +17,9 @@
 <!-- the starting screen's title and the step titles: Instrument Serif, as in Figma, and the counts and caption on the table -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
 <!-- (?v=: a new version after each change, so browsers don't keep an old copy of the scripts for 10 minutes) -->
-<link rel="stylesheet" href="css/style.css?v=20261130122829">
+<link rel="stylesheet" href="css/style.css?v=20261130132454">
 <!-- the step-layout lab: the same app, with a switcher at the bottom to try ways of laying out the steps (css/cards.css, js/lab.js) -->
-<link rel="stylesheet" href="css/cards.css?v=20261130122829">
+<link rel="stylesheet" href="css/cards.css?v=20261130132454">
 </head>
 <body>
 <main class="app start arrive cards">
@@ -58,16 +58,16 @@
     </form>
   </dialog>
 </main>
-<script src="js/content.js?v=20261130122829"></script>
-<script src="js/tiles.js?v=20261130122829"></script>
-<script src="js/table.js?v=20261130122829"></script>
+<script src="js/content.js?v=20261130132454"></script>
+<script src="js/tiles.js?v=20261130132454"></script>
+<script src="js/table.js?v=20261130132454"></script>
 <!-- the tiles' material, from the lab's switch (js/lab.js), set before the app draws anything -->
 <script>(() => { let m = null; try { m = localStorage.getItem('mahjong-setup-lab-material'); } catch (e) {}
   if (m === 'stone' || m === 'resin') TABLE.setMaterial(m);
   if (m === 'resin') { document.documentElement.style.setProperty('--beige', '#f3ece6'); document.documentElement.style.setProperty('--bg', '#f3ece6'); } })();</script>
-<script src="js/anim.js?v=20261130122829"></script>
-<script src="js/shuffle.js?v=20261130122829"></script>
-<script src="js/app.js?v=20261130122829"></script>
-<script src="js/lab.js?v=20261130122829"></script>
+<script src="js/anim.js?v=20261130132454"></script>
+<script src="js/shuffle.js?v=20261130132454"></script>
+<script src="js/app.js?v=20261130132454"></script>
+<script src="js/lab.js?v=20261130132454"></script>
 </body>
 </html>

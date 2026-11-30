@@ -121,6 +121,8 @@ const TABLE = (() => {
     // gradients instead: wallSides)
     const N = FINE ? 12 : 4;
     for (const t of tiles) {
+      // (each side face then shaded by which way it points: body, faces. Pushed first so it's drawn after the slices)
+      out.push([t.zs, t.ze, ['', 'faces'], t.cls]);
       const down = t.kinds[0] === 'g';   // face down: its green back on top
       for (let j = 0; j < N; j++) {
         const f = (j + .5) / N, z = t.zs + (t.ze - t.zs) * f;
@@ -136,13 +138,29 @@ const TABLE = (() => {
   // stroke: an outline round each layer (the dice keep one; tiles, as in Mahjong Coach, have none)
   // a soft shadow without a blur (a blur has to be redrawn every frame a tile moves), kept simple: a darker layer
   // hugging the tile's base, and a fainter one a little wider and further out
+  // (the rule: the shadow, where it meets the tile, is always a little darker than the tile's darkest side, so the
+  // tile never looks lighter than its own shadow)
   const softShadow = (cs, z0, z1, rr, col, cls) =>
-    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + .3)), rr + .15)}" fill="rgba(40,30,20,.12)"/>` +
-    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + 1.1)), rr + .55)}" fill="rgba(40,30,20,.06)"/>`;
+    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + .3)), rr + .15)}" fill="rgba(40,30,20,.24)"/>` +
+    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + 1.1)), rr + .55)}" fill="rgba(40,30,20,.09)"/>`;
+  /* A material's side faces, each its own shade (they'd otherwise be the same colour all round). The light comes from
+     the top left of the page, so a face pointing right is clearly darker and one pointing down a little darker. Each
+     straight side the tile shows (those facing along E, turned with the tile), from depth z0 to z1, gets a see-through
+     dark wash for the way it points on the page. */
+  function faceShades(x, y, w, h, rr, e, r, z0, z1, cls) {
+    const sides = [[[x + w, y + rr], [x + w, y + h - rr], [1, 0]], [[x + rr, y + h], [x + w - rr, y + h], [0, 1]],
+      [[x, y + rr], [x, y + h - rr], [-1, 0]], [[x + rr, y], [x + w - rr, y], [0, -1]]];
+    const at = ([a, b], z) => `${(a + e[0] * z).toFixed(2)},${(b + e[1] * z).toFixed(2)}`;
+    return sides.filter(([, , n]) => n[0] * e[0] + n[1] * e[1] > .01).map(([p1, p2, n]) => {
+      const ns = turnVec(n, r), dark = .03 + .15 * Math.max(0, ns[0]) + .05 * Math.max(0, ns[1]);
+      return `<polygon${cls ? ` class="${cls}"` : ''} points="${at(p1, z0)} ${at(p2, z0)} ${at(p2, z1)} ${at(p1, z1)}" fill="rgba(20,32,26,${dark.toFixed(3)})"/>`;
+    }).join('');
+  }
   function body(x, y, w, h, rr, bands, r = 0, stroke = null) {
     if (MAT && !stroke) bands = refine(bands);
     const e = turnVec(E, -r), cs = z => [[x + rr, y + rr], [x + w - rr, y + rr], [x + w - rr, y + h - rr], [x + rr, y + h - rr]].map(([a, b]) => [a + e[0] * z, b + e[1] * z]);
     return bands.slice().reverse().map(([z0, z1, col, cls]) => col[1] === 'soft' ? softShadow(cs, z0, z1, rr, col[0], cls) :
+      col[1] === 'faces' ? faceShades(x, y, w, h, rr, e, r, z0, z1, cls) :
       `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1)), rr)}" fill="${col[0]}"${stroke ? ` stroke="${stroke}" stroke-width=".3"` : ''}/>`).join('');
   }
   /* The tiles' sides, as Mahjong Coach draws them: no outline; a face-up tile shows its white body (2/3 of its
@@ -851,8 +869,10 @@ const TABLE = (() => {
       // the bottom tile, then the top one (t2: hidden while the stack is one high)
       for (const [layer, za, zb] of [['t1', T, total], ['t2', 0, T]]) {
         const [p1, p2] = [[x + w + E[0] * za, y + rr + E[1] * za], [x + w + E[0] * zb, y + rr + E[1] * zb]];
-        o += `<path class="${layer}" d="${hullOf(za, zb)}" fill="${grad(layer, za, zb, true)}"/>` +
-          `<path class="${layer}" d="M${p1[0].toFixed(2)},${p1[1].toFixed(2)}L${p2[0].toFixed(2)},${p2[1].toFixed(2)}L${p2[0].toFixed(2)},${(p2[1] + h - 2 * rr).toFixed(2)}L${p1[0].toFixed(2)},${(p1[1] + h - 2 * rr).toFixed(2)}Z" fill="${grad(layer, za, zb, false)}"/>`;
+        const right = `M${p1[0].toFixed(2)},${p1[1].toFixed(2)}L${p2[0].toFixed(2)},${p2[1].toFixed(2)}L${p2[0].toFixed(2)},${(p2[1] + h - 2 * rr).toFixed(2)}L${p1[0].toFixed(2)},${(p1[1] + h - 2 * rr).toFixed(2)}Z`;
+        // (the faces their own shades, as faceShades: the bottom a little darker, the right clearly)
+        o += `<path class="${layer}" d="${hullOf(za, zb)}" fill="${grad(layer, za, zb, true)}"/><path class="${layer}" d="${hullOf(za, zb)}" fill="rgba(20,32,26,.08)"/>` +
+          `<path class="${layer}" d="${right}" fill="${grad(layer, za, zb, false)}"/><path class="${layer}" d="${right}" fill="rgba(20,32,26,.16)"/>`;
       }
       return o;
     }
