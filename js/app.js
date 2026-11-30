@@ -330,9 +330,13 @@ let mixing = null, flipping = [], flipper = null;
 /* The tiles spill in from the top: each slides the same way and distance into its spot, fading in as it comes, setting
    off at its own moment (at random, leaning a little to further down the screen first), and no two ever overlap on the way
    (table.spillDelays). The same ease for every tile keeps that true. */
-const SPILL = { dir: [0, 1], D: 140, span: 150, jitter: 600, gap: 25, ms: 650, after: 600 };   // after: once the words are in (style.css). (mostly random: only a slight lean to the bottom first)
+const SPILL = { dir: [0, 1], D: 140, span: 150, jitter: 600, gap: 25, over: 1300, ms: 650, after: 600 };   // after: once the words are in (style.css). (mostly random: only a slight lean to the bottom first)
 function spill(pieces) {
-  const del = table.spillDelays(pieces, SPILL), L = Math.hypot(...SPILL.dir), [ux, uy] = SPILL.dir.map(v => v / L * SPILL.D);
+  // the moments from spillDelays bunch up (most tiles within a few tenths of a second, so their clatters all go at once):
+  // spread them out evenly over SPILL.over in the same order (ties kept together, so still no overlaps), a little
+  // further apart at first, as when tiles start to tumble out
+  const raw = table.spillDelays(pieces, SPILL), uniq = [...new Set(raw)].sort((a, b) => a - b), rank = new Map(uniq.map((v, j) => [v, j]));
+  const del = raw.map(v => SPILL.over * Math.pow(rank.get(v) / Math.max(1, uniq.length - 1), .8)), L = Math.hypot(...SPILL.dir), [ux, uy] = SPILL.dir.map(v => v / L * SPILL.D);
   // ...and as it lands it clatters a moment: a little lift and settle, rocking a degree or two one way and back (all in
   // its own footprint, so it never touches its neighbours)
   const CLATTER = 260;
@@ -368,13 +372,13 @@ function intro() {
   if (REDUCED) return;
   flipping = [
     // each tile turns over as a block would, one after another (table.flipTiles)
-    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 2500),   // (once they've all spilled in)
+    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 2900),   // (once they've all spilled in)
     // then hands mix them, pushing groups of tiles about without any ever sliding over another (js/shuffle.js)
     setTimeout(() => {
       flipper = null; svg.classList.remove('faceup'); svg.classList.add('pushing');
       const { E, T } = TABLE.parts, pieces = table.pieces(MIXES[0], SPREAD);
       mixing = pushShuffle(pieces, (p, at) => table.movePiece(p, at), [E[0] * T, E[1] * T], 10);
-    }, 4700),
+    }, 5100),
   ];
 }
 $('#go').addEventListener('click', () => {
