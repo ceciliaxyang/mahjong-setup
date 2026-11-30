@@ -95,6 +95,9 @@ const TABLE = (() => {
   // a face-up tile (the starting screen, before the tiles flip): its ivory body on top, its green back underneath
   const STACK1_UP = [[T, 2 * T - G, WHITE_SIDE, 't1'], [2 * T - G, 2 * T, GREEN_UP, 't1'], [2 * T, 2 * T + RIM, RIM_UP, 't1'], ...shadow(2 * T, 't1')];
   const PALE_GREEN = ['#bcd3ca'], PALE_IVORY = ['#f1f0ec'];
+  // a lit stack (the ones counted when breaking the wall, and a row while it's laid): its green sides lightened with its top (#jadeLite)
+  const LITE_GREEN = ['#4b8b73'];
+  const STACK2_LITE = [[0, G, LITE_GREEN, 't2'], [G, T, WHITE_SIDE, 't2'], [T, T + G, LITE_GREEN, 't1'], [T + G, 2 * T, WHITE_SIDE, 't1'], [2 * T, 2 * T + RIM, RIM_DOWN, 't1'], ...shadow(2 * T, 't1')];
   const STACK2_PALE = [[0, G, PALE_GREEN, 't2'], [G, T, PALE_IVORY, 't2'], [T, T + G, PALE_GREEN, 't1'], [T + G, 2 * T, PALE_IVORY, 't1'], [2 * T, 2 * T + RIM, ['#e2e1db'], 't1']];
   const thick = (w, h) => T * Math.min(w, h) / 10;              // a tile's thickness goes with its size
   const down1 = t => [[0, t * G / T, GREEN_DOWN, ''], [t * G / T, t, WHITE_SIDE, ''], [t, t + RIM, RIM_DOWN, ''], ...shadow(t)];          // one tile, face down
@@ -782,11 +785,11 @@ const TABLE = (() => {
           g.classList.toggle('single', single);
           // its sides follow how it's turned, so its height always runs along E on the page
           const faceUp = !!o.up && loosePhase;
-          if (g.dataset.r !== `${r}|${pale}|${faceUp}`) {
+          if (g.dataset.r !== `${r}|${pale}|${faceUp}|${lite && !pale}`) {
             const [x, y, w, h] = stackRect(s, i);
-            g.querySelector('.sd').innerHTML = body(x, y, w, h, RR, pale ? STACK2_PALE : STACK2, r) +
+            g.querySelector('.sd').innerHTML = body(x, y, w, h, RR, pale ? STACK2_PALE : lite ? STACK2_LITE : STACK2, r) +
               (faceUp ? `<g class="up">${body(x, y, w, h, RR, STACK1_UP, r)}</g>` : '');   // face up: its sides the other way round
-            g.dataset.r = `${r}|${pale}|${faceUp}`;
+            g.dataset.r = `${r}|${pale}|${faceUp}|${lite && !pale}`;
           }
           // face up on the starting screen, until the tiles flip
           const fc = g.querySelector('.fc'), upG = fc.querySelector('.up');
