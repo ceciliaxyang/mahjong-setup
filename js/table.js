@@ -26,6 +26,7 @@ const TABLE = (() => {
 
   // Tiles are 2:3, like Mahjong Coach's. In a wall they lie face down with the short side along the wall, so from
   // above each stack is a narrow rectangle running toward the middle of the table.
+  const ZOOM = 1.3;                                             // how much bigger the table is drawn before the deal (render)
   const LONG = 15;                                              // a tile's long side (its short side is W - 1 = 10)
   // The walls meet in a pinwheel (a # shape), as at a real table. The inside of the square is IN to IN2; each wall
   // is 18 stacks long (198): one end touches the next wall's inside edge, the other runs past the corner.
@@ -356,9 +357,13 @@ const TABLE = (() => {
   const tf = (x, y, r = 0, sc = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sc})`;
   // path: a list of [x, y, r, sc] it travels through on arrival (a one-off motion, like a dice throw)
   // fade: also fade in while flying in · exit: [x, y] it drifts to as it fades out · lift: floating over the table (style.css: .float)
-  const K = (key, x, y, inner, { r = 0, sc = 1, cls = '', from = null, path = null, fade = false, exit = null, lift = false } = {}) =>
-    `<g data-k="${key}"${lift ? ' class="float"' : ''} style="transform: ${tf(x, y, r, sc)}"${from ? ` data-from="${tf(from[0], from[1], from[2] || 0, from[3] || 1)}"` : ''}` +
-    `${fade ? ' data-fade="1"' : ''}${exit ? ` data-exit="${tf(exit[0], exit[1])}"` : ''}` +
+  // Before the deal the tiles are drawn bigger (TableView.render: the table zoomed in, ZOOM); the numbers and captions
+  // on it are scaled back by TXT so the words stay the same size, and the players' names sit outside the zoom
+  let TXT = 1;
+  const TXT_KEY = /^(sum|pl\d|cap:|c\d:|lit:)/;
+  const K = (key, x, y, inner, { r = 0, sc = TXT_KEY.test(key) ? TXT : 1, cls = '', from = null, path = null, fade = false, exit = null, lift = false } = {}) =>
+    `<g data-k="${key}"${lift ? ' class="float"' : ''} style="transform: ${tf(x, y, r, sc)}"${from ? ` data-from="${tf(from[0], from[1], from[2] || 0, from[3] || sc)}"` : ''}` +
+    `${fade ? ' data-fade="1"' : ''}${exit ? ` data-exit="${tf(exit[0], exit[1], 0, sc)}"` : ''}` +
     `${path ? ` data-path="${path.map(p => tf(...p)).join('|')}"` : ''}><g class="${cls}">${inner}</g></g>`;
   /* Player labels, as in Figma (step 2): a small circle with the seat's wind, and the name under it in small grey
      words (a 32px circle, 8px over the name). The dealer (or whoever's lit up: the wall being broken, whose turn it is) has a red circle with the wind in
@@ -415,9 +420,12 @@ const TABLE = (() => {
           <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#222" stop-opacity="0"/><stop offset="1" stop-color="#222"/></linearGradient>
           <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
-        </defs><g class="walls"></g><g class="over"></g>`;
+        </defs><g class="zoom"><g class="walls"></g><g class="over"></g></g><g class="over fixed"></g>`;
       this.svg = svg;
-      this.over = svg.querySelector('.over');
+      // .zoom: the table, zoomed in before the deal (render) · .fixed: the players' names, which stay put at the edges
+      this.zoomG = svg.querySelector('.zoom');
+      this.over = svg.querySelector('.zoom > .over');
+      this.fixed = svg.querySelector('.fixed');
       this.stacks = [[], [], [], []];
       const walls = svg.querySelector('.walls');
       // All 72 stacks, drawn from the back of the table forward so a nearer block always covers the sides of one
@@ -440,7 +448,8 @@ const TABLE = (() => {
       const tmp = document.createElementNS(NS, 'g');
       tmp.innerHTML = markup;
       const old = new Map(), added = [];
-      [...this.over.children].forEach(e => old.set(e.dataset.k, e));
+      [...this.over.children, ...this.fixed.children].forEach(e => old.set(e.dataset.k, e));
+      const home = k => /^seat/.test(k) ? this.fixed : this.over;
       const was = gather ? [...old.values()].filter(e => !e.dataset.leaving && /^(h\d|dc|dr)/.test(e.dataset.k) && getComputedStyle(e).opacity !== '0') : [];
       [...tmp.children].forEach(n => {
         const k = n.dataset.k, e = old.get(k);
@@ -453,7 +462,7 @@ const TABLE = (() => {
         } else {
           const to = n.style.transform;
           if (n.dataset.path) {           // travels its path once, ending where it rests
-            this.over.appendChild(n);
+            home(k).appendChild(n);
             const steps = n.dataset.path.split('|'), offs = [0, .38, .55, .72, .86];
             n.animate([...steps.map((t, j) => ({ transform: t, offset: offs[j] })), { transform: to, offset: 1 }],
               { duration: 1150, easing: 'cubic-bezier(.3, .7, .4, 1)' });
@@ -462,7 +471,7 @@ const TABLE = (() => {
           const from = /^top/.test(k) && was.length ? was.shift() : null;
           if (from) { n.style.transform = from.style.transform; old.delete(from.dataset.k); from.remove(); }
           else if (n.dataset.from) { n.style.transform = n.dataset.from; if (n.dataset.fade) n.style.opacity = '0'; } else n.style.opacity = '0';
-          this.over.appendChild(n);
+          home(k).appendChild(n);
           added.push([n, to]);
         }
       });
@@ -578,6 +587,13 @@ const TABLE = (() => {
     }
 
     render(step, sub, dice, o = {}) {
+      // Before the deal (steps up to breaking the wall) there's nothing between the walls and the players' names, so
+      // the table is zoomed in: the tiles bigger. It eases back out as the deal starts and the hands need the room.
+      // (Not on the starting screen, which frames the heap its own way. From the second hand on, the names show while
+      // the wall is built, close to the rows and the caption under them, so it zooms in only once the dice are rolled.)
+      const z = step <= 5 && !o.spread && !(this.laterHand && step <= 3) ? ZOOM : 1;
+      TXT = 1 / z;
+      this.zoomG.style.transform = `scale(${z})`;
       // how far the walls sit back while being built: from the second hand on, when the players' names show round the
       // table during the build, only half as far, so they stay clear of the names
       const BACK = this.laterHand ? OUT.map(([x, y]) => [x / 2, y / 2]) : OUT;
@@ -752,7 +768,7 @@ const TABLE = (() => {
       if ((step === 2 && sub >= 1 || step === 3 && sub === 0) && !opt.spread) {
         const both = step === 3 || sub >= 2, y = 297 + BACK[0][1];   // (under the bottom wall where it sits back while it's built, and it stays there as the walls push in)
         const serif = 'font-family="Instrument Serif, Georgia, serif" font-size="16.4" letter-spacing="-.23" fill="#222"';
-        const A = 46.7, B = 51.4, GAP = 2.3, left = C - (A + (both ? GAP + B : 0)) / 2;
+        const A = 46.7 * TXT, B = 51.4 * TXT, GAP = 2.3 * TXT, left = C - (A + (both ? GAP + B : 0)) / 2;
         o += K('cap:across', left + A / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>18 across</text>`);
         if (both) o += K('cap:layers', left + A + GAP + B / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>× 2 layers</text>`);
       }

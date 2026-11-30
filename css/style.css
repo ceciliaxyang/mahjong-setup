@@ -306,6 +306,9 @@ p.after { margin-top: 14px; }
 .snap .stk, .snap .stk .fc, .snap .stk .sd polygon, .snap .over > g { transition: none !important; }
 /* every loose piece glides to its next place, and fades in or out */
 .over > g { transition: transform .6s var(--ease), opacity .4s var(--ease), filter .6s var(--ease); }
+/* the table zoomed in before the deal (table.js render), easing out as the deal starts */
+#table .zoom { transform-box: view-box; transform-origin: 170px 170px; transition: transform .9s cubic-bezier(.45, 0, .2, 1); }
+.snap .zoom, .pushing .zoom { transition: none !important; }
 /* natural motion (table.js, glide; on in app.js): the pieces' moves are played one by one in script, so
    the transitions here leave their position alone */
 .nat .stk { transition: fill .35s var(--ease), opacity .45s var(--ease); }
