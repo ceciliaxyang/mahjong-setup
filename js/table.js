@@ -737,7 +737,7 @@ const TABLE = (() => {
        a little skewed on the way. Its shadow stays on the table, narrowing and fading as the tile lifts. Each tile,
        while it turns, is drawn frame by frame in a layer of its own over the heap (its block worked out in 3D and
        seen as everything else is, along E), then put back face down. seed, spread: as pieces(). */
-    flipTiles(seed, spread = 1) {
+    flipTiles(seed, spread = 1, onDone = null) {   // (onDone: once every tile is face down)
       const ps = this.pieces(seed, spread), layer = document.createElementNS(NS, 'g');
       layer.setAttribute('class', 'flips'); this.svg.appendChild(layer);
       const rnd = rng(77), DUR = 620, SPAN = 1500;
@@ -754,7 +754,7 @@ const TABLE = (() => {
           left++; out += flipFrame(j, u);
         }
         layer.innerHTML = out;
-        if (left) raf = requestAnimationFrame(frame); else layer.remove();
+        if (left) raf = requestAnimationFrame(frame); else { layer.remove(); if (onDone) onDone(); }
       };
       raf = requestAnimationFrame(frame);
       return { stop: () => { cancelAnimationFrame(raf); layer.remove(); jobs.forEach(j => { j.p.el.style.visibility = ''; }); } };

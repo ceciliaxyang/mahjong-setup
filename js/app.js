@@ -101,6 +101,7 @@ table.natural = 'walls'; svg.classList.add('nat');   // ('walls': building the w
 let player = null, shown = null, fading = null;
 
 function picture(i, how) {
+  if (afterFlip || flipper) settleFlip();
   document.querySelectorAll('#timeline .vrow.wave').forEach(r => r.classList.remove('wave'));   // (the up-next wave waits for this picture to end: nudge)
   stopReshuffle();
   table.dealer = state.dealerSeat; table.laterHand = state.hand > 1;   // from the second hand on, the seats are known from the start
@@ -328,6 +329,16 @@ const MIXES = [3, 11, 5, 13, 9, 7];   // 7: the heap the first step starts from
 // tight, most pushes jam, and working them out takes too long on a phone)
 const SPREAD = 1.15;
 let mixing = null, flipping = [], flipper = null;
+// flipped: every tile has turned face down · afterFlip: Get started was tapped before that, so step 1's picture waits
+// for the flip to finish (it carries on, or starts on time, as the screen changes to the steps)
+let flipped = false, afterFlip = null;
+// any other picture (another step tapped meanwhile): no more waiting, the tiles just go face down
+function settleFlip() {
+  afterFlip = null;
+  if (flipper) { flipper.stop(); flipper = null; }
+  flipping.forEach(clearTimeout); flipping = [];
+  svg.classList.remove('faceup');
+}
 /* The tiles spill in from the top: each slides the same way and distance into its spot, fading in as it comes, setting
    off at its own moment (at random, leaning a little to further down the screen first), and no two ever overlap on the way
    (table.spillDelays). The same ease for every tile keeps that true. */
@@ -365,7 +376,7 @@ function intro() {
   if (REDUCED) return;
   flipping = [
     // each tile turns over as a block would, one after another (table.flipTiles)
-    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 2600),   // (once they've all spilled in)
+    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD, () => { flipper = null; flipped = true; if (afterFlip) afterFlip(); }); }, 2600),   // (once they've all spilled in)
     // then hands mix them, pushing groups of tiles about without any ever sliding over another (js/shuffle.js)
     setTimeout(() => {
       flipper = null; svg.classList.remove('faceup'); svg.classList.add('pushing');
@@ -376,13 +387,23 @@ function intro() {
 }
 $('#go').addEventListener('click', () => {
   haptic(true);
-  flipping.forEach(clearTimeout); if (flipper) flipper.stop(); flipper = null; if (mixing) mixing.stop(); mixing = null;
-  svg.classList.remove('faceup', 'pushing'); $('.app').classList.remove('arrive');
+  // still face up (the flip not done): let it finish, and only then the tiles move on into step 1 (afterFlip)
+  const waitFlip = !REDUCED && !flipped;
+  if (waitFlip) clearTimeout(flipping[1]);   // (no mixing)
+  else { flipping.forEach(clearTimeout); if (flipper) flipper.stop(); flipper = null; }
+  if (mixing) mixing.stop(); mixing = null;
+  svg.classList.remove('pushing'); if (!waitFlip) svg.classList.remove('faceup'); $('.app').classList.remove('arrive');
   // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
   Object.assign(state, { step: 0, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
   shut = false; save(); render();
   $('.app').classList.remove('start');
-  picture(0, 'glide');   // the tiles glide into the first step's heap as the picture settles, then the wall gets built
+  // the tiles glide into the first step's heap as the picture settles, then the wall gets built
+  if (waitFlip) {
+    afterFlip = () => { afterFlip = null; flipping = []; svg.classList.remove('faceup'); picture(0, 'glide'); };
+    // (and if the flip never gets to finish, say the page was in the background, step 1 goes on regardless)
+    setTimeout(() => { if (afterFlip) { const go = afterFlip; if (flipper) flipper.stop(); flipper = null; go(); } }, 4000);
+  }
+  else picture(0, 'glide');
   $('#timeline').scrollTop = 0;
 });
 
