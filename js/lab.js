@@ -55,11 +55,10 @@
     else { root.removeProperty('--beige'); root.removeProperty('--bg'); }
     tbar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === mat));
   };
+  // (a new material: the page starts again with it, from the starting screen, so everything is drawn the new way)
   tbar.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    mat = b.dataset.t; localStorage.setItem(TKEY, mat); applyMat();
-    if (typeof shown === 'number' && shown !== null) picture(shown, 'fade');
-    else if (typeof intro === 'function' && document.querySelector('.app.start')) location.reload();   // (the starting screen: drawn once, so start it again)
+    const b = e.target.closest('button'); if (!b || b.dataset.t === mat) return;
+    localStorage.setItem(TKEY, b.dataset.t); location.reload();
   });
   applyMat();
 })();

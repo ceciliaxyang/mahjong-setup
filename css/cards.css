@@ -6,11 +6,12 @@
        display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .92);
        -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
        box-shadow: 0 6px 20px rgba(0, 0, 0, .1), 0 0 0 1px rgba(0, 0, 0, .05); transition: opacity .3s var(--ease); }
-.app.start ~ .lab, .app.start .lab { opacity: 0; pointer-events: none; }
+.app.start ~ .lab, .app.start .lab:not(.lab-material) { opacity: 0; pointer-events: none; }   /* (the tiles' material can be changed on the starting screen too) */
 .lab button { padding: 7px 10px; border-radius: 999px; font-size: 13px; line-height: 16px; font-weight: 500; color: #6c6c6c; white-space: nowrap; }
 .lab button[aria-pressed="true"] { background: var(--text); color: #fff; }
 /* the other switches (hands, tiles): smaller controls stacked above the layouts */
 .lab-hands { bottom: calc(56px + env(safe-area-inset-bottom)); align-items: center; }
 .lab-material { bottom: calc(100px + env(safe-area-inset-bottom)); align-items: center; }
+.app.start .lab-material { bottom: auto; top: calc(12px + env(safe-area-inset-top)); }   /* (on the starting screen: at the top, clear of the words) */
 .lab-hands span, .lab-material span { padding: 0 6px 0 10px; font-size: 12px; line-height: 16px; font-weight: 500; color: #8c8c8c; }
 
