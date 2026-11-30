@@ -380,7 +380,7 @@ p.after { margin-top: 14px; }
 .app:not(.cards):not(.cta) .vrow.on + .vrow .up { display: block; margin-bottom: 2px; font-family: "SF Pro Display", -apple-system, system-ui, sans-serif;
                                                   font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0; color: #6c6c6c; white-space: nowrap; }
 .vrow .up i, .vrow .ttl i { display: inline-block; font-style: normal; }
-.vrow.wave .up i, .vrow.wave .ttl i { animation: undulate .6s cubic-bezier(.4, 0, .3, 1) calc(var(--k) * 40ms); }
+.vrow.wave .up i, .vrow.wave .ttl i { animation: undulate .6s cubic-bezier(.4, 0, .3, 1) calc(.8s + var(--k) * 40ms); }   /* (a beat after the picture stops) */
 @keyframes undulate { 0%, 100% { transform: none; } 40% { transform: translateY(-3px); } }
 
 /* the iPhone app (app.js NATIVE): like an app, not a page: nothing to select or press and hold for a menu, and no
