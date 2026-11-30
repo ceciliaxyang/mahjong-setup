@@ -322,13 +322,21 @@ let mixing = null, flipping = [], flipper = null;
 const SPILL = { dir: [0, 1], D: 140, span: 350, jitter: 350, ms: 650, after: 600 };   // after: once the words are in (style.css)
 function spill(pieces) {
   const del = table.spillDelays(pieces, SPILL), L = Math.hypot(...SPILL.dir), [ux, uy] = SPILL.dir.map(v => v / L * SPILL.D);
+  // ...and as it lands it clatters a moment: a little lift and settle, rocking a degree or two one way and back (all in
+  // its own footprint, so it never touches its neighbours)
+  const CLATTER = 260;
   pieces.forEach((p, i) => {
-    const to = p.el.style.transform;
+    const to = p.el.style.transform, all = SPILL.ms + CLATTER, land = SPILL.ms / all, rest = 1 - land;
+    const rock = (i * 7919 % 5 + 4) * .4 * (i % 2 ? 1 : -1);   // (1.6–3.2 degrees, either way)
+    const at = (dx, dy, r = 0, sc = 1) => `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) ${to} rotate(${r.toFixed(2)}deg) scale(${sc})`;
     p.el.animate([
-      { transform: `translate(${(-ux).toFixed(1)}px, ${(-uy).toFixed(1)}px) ${to}`, opacity: 0 },
-      { opacity: 1, offset: .3 },
-      { transform: `translate(0px, 0px) ${to}`, opacity: 1 },
-    ], { duration: SPILL.ms, delay: SPILL.after + del[i], easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards' });
+      { transform: at(-ux, -uy), opacity: 0, offset: 0, easing: 'cubic-bezier(.33, 1, .68, 1)' },
+      { opacity: 1, offset: land * .3 },
+      { transform: at(0, 0), opacity: 1, offset: land, easing: 'ease-out' },
+      { transform: at(0, 0, rock, 1.025), offset: land + rest * .35, easing: 'ease-in-out' },
+      { transform: at(0, 0, -rock * .35, .995), offset: land + rest * .7, easing: 'ease-out' },
+      { transform: at(0, 0), opacity: 1, offset: 1 },
+    ], { duration: all, delay: SPILL.after + del[i], fill: 'backwards' });
   });
 }
 function intro() {
