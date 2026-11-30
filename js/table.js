@@ -76,7 +76,8 @@ const TABLE = (() => {
     }
     return d + 'Z';
   }
-  /* Tile materials (a trial, switched from the layout lab: setMaterial). Off, the tiles are as Mahjong Coach draws
+  /* Tile materials (setMaterial): the app uses translucent stone; the earlier look stays in developer settings as
+     Current, and the layout lab also tries jade resin. Off (Current), the tiles are as Mahjong Coach draws
      them. On, each tile's sides are one ombre through its thickness (refine): the ivory melting into the green as in
      resin or translucent stone, shaded a little darker toward the table. The tops get a softer, glossier sheen (see
      the defs, set by render). */

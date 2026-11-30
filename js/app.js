@@ -95,6 +95,12 @@ function act(name, arg) {
    ('hold': fade to the last picture instead, without playing.) */
 const $ = s => document.querySelector(s);
 const svg = $('#table');
+// developer settings (below), read before anything is drawn: the timeline by default (cards as an option), and the
+// tiles in translucent stone (the earlier flat look, 'current', as an option). The layout lab (cards.html) picks the
+// tiles with its own switch instead (window.LAB_TILES).
+const DEV_KEY = 'mahjong-setup-dev';
+const dev = (() => { const d = { steps: 'timeline', tiles: 'stone' }; try { return { ...d, ...JSON.parse(localStorage.getItem(DEV_KEY)) }; } catch (e) { return d; } })();
+TABLE.setMaterial(window.LAB_TILES || dev.tiles);   // ('current': no material, the tiles as Mahjong Coach draws them)
 const table = new TABLE.TableView(svg);
 // natural motion: moves timed by distance, a small stagger, a lift and a settle, beats paced like a person (table.js glide, anim.js beat)
 // the players' labels grow with the picture, their names up to 16px at most (--ls scales them back past that; --lf,
@@ -424,8 +430,6 @@ $('#go').addEventListener('click', () => {
    Kept on this device, apart from the game: how the steps are shown, as the timeline (the default) or as cards.
    Opened by tapping three times, quickly, in the empty space under the last step (an invisible strip the width of
    the list). */
-const DEV_KEY = 'mahjong-setup-dev';
-const dev = (() => { try { return { steps: 'timeline', ...JSON.parse(localStorage.getItem(DEV_KEY)) }; } catch (e) { return { steps: 'timeline' }; } })();   // (the timeline by default; cards in developer settings)
 const applyDev = () => $('.app').classList.toggle('cards', dev.steps === 'cards');
 applyDev();
 // (hidden: an invisible spot under the last step, tapped three times within a second and a half)
@@ -439,15 +443,18 @@ const devTap = e => {
   devTaps = devTaps.filter(t => now - t < 1500).concat(now);
   if (devTaps.length < 3) return;
   devTaps = [];
-  const d = $('#dev'); d.querySelector(`input[value="${dev.steps}"]`).checked = true;
+  const d = $('#dev');
+  d.querySelectorAll('input').forEach(i => { i.checked = dev[i.name] === i.value; });
   if (d.showModal) d.showModal(); else d.setAttribute('open', '');
 };
 document.addEventListener('touchend', devTap, { passive: false });
 document.addEventListener('click', devTap);
+// (new tiles: the page starts again, from the starting screen, so everything is drawn the new way)
 $('#dev').addEventListener('change', e => {
-  if (e.target.name !== 'steps') return;
-  dev.steps = e.target.value; applyDev();
+  if (!(e.target.name in dev)) return;
+  dev[e.target.name] = e.target.value;
   try { localStorage.setItem(DEV_KEY, JSON.stringify(dev)); } catch (err) { /* storage blocked: it lasts until the page closes */ }
+  if (e.target.name === 'tiles') location.reload(); else applyDev();
 });
 
 render();

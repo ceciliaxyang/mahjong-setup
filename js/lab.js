@@ -43,7 +43,7 @@
   // a third: the tiles' material (table.js setMaterial): as they are, translucent stone, or jade resin, which also
   // turns the page the blush of its app icon
   const TKEY = 'mahjong-setup-lab-material', MATS = { current: null, stone: 'stone', resin: 'resin' };
-  let mat = localStorage.getItem(TKEY); if (!(mat in MATS)) mat = 'current';
+  let mat = localStorage.getItem(TKEY); if (!(mat in MATS)) mat = 'stone';   // (as the app)
   const tbar = document.createElement('div');
   tbar.className = 'lab lab-material'; tbar.setAttribute('role', 'group'); tbar.setAttribute('aria-label', 'Tiles');
   tbar.innerHTML = '<span>Tiles</span><button data-t="current">Current</button><button data-t="stone">Translucent stone</button><button data-t="resin">Jade resin</button>';
