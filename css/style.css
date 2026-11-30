@@ -486,6 +486,35 @@ p.after { margin-top: 14px; }
   .intro p { width: 310px; font-size: 16px; line-height: 18px; }
   .intro .btn { margin-top: 32px; }
 }
+/* ═════════ phones: the page itself scrolls ═════════
+   On a phone (upright or sideways) the steps scroll the page, not a box inside it, so Safari shrinks its address bar
+   and tabs as you scroll, as on any site. The picture stays put while they go by (sticky): at the top when upright,
+   on the left when sideways. The starting screen doesn't scroll. (On desktop the step list scrolls on its own, as
+   before: app.js scroller() tells which) */
+@media (max-width: 859px), (orientation: landscape) and (max-height: 520px) {
+  html, body { height: auto; overflow: visible; }
+  html:has(.app.start), html:has(.app.start) body { height: 100%; overflow: hidden; }
+  .app { height: auto; min-height: 100lvh; }
+  .app.start { height: 100lvh; overflow: hidden; }
+  .visual { position: sticky; top: 0; z-index: 3; align-self: flex-start; width: 100%; }
+  .panel { flex: none; overflow: visible; overflow-x: clip; }
+  .pane { flex: none; overflow: visible; }
+  #timeline { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .next-fab { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  /* steps scrolled up fade out at the picture's edge (only once the page has been scrolled: app.js .scrolled) */
+  .pane.scrolled { -webkit-mask-image: none; mask-image: none; }
+  .app { --pich: calc(min(max(410px, min(100dvh - 300px, 465px)), 87.2vw + 67px) + env(safe-area-inset-top)); }   /* (the picture's height upright: .visual.bare) */
+  .panel::before { content: ""; position: sticky; top: var(--pich); z-index: 2; display: block; height: 32px; margin-bottom: -32px; pointer-events: none;
+                   background: linear-gradient(var(--bg), rgba(244, 242, 236, 0)); opacity: 0; transition: opacity .2s var(--ease); }
+  html.scrolled .panel::before { opacity: 1; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .visual, .visual.bare { width: var(--vw); }
+  .panel { flex: 1; min-width: 0; }
+  .app.start .panel { flex: none; }
+  .app.start .visual.bare { width: 100vw; }
+  .panel::before { top: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .app.arrive .intro .copy > * { animation: none; }
   .wall, .stk, .vrow .full { transition: none; }

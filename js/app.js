@@ -57,6 +57,9 @@ let opening = 0, openTimers = [];
 // A scroll to the top driven frame by frame (eased, about half a second): the browser's own smooth scroll stops short
 // when the list gets shorter under it, as it does while a card closes
 let scrolling = 0;
+// what the steps scroll in: the page itself on a phone (so Safari can tuck its bars away), or the step list on desktop
+// (style.css: phones)
+const scroller = () => getComputedStyle($('#timeline')).overflowY === 'auto' ? $('#timeline') : document.scrollingElement;
 function scrollToTop(el, ms = 480) {
   cancelAnimationFrame(scrolling);
   const from = el.scrollTop, t0 = performance.now();
@@ -77,7 +80,7 @@ function act(name, arg) {
     shut = false;
     if (!state.winner) return;   // (the button stays off until someone's picked under “Who won?”)
     opening = 1;
-    scrollToTop($('#timeline'));   // straight back to the top, the last card closing as it goes
+    scrollToTop(scroller());   // straight back to the top, the last card closing as it goes
     actions.newHand(); save(); render();
     reshuffle();
     openTimers = [setTimeout(() => { opening = 0; render(); }, 550)];   // then the new hand's note and the first step open together
@@ -274,11 +277,15 @@ function render() {
     const show = () => {
       if (!row || !row.classList.contains('on')) return;
       // the first step (as a new hand starts): right back to the top of the list, the hand note above it included
-      if (state.step === 0) { if (tl.scrollTop > 0) tl.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      const sc = scroller(), page = sc !== tl;
+      if (state.step === 0) { if (sc.scrollTop > 0) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       // the open step up at the top of the list, just under its faded top edge (32 deep), or as far as the list goes
-      const top = row.getBoundingClientRect().top - tl.getBoundingClientRect().top + tl.scrollTop;
-      const to = Math.max(0, Math.min(top - 32, tl.scrollHeight - tl.clientHeight));
-      if (Math.abs(to - tl.scrollTop) > 1) tl.scrollTo({ top: to, behavior: 'smooth' });
+      // (the page scrolling: just under the picture when it's on top, or the top of the screen when it's beside)
+      const v = $('.visual').getBoundingClientRect(), t = tl.getBoundingClientRect();
+      const base = !page ? t.top : v.right > t.left + 1 ? v.bottom : 0;
+      const top = row.getBoundingClientRect().top - base + sc.scrollTop;
+      const to = Math.max(0, Math.min(top - 32, sc.scrollHeight - sc.clientHeight));
+      if (Math.abs(to - sc.scrollTop) > 1) sc.scrollTo({ top: to, behavior: 'smooth' });
       // (only when it has moved sideways: setting it at all would stop the smooth scroll above)
       if ($('.panel').scrollLeft) $('.panel').scrollLeft = 0;
       if (tl.scrollLeft) tl.scrollLeft = 0;
@@ -307,6 +314,7 @@ function render() {
 
 // the list fades out at its top only once it has been scrolled
 document.querySelectorAll('.pane').forEach(p => p.addEventListener('scroll', () => p.classList.toggle('scrolled', p.scrollTop > 2), { passive: true }));
+addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 2), { passive: true });   // (the page, on a phone)
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   act(el.dataset.act, el.dataset.arg === undefined ? undefined : +el.dataset.arg);
@@ -434,7 +442,7 @@ $('#go').addEventListener('click', () => {
     setTimeout(() => { if (afterFlip) { const go = afterFlip; if (flipper) flipper.stop(); flipper = null; go(); } }, 4000);
   }
   else picture(0, 'glide');
-  $('#timeline').scrollTop = 0;
+  scroller().scrollTop = 0;
 });
 
 /* ═════════ developer settings ═════════
