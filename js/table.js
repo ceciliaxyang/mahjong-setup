@@ -82,9 +82,9 @@ const TABLE = (() => {
      where they meet, as in resin or translucent stone, and the band just under the top lit a little (a soft glow
      where the top meets the sides). The tops get a softer, glossier sheen (see the defs, set by render). */
   const MATERIALS = {
-    stone: { w: ['#ecebe2', '#d6d5c8'], g: ['#3a9f75', '#0f5a3e'], glow: '#b4dcc6', rimDown: '#b4b3a8', rimUp: '#0a4632',
+    stone: { w: ['#ecebe2', '#d6d5c8'], g: ['#126c4c', '#0b4f37'], glow: '#b4dcc6', rimDown: '#b4b3a8', rimUp: '#0a4632',
              jade: ['#1d8a64', '#0e6347'], gleam: [.22, .08], ivory: ['#ffffff', '#eeede6'], gloss: .28 },
-    resin: { w: ['#f2f2ec', '#dcdfd5'], g: ['#2a986a', '#0d5b3d'], glow: '#a2cdb7', rimDown: '#b9bcb2', rimUp: '#0a4a33',
+    resin: { w: ['#f2f2ec', '#dcdfd5'], g: ['#106b4a', '#0a4d35'], glow: '#a2cdb7', rimDown: '#b9bcb2', rimUp: '#0a4a33',
              jade: ['#22906a', '#0b5c40'], gleam: [.34, .12], ivory: ['#ffffff', '#f0f0ea'], gloss: .5 },
   };
   let MAT = null, MAT_NAME = '';
@@ -93,26 +93,34 @@ const TABLE = (() => {
   // which part of a tile a band is: its green back, its ivory body, or the thin rim at the bottom (shadows and the
   // faded or lit walls' colours stay as they are)
   const kindOf = col => col === WHITE_SIDE ? 'w' : col === GREEN_DOWN || col === GREEN_UP ? 'g' : col === RIM_DOWN ? 'rd' : col === RIM_UP ? 'ru' : null;
+  // (no hard edges, as in the icons: the rim at the bottom of the sides takes the colour of the band above it, so the
+  // shading runs straight down to the table; the shadow is a smooth falloff in several faint layers, not two steps)
+  const isShadow = col => /^rgba\(0,0,0/.test(col[0]);
   function refine(bands) {
     const out = [], kinds = bands.map(b => kindOf(b[2]));
+    let shade = null;
     bands.forEach(([z0, z1, col, cls], i) => {
       const k = kinds[i];
-      if (k === 'rd' || k === 'ru') return out.push([z0, z1, [k === 'rd' ? MAT.rimDown : MAT.rimUp], cls]);
+      if (isShadow(col)) { if (!shade) shade = [z0, cls]; return; }
+      if (k === 'rd' || k === 'ru') { const p = kinds[i - 1]; return out.push([z0, z1, [p === 'w' || p === 'g' ? MAT[p][1] : (k === 'rd' ? MAT.rimDown : MAT.rimUp)], cls]); }
       if (!k) return out.push([z0, z1, col, cls]);
       const above = kinds[i - 1], below = kinds[i + 1], N = 3;
       for (let j = 0; j < N; j++) {
         const f = (j + .5) / N, a = z0 + (z1 - z0) * j / N, b = z0 + (z1 - z0) * (j + 1) / N;
         let c = hexMix(MAT[k][0], MAT[k][1], f);
         // where ivory meets green, each takes a little of the other's light: the green glows, the ivory tints
-        if (k === 'g' && above === 'w') c = hexMix(c, MAT.glow, (1 - f) * .55);
-        if (k === 'g' && below === 'w') c = hexMix(c, MAT.glow, f * .35);
-        if (k === 'w' && below === 'g') c = hexMix(c, MAT.glow, f * .35);
+        // (the green carries on from the green top above it, so no lighter ring round a face-down tile: only its last
+        // slice, against the ivory, lightens)
+        if (k === 'g' && above === 'w') c = hexMix(c, MAT.glow, (1 - f) * .5);
+        if (k === 'g' && below === 'w' && j === N - 1) c = hexMix(c, MAT.glow, .3);
+        if (k === 'w' && below === 'g') c = hexMix(c, MAT.glow, f * .3);
         if (k === 'w' && above === 'g') c = hexMix(c, MAT.glow, (1 - f) * .3);
-        // the soft glow just under the top
-        if (i === 0 && j === 0) c = hexMix(c, '#ffffff', .35);
+        // the soft glow just under an ivory top (gentle: a hint of light, not an outline)
+        if (i === 0 && j === 0 && k === 'w') c = hexMix(c, '#ffffff', .12);
         out.push([a, b, [c], cls]);
       }
     });
+    if (shade) { const [z0, cls] = shade; for (let j = 1; j <= 5; j++) out.push([z0, z0 + .6 * j + .8, ['rgba(0,0,0,.024)'], cls]); }
     return out;
   }
   // stroke: an outline round each layer (the dice keep one; tiles, as in Mahjong Coach, have none)
@@ -145,7 +153,7 @@ const TABLE = (() => {
   // a green back's top: the jade, a soft sheen fading down from its top edge, and a faint catch of light along that edge
   const jadeTop = (x, y, w, h, cls = '') => `<rect class="face${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#jade)"/>` +
     `<rect x="${x + .5}" y="${y + .5}" width="${w - 1}" height="${(h * .42).toFixed(2)}" rx="${RR - .5}" fill="url(#gleam)"/>` +
-    `<rect x="${x + 1.4}" y="${y + .35}" width="${w - 2.8}" height=".35" rx=".18" fill="rgba(190,245,220,.16)"/>`;
+    (MAT ? '' : `<rect x="${x + 1.4}" y="${y + .35}" width="${w - 2.8}" height=".35" rx=".18" fill="rgba(190,245,220,.16)"/>`);   // (no catch of light along the edge with a material: no lines)
   // a wall stack: its sides (filled in by render, which knows how the stack is turned) and its top. A single tile
   // ("single") hides the top tile's layers and its top drops one tile along E.
   const stack = (x, y, w, h, extra = '') => `<g ${extra}><g class="sd"></g><g class="fc">${jadeTop(x, y, w, h)}</g></g>`;
