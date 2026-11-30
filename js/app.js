@@ -333,28 +333,18 @@ let mixing = null, flipping = [], flipper = null;
    (table.spillDelays). The same ease for every tile keeps that true. */
 const SPILL = { dir: [0, 1], D: 140, span: 150, jitter: 600, gap: 25, over: 1300, ms: 650, after: 600 };   // after: once the words are in (style.css). (mostly random: only a slight lean to the bottom first)
 function spill(pieces) {
-  // the moments from spillDelays bunch up (most tiles within a few tenths of a second, so their bounces all go at once):
+  // the moments from spillDelays bunch up (most tiles within a few tenths of a second, all landing at once):
   // spread them out evenly over SPILL.over in the same order (ties kept together, so still no overlaps), a little
   // further apart at first, as when tiles start to tumble out
   const raw = table.spillDelays(pieces, SPILL), uniq = [...new Set(raw)].sort((a, b) => a - b), rank = new Map(uniq.map((v, j) => [v, j]));
   const del = raw.map(v => SPILL.over * Math.pow(rank.get(v) / Math.max(1, uniq.length - 1), .8)), L = Math.hypot(...SPILL.dir), [ux, uy] = SPILL.dir.map(v => v / L * SPILL.D);
-  // ...and as it lands it bounces: a rigid block, so no rocking or squashing, just a small hop off the table and back
-  // down, then a smaller one. Lifting it is moving it against E (heights run along E in the picture) and drawing it a
-  // touch bigger, as it's nearer; it stays over its own footprint, clear of its neighbours
-  const BOUNCE = 300, [ex, ey] = TABLE.parts.E;
   pieces.forEach((p, i) => {
-    const to = p.el.style.transform, all = SPILL.ms + BOUNCE, land = SPILL.ms / all, rest = 1 - land;
-    const hop = 2.2 + (i * 7919 % 5) * .25;   // (2.2–3.2 units high, a little different for each)
-    const at = (dx, dy, h = 0) => `translate(${(dx - ex * h).toFixed(2)}px, ${(dy - ey * h).toFixed(2)}px) ${to} scale(${(1 + h * .006).toFixed(4)})`;
+    const to = p.el.style.transform, at = (dx, dy) => `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) ${to}`;
     p.el.animate([
       { transform: at(-ux, -uy), opacity: 0, offset: 0, easing: 'cubic-bezier(.33, 1, .68, 1)' },
-      { opacity: 1, offset: land * .3 },
-      { transform: at(0, 0), opacity: 1, offset: land, easing: 'cubic-bezier(.2, .7, .4, 1)' },
-      { transform: at(0, 0, hop), offset: land + rest * .3, easing: 'cubic-bezier(.6, 0, .8, .4)' },
-      { transform: at(0, 0), offset: land + rest * .6, easing: 'cubic-bezier(.2, .7, .4, 1)' },
-      { transform: at(0, 0, hop * .3), offset: land + rest * .8, easing: 'cubic-bezier(.6, 0, .8, .4)' },
+      { opacity: 1, offset: .3 },
       { transform: at(0, 0), opacity: 1, offset: 1 },
-    ], { duration: all, delay: SPILL.after + del[i], fill: 'backwards' });
+    ], { duration: SPILL.ms, delay: SPILL.after + del[i], fill: 'backwards' });
   });
 }
 function intro() {
@@ -375,13 +365,13 @@ function intro() {
   if (REDUCED) return;
   flipping = [
     // each tile turns over as a block would, one after another (table.flipTiles)
-    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 2900),   // (once they've all spilled in)
+    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 2600),   // (once they've all spilled in)
     // then hands mix them, pushing groups of tiles about without any ever sliding over another (js/shuffle.js)
     setTimeout(() => {
       flipper = null; svg.classList.remove('faceup'); svg.classList.add('pushing');
       const { E, T } = TABLE.parts, pieces = table.pieces(MIXES[0], SPREAD);
       mixing = pushShuffle(pieces, (p, at) => table.movePiece(p, at), [E[0] * T, E[1] * T], 10);
-    }, 5100),
+    }, 4800),
   ];
 }
 $('#go').addEventListener('click', () => {
