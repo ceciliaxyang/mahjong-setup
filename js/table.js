@@ -577,9 +577,20 @@ const TABLE = (() => {
         if (e) {
           old.delete(k);
           delete e.dataset.leaving; e.style.opacity = '';
+          const moved = e.style.transform !== n.style.transform;
           glide(this, e, n.style.transform, k, this.hint?.(k));
           e.classList.toggle('float', n.classList.contains('float'));   // (its shadow eases out and back with it)
-          if (e.innerHTML !== n.innerHTML) e.innerHTML = n.innerHTML;
+          // a top-layer tile going onto its row is drawn as its top alone once there (the stack under it draws the sides),
+          // but keeps its own sides while it travels, so it doesn't fly as a flat shape: the new drawing waits until it lands
+          clearTimeout(e._swap);
+          if (e.innerHTML !== n.innerHTML) {
+            const html = n.innerHTML, swap = () => { e.innerHTML = html; };
+            if (moved && /^top/.test(k) && !/<path/.test(html.split('class="fc"')[0])) {
+              if (e._nat) e._nat.finished.then(() => { if (e._nextHtml === html) swap(); }, () => {});
+              else e._swap = setTimeout(swap, 650);
+              e._nextHtml = html;
+            } else { e._nextHtml = null; swap(); }
+          }
         } else {
           const to = n.style.transform;
           if (n.dataset.path) {           // travels its path once, ending where it rests
