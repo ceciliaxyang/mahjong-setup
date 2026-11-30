@@ -115,18 +115,19 @@ const TABLE = (() => {
       else out.push([z0, z1, col, cls]);                             // (faded and lit walls keep their own colours)
     }
     // (the starting screen's big tiles: as many as the icons, each well under a pixel, so they melt into one gradient;
-    // the smaller tiles in the steps: fewer, which at their size still look smooth, and keep the table light)
-    const N = FINE ? 22 : 8;
+    // the small loose tiles in the steps: 4, which at their size still read as a smooth ombre; the walls use real
+    // gradients instead: wallSides)
+    const N = FINE ? 22 : 4;
     for (const t of tiles) {
       const down = t.kinds[0] === 'g';   // face down: its green back on top
       for (let j = 0; j < N; j++) {
         const f = (j + .5) / N, z = t.zs + (t.ze - t.zs) * f;
-        const c = hexMix(profile(MAT.prof, down ? 1 - f : f), MAT.shade, .03 + .08 * z / (total || 1));
+        const c = hexMix(profile(MAT.prof, down ? 1 - f : f), MAT.shade, .05 + .17 * z / (total || 1));
         out.push([t.zs + (t.ze - t.zs) * j / N, t.zs + (t.ze - t.zs) * (j + 1) / N, [c], t.cls]);
       }
     }
     // (the shadow reaches out past the tile's bottom edge, as the old two layers did, fading over five steps)
-    if (shade) { const [z0, cls] = shade; for (let j = 1; j <= 5; j++) out.push([z0, total + .6 * j, ['rgba(0,0,0,.024)'], cls]); }
+    if (shade) { const [z0, cls] = shade; for (let j = 1; j <= 5; j++) out.push([z0, total + .7 * j, ['rgba(40,30,20,.05)'], cls]); }
     return out;
   }
   // stroke: an outline round each layer (the dice keep one; tiles, as in Mahjong Coach, have none)
@@ -812,6 +813,41 @@ const TABLE = (() => {
       return { stop: () => { cancelAnimationFrame(raf); layer.remove(); jobs.forEach(j => { j.p.el.style.visibility = ''; }); } };
     }
 
+    /* A wall stack's sides with a material, in the steps: no slices. A stack never turns, so it shows two side faces,
+       its bottom and its right. For each of its two tiles, the bottom face is the tile's outline swept along E and
+       filled with an up-and-down gradient (on that shape a point's depth is just how far down it is), and the right
+       face a strip filled with a left-to-right one: the same ombre as the slices, smooth, in four shapes a stack. Then
+       a simple two-layer shadow. The gradients are made once for each size of stack and material (defs). */
+    wallSides(x, y, w, h) {
+      const rr = RR, total = 2 * T + RIM, defs = this.svg.querySelector('defs');
+      const at = z => [[x + rr, y + rr], [x + w - rr, y + rr], [x + w - rr, y + h - rr], [x + rr, y + h - rr]].map(([a, b]) => [a + E[0] * z, b + E[1] * z]);
+      const hullOf = (za, zb) => roundHull(at(za).concat(at(zb)), rr);
+      // a tile's colour at depth z (f: how far through the tile, from its green back on top to its ivory)
+      const col = (f, z) => hexMix(profile(MAT.prof, 1 - f), MAT.shade, .05 + .17 * z / total);
+      const grad = (layer, za, zb, down) => {
+        const id = `wg-${MAT_NAME}-${w}x${h}-${layer}-${down ? 'v' : 'h'}`;
+        if (!this.svg.getElementById(id)) {
+          const H = h + (zb - za) * E[1], S = 8, stops = [];
+          for (let i = 0; i <= S; i++) {
+            const f = i / S, off = down ? (h + f * (zb - za) * E[1]) / H : f;
+            stops.push(`<stop offset="${off.toFixed(4)}" stop-color="${col(f, za + f * (zb - za))}"/>`);
+          }
+          if (down) stops.unshift(`<stop offset="0" stop-color="${col(0, za)}"/>`);
+          defs.insertAdjacentHTML('beforeend', `<linearGradient id="${id}" x1="0" y1="0" x2="${down ? 0 : 1}" y2="${down ? 1 : 0}">${stops.join('')}</linearGradient>`);
+        }
+        return `url(#${id})`;
+      };
+      let o = '';
+      // the shadow: two soft layers past the stack's bottom edge
+      o += `<path class="t1" d="${hullOf(RIM + T, total + 1.6)}" fill="rgba(40,30,20,.11)"/><path class="t1" d="${hullOf(RIM + T, total + 3.2)}" fill="rgba(40,30,20,.06)"/>`;
+      // the bottom tile, then the top one (t2: hidden while the stack is one high)
+      for (const [layer, za, zb] of [['t1', T, total], ['t2', 0, T]]) {
+        const [p1, p2] = [[x + w + E[0] * za, y + rr + E[1] * za], [x + w + E[0] * zb, y + rr + E[1] * zb]];
+        o += `<path class="${layer}" d="${hullOf(za, zb)}" fill="${grad(layer, za, zb, true)}"/>` +
+          `<path class="${layer}" d="M${p1[0].toFixed(2)},${p1[1].toFixed(2)}L${p2[0].toFixed(2)},${p2[1].toFixed(2)}L${p2[0].toFixed(2)},${(p2[1] + h - 2 * rr).toFixed(2)}L${p1[0].toFixed(2)},${(p1[1] + h - 2 * rr).toFixed(2)}Z" fill="${grad(layer, za, zb, false)}"/>`;
+      }
+      return o;
+    }
     // the tops' gradients for the material in use (or the defaults)
     tint() {
       if (this._mat === MAT_NAME) return; this._mat = MAT_NAME;
@@ -889,7 +925,8 @@ const TABLE = (() => {
           const faceUp = !!o.up && loosePhase;
           if (g.dataset.r !== `${r}|${pale}|${faceUp}|${lite && !pale}|${MAT_NAME}|${MAT && FINE}`) {
             const [x, y, w, h] = stackRect(s, i);
-            g.querySelector('.sd').innerHTML = body(x, y, w, h, RR, pale ? STACK2_PALE : lite ? STACK2_LITE : MAT && FINE ? STACK2.filter(b => b[3] !== 't2') : STACK2, r) +   // (the starting screen's tiles are all single: no top layer to draw)
+            g.querySelector('.sd').innerHTML = (MAT && !FINE && !pale && !lite && !r ? this.wallSides(x, y, w, h)   // (a material, in the steps: gradients, not slices)
+              : body(x, y, w, h, RR, pale ? STACK2_PALE : lite ? STACK2_LITE : MAT && FINE ? STACK2.filter(b => b[3] !== 't2') : STACK2, r)) +   // (the starting screen's tiles are all single: no top layer to draw)
               (faceUp ? `<g class="up">${body(x, y, w, h, RR, STACK1_UP, r)}</g>` : '');   // face up: its sides the other way round
             g.dataset.r = `${r}|${pale}|${faceUp}|${lite && !pale}|${MAT_NAME}|${MAT && FINE}`;
           }
