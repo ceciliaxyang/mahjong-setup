@@ -134,10 +134,11 @@ const TABLE = (() => {
     return out;
   }
   // stroke: an outline round each layer (the dice keep one; tiles, as in Mahjong Coach, have none)
-  // a soft shadow without a blur (a blur has to be redrawn every frame a tile moves): four faint layers, each a little
-  // wider all round and reaching a little further, so the edge fades out on every side
-  const softShadow = (cs, z0, z1, rr, col, cls) => [1, 2, 3, 4].map(k =>
-    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + .35 * k)), rr + .3 * k)}" fill="${col}"/>`).join('');
+  // a soft shadow without a blur (a blur has to be redrawn every frame a tile moves), kept simple: a darker layer
+  // hugging the tile's base, and a fainter one a little wider and further out
+  const softShadow = (cs, z0, z1, rr, col, cls) =>
+    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + .3)), rr + .15)}" fill="rgba(40,30,20,.12)"/>` +
+    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + 1.1)), rr + .55)}" fill="rgba(40,30,20,.06)"/>`;
   function body(x, y, w, h, rr, bands, r = 0, stroke = null) {
     if (MAT && !stroke) bands = refine(bands);
     const e = turnVec(E, -r), cs = z => [[x + rr, y + rr], [x + w - rr, y + rr], [x + w - rr, y + h - rr], [x + rr, y + h - rr]].map(([a, b]) => [a + e[0] * z, b + e[1] * z]);
