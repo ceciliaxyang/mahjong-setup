@@ -927,7 +927,7 @@ const TABLE = (() => {
       // counting stacks from the right end of the broken wall: the number travels along with the count
       if (step === 5 && sub === 0) {
         const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);   // (lit stacks are outlined in red, above)
-        const [ix, iy] = [[0, -22], [-26, 0], [0, 24], [26, 0]][bs];
+        const [ix, iy] = [[0, -19], [-15, 0], [0, 28], [21, 0]][bs];   // (just clear of the stack and the sides it shows, which run down and right)
         // a plain number, like the counts round the table, ticking over as the count goes along
         o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, `${NUM} fill="var(--red)"`), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
       }
