@@ -45,7 +45,7 @@
 
   // a third: hands (table.js reachFor), a player's hand reaching in for the tiles they take, dealing and in play
   const HKEY = 'mahjong-setup-lab-hands';
-  let hands = localStorage.getItem(HKEY) !== 'off';   // (on, to try it)
+  let hands = localStorage.getItem(HKEY) === 'on';   // (off unless switched on: paused, the drawings weren't working)
   const hbar = document.createElement('div');
   hbar.className = 'lab lab-hands'; hbar.setAttribute('role', 'group'); hbar.setAttribute('aria-label', 'Hands');
   hbar.innerHTML = '<span>Hands</span><button data-h="off">Off</button><button data-h="on">On</button>';
