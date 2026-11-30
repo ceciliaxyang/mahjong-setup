@@ -1013,8 +1013,8 @@ const TABLE = (() => {
       // starts and again each time it moves on to the next wall (keyed by the wall, so each one flashes once; it ends
       // hidden: style.css). Only one at a time: once the deal moves on, the last wall's arrow fades out (place) and the
       // new one waits for it to go (.after); the first one waits a moment, so it comes in after the step does (.late)
-      // (Start playing does the same for the draws: an arrow beside the wall they draw from, the way the draws go, as
-      // the draws start and again if they move on to the next wall)
+      // (Start playing does the same for the draws: an arrow beside the wall they draw from, the way the draws go, from
+      // when the draws start until nearly the end)
       const dirArrow = (key, ws, cls) => {
         // a thin black arrow beside the middle of the wall, on the inside of the square (clear of the wall's tops and its sides, which
         // run down the page along E): past half the wall's depth, its sides' reach that way, and a little gap
@@ -1032,10 +1032,11 @@ const TABLE = (() => {
       }
       // the draws: from the moment they start, the wall the latest (or next) draw comes from; each draw t takes the
       // stack seq[(53 + t) / 2], as above
-      if (step === 7 && sub === 2 && opt.draw) {
+      // it stays for all the draws (.draw-arrow: it draws itself on and stays), fading out near the end (done)
+      if (step === 7 && sub === 2 && opt.draw && !opt.done) {
         const t = Math.min(TURNS.length - 1, Math.max(0, Math.floor(((opt.play || 1) - 1) / 2)));
         const [ws] = seq[Math.floor((53 + t) / 2)];
-        o += dirArrow('drawdir', ws, 'deal-arrow after');
+        o += dirArrow('drawdir', ws, 'deal-arrow draw-arrow');
       }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)

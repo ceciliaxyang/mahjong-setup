@@ -351,6 +351,10 @@ p.after { margin-top: 14px; }
 .over .deal-arrow.late path { animation-delay: .9s; }
 .over .deal-arrow.after { animation-delay: .45s; animation-fill-mode: both; }   /* (once the last wall's arrow has faded out: .4s) */
 .over .deal-arrow.after path { animation-delay: .55s; }
+/* the draws' arrow (Start playing): it draws itself on and drifts in the same way, then stays until the draws are done */
+.over .deal-arrow.draw-arrow { animation: arrowStay 1.1s cubic-bezier(.3, .6, .5, 1) .2s both; }
+.over .deal-arrow.draw-arrow path { animation-delay: .3s; }
+@keyframes arrowStay { 0% { opacity: 0; transform: translateX(-5px); } 40% { opacity: 1; } 100% { opacity: 1; transform: translateX(0); } }
 @keyframes arrowDrift { 0% { opacity: 0; transform: translateX(-5px); } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(4px); } }
 @keyframes arrowDraw { to { stroke-dashoffset: 0; } }
 
@@ -479,7 +483,7 @@ p.after { margin-top: 14px; }
   .app.arrive .intro .copy > * { animation: none; }
   .wall, .stk, .vrow .full { transition: none; }
   .over .pop, .over .slide { animation: none; }
-  .over .deal-arrow, .over .deal-arrow path { animation: none; stroke-dashoffset: 0; }
+  .over .deal-arrow, .over .deal-arrow path, .over .deal-arrow.draw-arrow, .over .deal-arrow.draw-arrow path { animation: none; stroke-dashoffset: 0; }
   .over .pulse { display: none; }
   .vrow.wave .up i, .vrow.wave .ttl i { animation: none; }   /* (no wave: Up next is just there) */   /* (just there, still) */
 }
