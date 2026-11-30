@@ -83,8 +83,10 @@ const TABLE = (() => {
   const MATERIALS = {
     // (both straight from ivory into green: no pale band, which read as a gleam between the faces)
     stone: { prof: [[0, '#f1f0e8'], [.5, '#e4e6dc'], [.66, '#2f8a63'], [1, '#0c5539']], shade: '#3c3a30',
+             die: { body: '#d4d2c8', near: ['#e9e8e0', '#d6d4ca'], right: ['#cdcbc0', '#b5b2a6'] },
              jade: ['#1d8a64', '#0e6347'], gleam: [.22, .08], ivory: ['#ffffff', '#eeede6'], gloss: .28 },
     resin: { prof: [[0, '#f6f6f1'], [.5, '#e8ebe4'], [.66, '#2c8a62'], [1, '#0c5a3d']], shade: '#4a3a38',
+             die: { body: '#d8d6ce', near: ['#eeede7', '#dad8d0'], right: ['#d0cec6', '#b8b6ad'] },
              jade: ['#22906a', '#0b5c40'], gleam: [.34, .12], ivory: ['#ffffff', '#f0f0ea'], gloss: .5,
              // (the smaller tiles in the steps: a gentler fade across their green tops, which at that size read as stripes)
              small: { jade: ['#178160', '#0f6849'], gleam: [.16, .05] } },
@@ -388,13 +390,19 @@ const TABLE = (() => {
     if (n === '?') n = 1;
     const near = [2, 3, 1, 5, 4, 6].find(v => v !== n && v !== 7 - n), right = [3, 1, 2, 6, 4, 5].find(v => v !== n && v !== 7 - n && v !== near && v !== 7 - near);
     // the body, then each visible side face (a sheared square, inset to sit inside the rounded edges) with its pips
-    let o = body(x, y, s, s, rr, [[0, H, ['#cfcdc3'], '']], 0, 'rgba(0,0,0,.12)');
+    // (a material: the die follows the tiles' rules: no outlines, a soft shadow at its base down and to the right,
+    // darker than its darkest face, faces shaded by the light (tint: dieNear, dieRight) and a sheen on top)
+    const cs = z => [[x + rr, y + rr], [x + s - rr, y + rr], [x + s - rr, y + s - rr], [x + rr, y + s - rr]].map(([a, b]) => [a + E[0] * z, b + E[1] * z]);
+    let o = MAT ? softShadow(cs, H - 1, H + .4, rr, '', '') + body(x, y, s, s, rr, [[0, H, [MAT.die.body], '']], 0)
+      : body(x, y, s, s, rr, [[0, H, ['#cfcdc3'], '']], 0, 'rgba(0,0,0,.12)');
     const face = (ox, oy, ux, uy, k, fill) => `<g transform="matrix(${ux[0]} ${ux[1]} ${uy[0] / s} ${uy[1] / s} ${ox} ${oy})">` +
       `<rect x="${rr * .6}" y="0" width="${s - rr * 1.2}" height="${s}" fill="${fill}"/>${pipsAt(k, s, .8)}</g>`;
     // near face: across the bottom edge, down along E · right face: down the right edge, along E
     o += face(x, y + s, [1, 0], [ex, ey], near, 'url(#dieNear)');
     o += `<g transform="matrix(0 1 ${ex / s} ${ey / s} ${x + s} ${y})"><rect x="${rr * .6}" y="0" width="${s - rr * 1.2}" height="${s}" fill="url(#dieRight)"/>${pipsAt(right, s, .8)}</g>`;
-    o += `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${rr}" fill="url(#dieTop)" stroke="rgba(0,0,0,.1)" stroke-width=".4"/>` +
+    o += MAT ? `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${rr}" fill="url(#dieTop)"/>` +
+         `<g transform="translate(${x} ${y})">${pipsAt(n, s, 1)}</g><rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${rr}" fill="url(#gloss)"/>`
+      : `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${rr}" fill="url(#dieTop)" stroke="rgba(0,0,0,.1)" stroke-width=".4"/>` +
          `<rect x="${x + .8}" y="${y + .6}" width="${s - 1.6}" height="${s - 1.6}" rx="${rr - .6}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".7"/>` +
          `<g transform="translate(${x} ${y})">${pipsAt(n, s, 1)}</g>`;
     return o;
@@ -887,6 +895,8 @@ const TABLE = (() => {
       if (MAT) { set('jade', top.jade); set('ivory', MAT.ivory); gl[0].setAttribute('stop-opacity', top.gleam[0]); gl[1].setAttribute('stop-opacity', top.gleam[1]);
         const g = this.svg.querySelectorAll('#gloss stop'); g[1].setAttribute('stop-opacity', MAT.gloss); g[2].setAttribute('stop-opacity', MAT.gloss * .25); }
       else { set('jade', ['#127a5b', '#0d6649']); set('ivory', ['#ffffff', '#f7f7f5']); gl[0].setAttribute('stop-opacity', .16); gl[1].setAttribute('stop-opacity', .06); }
+      // the dice's side faces: the material's (the right face clearly darker than the near one), or as they were
+      set('dieNear', MAT ? MAT.die.near : ['#ecebe4', '#d3d1c8']); set('dieRight', MAT ? MAT.die.right : ['#d9d7ce', '#c3c1b7']);
     }
     render(step, sub, dice, o = {}) {
       FINE = !!o.spread;   // (the starting screen: its heap is drawn close up)
