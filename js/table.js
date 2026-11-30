@@ -854,14 +854,17 @@ const TABLE = (() => {
        filled with an up-and-down gradient (on that shape a point's depth is just how far down it is), and the right
        face a strip filled with a left-to-right one: the same ombre as the slices, smooth, in four shapes a stack. Then
        a simple two-layer shadow. The gradients are made once for each size of stack and material (defs). */
-    wallSides(x, y, w, h) {
+    wallSides(x, y, w, h, tone = '') {
       const rr = RR, total = 2 * T + RIM, defs = this.svg.querySelector('defs');
       const at = z => [[x + rr, y + rr], [x + w - rr, y + rr], [x + w - rr, y + h - rr], [x + rr, y + h - rr]].map(([a, b]) => [a + E[0] * z, b + E[1] * z]);
       const hullOf = (za, zb) => roundHull(at(za).concat(at(zb)), rr);
       // a tile's colour at depth z (f: how far through the tile, from its green back on top to its ivory)
-      const col = (f, z) => hexMix(profile(MAT.prof, 1 - f), MAT.shade, .05 + .17 * z / total);
+      // (tone: a lit stack, the ones being counted, is the same stone lightened; a faded wall, not the one being
+      // broken, is washed most of the way into the table, with no shadow)
+      const col = (f, z) => { const c = hexMix(profile(MAT.prof, 1 - f), MAT.shade, .05 + .17 * z / total);
+        return tone === 'lite' ? hexMix(c, '#ffffff', .3) : tone === 'pale' ? hexMix(c, '#f1f0ec', .72) : c; };
       const grad = (layer, za, zb, down) => {
-        const id = `wg-${MAT_NAME}-${w}x${h}-${layer}-${down ? 'v' : 'h'}`;
+        const id = `wg-${MAT_NAME}${tone}-${w}x${h}-${layer}-${down ? 'v' : 'h'}`;
         if (!this.svg.getElementById(id)) {
           const H = h + (zb - za) * E[1], S = 8, stops = [];
           for (let i = 0; i <= S; i++) {
@@ -875,14 +878,15 @@ const TABLE = (() => {
       };
       let o = '';
       // the shadow: soft, from the stack's base (softShadow)
-      o += softShadow(at, total - 1, total + .6, rr, 'rgba(40,30,20,.055)', 't1');
+      if (tone !== 'pale') o += softShadow(at, total - 1, total + .6, rr, 'rgba(40,30,20,.055)', 't1');
       // the bottom tile, then the top one (t2: hidden while the stack is one high)
       for (const [layer, za, zb] of [['t1', T, total], ['t2', 0, T]]) {
         const [p1, p2] = [[x + w + E[0] * za, y + rr + E[1] * za], [x + w + E[0] * zb, y + rr + E[1] * zb]];
         const right = `M${p1[0].toFixed(2)},${p1[1].toFixed(2)}L${p2[0].toFixed(2)},${p2[1].toFixed(2)}L${p2[0].toFixed(2)},${(p2[1] + h - 2 * rr).toFixed(2)}L${p1[0].toFixed(2)},${(p1[1] + h - 2 * rr).toFixed(2)}Z`;
         // (the faces their own shades, as faceShades: the bottom a little darker, the right clearly)
-        o += `<path class="${layer}" d="${hullOf(za, zb)}" fill="${grad(layer, za, zb, true)}"/><path class="${layer}" d="${hullOf(za, zb)}" fill="rgba(20,32,26,.03)"/>` +
-          `<path class="${layer}" d="${right}" fill="${grad(layer, za, zb, false)}"/><path class="${layer}" d="${right}" fill="rgba(20,32,26,.09)"/>`;
+        const k = tone === 'pale' ? .3 : 1;   // (a faded wall: its faces' shades faded with it)
+        o += `<path class="${layer}" d="${hullOf(za, zb)}" fill="${grad(layer, za, zb, true)}"/><path class="${layer}" d="${hullOf(za, zb)}" fill="rgba(20,32,26,${.03 * k})"/>` +
+          `<path class="${layer}" d="${right}" fill="${grad(layer, za, zb, false)}"/><path class="${layer}" d="${right}" fill="rgba(20,32,26,${.09 * k})"/>`;
       }
       return o;
     }
@@ -967,7 +971,7 @@ const TABLE = (() => {
           const faceUp = !!o.up && loosePhase;
           if (g.dataset.r !== `${r}|${pale}|${faceUp}|${lite && !pale}|${MAT_NAME}|${MAT && FINE}`) {
             const [x, y, w, h] = stackRect(s, i);
-            g.querySelector('.sd').innerHTML = (MAT && !FINE && !pale && !lite && !r ? this.wallSides(x, y, w, h)   // (a material, in the steps: gradients, not slices)
+            g.querySelector('.sd').innerHTML = (MAT && !FINE && !r ? this.wallSides(x, y, w, h, pale ? 'pale' : lite ? 'lite' : '')   // (a material, in the steps: gradients, not slices, lit or faded too)
               : body(x, y, w, h, RR, pale ? STACK2_PALE : lite ? STACK2_LITE : MAT && FINE ? STACK2.filter(b => b[3] !== 't2') : STACK2, r)) +   // (the starting screen's tiles are all single: no top layer to draw)
               (faceUp ? `<g class="up">${body(x, y, w, h, RR, STACK1_UP, r)}</g>` : '');   // face up: its sides the other way round
             g.dataset.r = `${r}|${pale}|${faceUp}|${lite && !pale}|${MAT_NAME}|${MAT && FINE}`;

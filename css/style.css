@@ -417,7 +417,9 @@ p.after { margin-top: 14px; }
   .visual.bare { height: auto; }
   .visual.bare > svg { top: 72px; bottom: 64px; height: calc(100% - 136px); }   /* as much room for the tiles as the window gives (and above and below it, for West and East · Dealer at up to 16px) */
   /* (up to 760 across on a big screen, in the middle of the space left of the steps) */
-  .app:not(.start) .visual.bare > svg { width: min(100% - 136px, 760px); height: min(100% - 136px, 760px); margin: auto; }
+  .app:not(.start) .visual.bare > svg { width: min(100% - 136px, 760px); height: min(100% - 72px - var(--cb, 64px), 760px); bottom: var(--cb, 64px); margin: auto; }
+  /* (--cb: room under the table, at least 64px, more on taller windows so the wall's caption, "18 across × 2 high",
+     which hangs below the table and grows with it, always ends 36px or more above the bottom: app.js sizeLabels) */
   /* Replay, as the players' names here (--lf: their size, up to 16px, set by app.js), its baseline level with
      East · Dealer's: the table (sz) sits in the middle of the svg, and that baseline is 174.6 of its 368 units below the
      middle plus 39.2 label units */

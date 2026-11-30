@@ -105,7 +105,18 @@ const table = new TABLE.TableView(svg);
 // natural motion: moves timed by distance, a small stagger, a lift and a settle, beats paced like a person (table.js glide, anim.js beat)
 // the players' labels grow with the picture, their names up to 16px at most (--ls scales them back past that; --lf,
 // the names' size, for Replay to match: style.css)
+// On desktop the steps' table also leaves room under it for the wall's caption (table.js: "18 across × 2 high"), which
+// hangs about 6 to 33 of the table's 368 units below it, growing with it: at least 36px between it and the bottom (--cb)
+const DESKTOP = matchMedia('(min-width: 860px)');
+function captionRoom() {
+  const v = $('.visual').getBoundingClientRect();
+  if (!DESKTOP.matches || !v.height) return;
+  let cb = 64;
+  for (let n = 0; n < 4; n++) { const k = Math.min(v.width - 136, v.height - 72 - cb, 760) / 368; cb = Math.max(64, Math.ceil(36 + 28 * k)); }
+  $('.visual').style.setProperty('--cb', cb + 'px');
+}
 function sizeLabels() {
+  captionRoom();
   const b = svg.getBoundingClientRect(), natural = 14 * Math.min(b.width, b.height) / 368;
   if (!natural) return;
   const f = Math.min(natural, 16);
