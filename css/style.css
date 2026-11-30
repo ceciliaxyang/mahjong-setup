@@ -311,11 +311,10 @@ p.after { margin-top: 14px; }
 /* every loose piece glides to its next place, and fades in or out */
 .over > g { transition: transform .6s var(--ease), opacity .4s var(--ease), filter .6s var(--ease); }
 /* the table zoomed in before the deal (table.js render), easing out as the deal starts */
-/* the lab's hands (table.js reachFor): a pencil sketch of a hand, lines only, over the tiles */
-#table .hand { fill: #2b2a27; filter: url(#pencil); pointer-events: none; }
+/* the lab's hands (table.js reachFor): a hand and wrist in one even line, over the tiles */
+#table .hand { fill: #2b2a27; pointer-events: none; }
 #table .hand .halo { fill: #f3f1ec; stroke: #f3f1ec; stroke-width: 1.3; stroke-linejoin: round; opacity: .75; }   /* (a pale edge, so the line still shows over the green tiles) */
-#table .hand .ln2 { opacity: .55; }
-#table .reach { opacity: .85; }
+#table .reach { opacity: .9; }
 #table .zoom { transform-box: view-box; transform-origin: 170px 170px; transition: transform .9s cubic-bezier(.45, 0, .2, 1); }
 .snap .zoom, .pushing .zoom { transition: none !important; }
 /* natural motion (table.js, glide; on in app.js): the pieces' moves are played one by one in script, so
