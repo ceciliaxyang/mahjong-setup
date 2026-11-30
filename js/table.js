@@ -125,7 +125,8 @@ const TABLE = (() => {
         out.push([t.zs + (t.ze - t.zs) * j / N, t.zs + (t.ze - t.zs) * (j + 1) / N, [c], t.cls]);
       }
     }
-    if (shade) { const [z0, cls] = shade; for (let j = 1; j <= 5; j++) out.push([z0, z0 + .6 * j + .8, ['rgba(0,0,0,.024)'], cls]); }
+    // (the shadow reaches out past the tile's bottom edge, as the old two layers did, fading over five steps)
+    if (shade) { const [z0, cls] = shade; for (let j = 1; j <= 5; j++) out.push([z0, total + .6 * j, ['rgba(0,0,0,.024)'], cls]); }
     return out;
   }
   // stroke: an outline round each layer (the dice keep one; tiles, as in Mahjong Coach, have none)
