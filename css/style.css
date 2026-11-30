@@ -454,10 +454,10 @@ p.after { margin-top: 14px; }
   body { background: var(--bg); }
   .app { flex-direction: row; max-width: none; margin: 0; }
   .visual, .visual.bare { flex: none; padding: 0; min-height: 0; height: 100dvh; --pic: calc(100dvh + 3px);
-                          /* 60% of the width for the picture, 40% for the steps (the table, sized by the height,
-                             sits in the middle of its part); wider still if the height alone needs it */
+                          /* the picture just wide enough for the table (sized by the height) and its labels, 24 clear on each
+                             side; the steps take the rest */
                           --tw: calc((100dvh - 92px) * 1.146);   /* (the table's width as drawn) */
-                          --vw: max(60vw, calc(var(--tw) + 32px + env(safe-area-inset-left))); width: var(--vw); }
+                          --vw: calc(var(--tw) + 48px + env(safe-area-inset-left)); width: var(--vw); }
   .visual > svg, .visual.bare > svg { top: 47px; bottom: 45px; height: calc(100dvh - 92px);
                                       left: calc(16px + env(safe-area-inset-left)); right: 16px; width: calc(100% - 32px - env(safe-area-inset-left)); }
   /* the play control in the screen's lower left corner */
