@@ -60,4 +60,27 @@
     if (typeof shown === 'number' && shown !== null) picture(shown, 'fade');
   });
   applyHands();
+
+  // a fourth: the tiles' material (table.js setMaterial): as they are, translucent stone, or jade resin, which also
+  // turns the page the blush of its app icon
+  const TKEY = 'mahjong-setup-lab-material', MATS = { current: null, stone: 'stone', resin: 'resin' };
+  let mat = localStorage.getItem(TKEY); if (!(mat in MATS)) mat = 'current';
+  const tbar = document.createElement('div');
+  tbar.className = 'lab lab-material'; tbar.setAttribute('role', 'group'); tbar.setAttribute('aria-label', 'Tiles');
+  tbar.innerHTML = '<span>Tiles</span><button data-t="current">Current</button><button data-t="stone">Translucent stone</button><button data-t="resin">Jade resin</button>';
+  app.appendChild(tbar);
+  const applyMat = () => {
+    TABLE.setMaterial(MATS[mat]);
+    const root = document.documentElement.style;
+    if (mat === 'resin') { root.setProperty('--beige', '#f3ece6'); root.setProperty('--bg', '#f3ece6'); }
+    else { root.removeProperty('--beige'); root.removeProperty('--bg'); }
+    tbar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === mat));
+  };
+  tbar.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    mat = b.dataset.t; localStorage.setItem(TKEY, mat); applyMat();
+    if (typeof shown === 'number' && shown !== null) picture(shown, 'fade');
+    else if (typeof intro === 'function' && document.querySelector('.app.start')) location.reload();   // (the starting screen: drawn once, so start it again)
+  });
+  applyMat();
 })();

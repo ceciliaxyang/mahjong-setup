@@ -76,8 +76,48 @@ const TABLE = (() => {
     }
     return d + 'Z';
   }
+  /* Tile materials (a trial, switched from the layout lab: setMaterial). Off, the tiles are as Mahjong Coach draws
+     them. On, each green and ivory band of a tile's sides is cut into a few slices: shaded a little darker toward the
+     bottom (the light comes from the top left, and the sides face away from it), the ivory melting into the green
+     where they meet, as in resin or translucent stone, and the band just under the top lit a little (a soft glow
+     where the top meets the sides). The tops get a softer, glossier sheen (see the defs, set by render). */
+  const MATERIALS = {
+    stone: { w: ['#ecebe2', '#d6d5c8'], g: ['#3a9f75', '#0f5a3e'], glow: '#b4dcc6', rimDown: '#b4b3a8', rimUp: '#0a4632',
+             jade: ['#1d8a64', '#0e6347'], gleam: [.22, .08], ivory: ['#ffffff', '#eeede6'], gloss: .28 },
+    resin: { w: ['#f2f2ec', '#dcdfd5'], g: ['#2a986a', '#0d5b3d'], glow: '#a2cdb7', rimDown: '#b9bcb2', rimUp: '#0a4a33',
+             jade: ['#22906a', '#0b5c40'], gleam: [.34, .12], ivory: ['#ffffff', '#f0f0ea'], gloss: .5 },
+  };
+  let MAT = null, MAT_NAME = '';
+  const hexMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  // which part of a tile a band is: its green back, its ivory body, or the thin rim at the bottom (shadows and the
+  // faded or lit walls' colours stay as they are)
+  const kindOf = col => col === WHITE_SIDE ? 'w' : col === GREEN_DOWN || col === GREEN_UP ? 'g' : col === RIM_DOWN ? 'rd' : col === RIM_UP ? 'ru' : null;
+  function refine(bands) {
+    const out = [], kinds = bands.map(b => kindOf(b[2]));
+    bands.forEach(([z0, z1, col, cls], i) => {
+      const k = kinds[i];
+      if (k === 'rd' || k === 'ru') return out.push([z0, z1, [k === 'rd' ? MAT.rimDown : MAT.rimUp], cls]);
+      if (!k) return out.push([z0, z1, col, cls]);
+      const above = kinds[i - 1], below = kinds[i + 1], N = 3;
+      for (let j = 0; j < N; j++) {
+        const f = (j + .5) / N, a = z0 + (z1 - z0) * j / N, b = z0 + (z1 - z0) * (j + 1) / N;
+        let c = hexMix(MAT[k][0], MAT[k][1], f);
+        // where ivory meets green, each takes a little of the other's light: the green glows, the ivory tints
+        if (k === 'g' && above === 'w') c = hexMix(c, MAT.glow, (1 - f) * .55);
+        if (k === 'g' && below === 'w') c = hexMix(c, MAT.glow, f * .35);
+        if (k === 'w' && below === 'g') c = hexMix(c, MAT.glow, f * .35);
+        if (k === 'w' && above === 'g') c = hexMix(c, MAT.glow, (1 - f) * .3);
+        // the soft glow just under the top
+        if (i === 0 && j === 0) c = hexMix(c, '#ffffff', .35);
+        out.push([a, b, [c], cls]);
+      }
+    });
+    return out;
+  }
   // stroke: an outline round each layer (the dice keep one; tiles, as in Mahjong Coach, have none)
   function body(x, y, w, h, rr, bands, r = 0, stroke = null) {
+    if (MAT && !stroke) bands = refine(bands);
     const e = turnVec(E, -r), cs = z => [[x + rr, y + rr], [x + w - rr, y + rr], [x + w - rr, y + h - rr], [x + rr, y + h - rr]].map(([a, b]) => [a + e[0] * z, b + e[1] * z]);
     return bands.slice().reverse().map(([z0, z1, col, cls]) =>
       `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1)), rr)}" fill="${col[0]}"${stroke ? ` stroke="${stroke}" stroke-width=".3"` : ''}/>`).join('');
@@ -132,6 +172,8 @@ const TABLE = (() => {
   // a face-up tile's top, as Mahjong Coach draws it: white fading to porcelain, with a faint hairline just inside its
   // edge (Coach's inset 1px at 5% black: about a 36th of a tile's width)
   const ivoryTop = (x, y, w, h) => { const hw = Math.min(w, h) / 36 / 2;
+    // (a material: no hairline, a smooth face with a sheen across it from the top left)
+    if (MAT) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#gloss)"/>`;
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)"/>` +
       `<rect x="${(x + hw).toFixed(2)}" y="${(y + hw).toFixed(2)}" width="${(w - 2 * hw).toFixed(2)}" height="${(h - 2 * hw).toFixed(2)}" rx="${(RR - hw).toFixed(2)}" fill="none" stroke="rgba(0,0,0,.05)" stroke-width="${(2 * hw).toFixed(2)}"/>`; };
   const upTop = (x, y, w, h, k) => {
@@ -549,6 +591,8 @@ const TABLE = (() => {
           <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#6a6a6a" stop-opacity="0"/><stop offset="1" stop-color="#6a6a6a"/></linearGradient>
           <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
+          <!-- a material's sheen across a face-up top (setMaterial) -->
+          <linearGradient id="gloss" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".001" stop-color="#fff" stop-opacity=".5"/><stop offset=".34" stop-color="#fff" stop-opacity=".12"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>
         </defs><g class="zoom"><g class="walls"></g><g class="over"></g><g class="reach"></g></g><g class="over fixed"></g>`;
       this.svg = svg;
       // .zoom: the table, zoomed in before the deal (render) · .fixed: the players' names, which stay put at the edges
@@ -754,7 +798,17 @@ const TABLE = (() => {
       return { stop: () => { cancelAnimationFrame(raf); layer.remove(); jobs.forEach(j => { j.p.el.style.visibility = ''; }); } };
     }
 
+    // the tops' gradients for the material in use (or the defaults)
+    tint() {
+      if (this._mat === MAT_NAME) return; this._mat = MAT_NAME;
+      const set = (id, cols) => { const st = this.svg.querySelectorAll(`#${id} stop`); cols.forEach((c, i) => st[i] && st[i].setAttribute('stop-color', c)); };
+      const gl = this.svg.querySelectorAll('#gleam stop');
+      if (MAT) { set('jade', MAT.jade); set('ivory', MAT.ivory); gl[0].setAttribute('stop-opacity', MAT.gleam[0]); gl[1].setAttribute('stop-opacity', MAT.gleam[1]);
+        const g = this.svg.querySelectorAll('#gloss stop'); g[1].setAttribute('stop-opacity', MAT.gloss); g[2].setAttribute('stop-opacity', MAT.gloss * .25); }
+      else { set('jade', ['#127a5b', '#0d6649']); set('ivory', ['#ffffff', '#f7f7f5']); gl[0].setAttribute('stop-opacity', .16); gl[1].setAttribute('stop-opacity', .06); }
+    }
     render(step, sub, dice, o = {}) {
+      this.tint();
       // Before the deal (steps up to breaking the wall) there's nothing between the walls and the players' names, so
       // the table is zoomed in: the tiles bigger. It eases back out as the deal starts and the hands need the room.
       // (Not on the starting screen, which frames the heap its own way. From the second hand on, the names show while
@@ -818,11 +872,11 @@ const TABLE = (() => {
           if (!waits) g.classList.toggle('single', single);
           // its sides follow how it's turned, so its height always runs along E on the page
           const faceUp = !!o.up && loosePhase;
-          if (g.dataset.r !== `${r}|${pale}|${faceUp}|${lite && !pale}`) {
+          if (g.dataset.r !== `${r}|${pale}|${faceUp}|${lite && !pale}|${MAT_NAME}`) {
             const [x, y, w, h] = stackRect(s, i);
             g.querySelector('.sd').innerHTML = body(x, y, w, h, RR, pale ? STACK2_PALE : lite ? STACK2_LITE : STACK2, r) +
               (faceUp ? `<g class="up">${body(x, y, w, h, RR, STACK1_UP, r)}</g>` : '');   // face up: its sides the other way round
-            g.dataset.r = `${r}|${pale}|${faceUp}|${lite && !pale}`;
+            g.dataset.r = `${r}|${pale}|${faceUp}|${lite && !pale}|${MAT_NAME}`;
           }
           // face up on the starting screen, until the tiles flip
           const fc = g.querySelector('.fc'), upG = fc.querySelector('.up');
@@ -1083,5 +1137,7 @@ const TABLE = (() => {
     `<circle cx="${px * 100}" cy="${py * 100}" r="${n === 1 ? 15 : 8.5}" fill="${n === 1 || n === 4 ? '#c8141c' : '#111'}"/>`).join('')}</svg>`;
   // the drawing pieces, for exporting the design (e.g. to Figma)
   const parts = { body, jadeTop, face, die, lying, faceBody, STACK2, STACK2_PALE, up1, down1, thick, E, T, G, W, LONG, RR, C, stackRect, PIPS };
-  return { TableView, diePips, parts };
+  // the tiles' material: null (as Mahjong Coach draws them), 'stone' or 'resin' (the layout lab)
+  const setMaterial = name => { MAT = MATERIALS[name] || null; MAT_NAME = MAT ? name : ''; };
+  return { TableView, diePips, parts, setMaterial };
 })();
