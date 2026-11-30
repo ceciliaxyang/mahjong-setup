@@ -311,9 +311,12 @@ p.after { margin-top: 14px; }
 /* every loose piece glides to its next place, and fades in or out */
 .over > g { transition: transform .6s var(--ease), opacity .4s var(--ease), filter .6s var(--ease); }
 /* the table zoomed in before the deal (table.js render), easing out as the deal starts */
-/* the lab's hands (table.js reachFor): a soft shadow of a hand, over the tiles */
-#table .hand { fill: #1d1d1b; filter: blur(.5px); pointer-events: none; }
-#table .reach { opacity: .2; }
+/* the lab's hands (table.js reachFor): a pencil sketch of a hand, lines only, over the tiles */
+#table .hand { fill: none; stroke: #2b2a27; stroke-linecap: round; stroke-linejoin: round; filter: url(#pencil); pointer-events: none; }
+#table .hand .halo { stroke: #f3f1ec; stroke-width: 2.6; opacity: .8; }   /* (a pale edge, so the line still shows over the green tiles) */
+#table .hand .ln { stroke-width: 1; }
+#table .hand .ln2 { stroke-width: .45; opacity: .45; }
+#table .reach { opacity: .85; }
 #table .zoom { transform-box: view-box; transform-origin: 170px 170px; transition: transform .9s cubic-bezier(.45, 0, .2, 1); }
 .snap .zoom, .pushing .zoom { transition: none !important; }
 /* natural motion (table.js, glide; on in app.js): the pieces' moves are played one by one in script, so

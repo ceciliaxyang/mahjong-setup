@@ -404,16 +404,16 @@ const TABLE = (() => {
     '<circle cx="12" cy="12" r="2.74" fill="#fff"/>';
   const midLabel = (words, y = C + 4, size = 14) => words ? K(`mid:${words}`, C, y, text(0, 0, words, `font-size="${size}" font-weight="600" fill="var(--text)"`)) : '';
 
-  /* The lab's hands (cards.html, view.reach): a silhouette of a player's hand, like a soft shadow, reaching in from
-     their side of the table for the tiles they take, carrying them where they go and drawing back: dealing (each
-     take of 4 from the wall), and in play drawing from the wall and discarding. Drawn pointing up (fingers at the top,
-     the arm running off down the page); the point it holds by is the origin. */
-  const HAND_SVG = `<g transform="translate(0 9)">
-      <rect x="-14.6" y="-13" width="6.4" height="27" rx="3.2"/><rect x="-7.2" y="-17" width="6.8" height="31" rx="3.4"/>
-      <rect x=".4" y="-16" width="6.8" height="30" rx="3.4"/><rect x="7.8" y="-11" width="6.2" height="25" rx="3.1"/>
-      <rect x="-15" y="3" width="29.6" height="30" rx="11"/>
-      <rect x="-3.6" y="-21" width="7.2" height="23" rx="3.6" transform="translate(-14 24) rotate(-38)"/>
-      <path d="M -12 28 L 12.5 28 L 15 360 L -15 360 Z"/></g>`;
+  /* The lab's hands (cards.html, view.reach): a pencil sketch of a player's hand (to the wrist, lines only, no fill),
+     reaching in from their side of the table for the tiles they take, carrying them where they go and drawing back:
+     dealing (each take of 4 from the wall), and in play drawing from the wall and discarding. Drawn pointing up,
+     palm down (fingers at the top, the thumb at the left, open at the wrist); the point it holds by is the origin.
+     A second fainter line a hair off the first, knuckle marks and a wrist line make it read as drawn by hand. */
+  const HAND_SVG = `<g transform="scale(1.3) translate(0 9)">
+      <path class="halo" d="M 12.5 33 C 14 26 14.5 16 13.5 8 L 13.3 -6 Q 13 -10.5 10.5 -10.5 Q 8 -10.5 7.8 -6 L 7.6 -1 L 7.4 -13 Q 7.2 -17 4.5 -17 Q 1.8 -17 1.6 -13 L 1.4 -1 L 1.2 -15 Q 1 -19.5 -2 -19.5 Q -5 -19.5 -5.2 -15 L -5.4 -1 L -5.6 -11 Q -5.8 -15 -8.5 -15 Q -11.2 -15 -11.4 -11 L -11.6 9 Q -16 4 -19.5 3.5 Q -23 3.5 -22 7.5 C -20 14 -15 20 -13 26 L -11.8 33"/>
+      <path class="ln" d="M 12.5 33 C 14 26 14.5 16 13.5 8 L 13.3 -6 Q 13 -10.5 10.5 -10.5 Q 8 -10.5 7.8 -6 L 7.6 -1 L 7.4 -13 Q 7.2 -17 4.5 -17 Q 1.8 -17 1.6 -13 L 1.4 -1 L 1.2 -15 Q 1 -19.5 -2 -19.5 Q -5 -19.5 -5.2 -15 L -5.4 -1 L -5.6 -11 Q -5.8 -15 -8.5 -15 Q -11.2 -15 -11.4 -11 L -11.6 9 Q -16 4 -19.5 3.5 Q -23 3.5 -22 7.5 C -20 14 -15 20 -13 26 L -11.8 33"/>
+      <path class="ln2" d="M 12.5 33 C 14 26 14.5 16 13.5 8 L 13.3 -6 Q 13 -10.5 10.5 -10.5 Q 8 -10.5 7.8 -6 L 7.6 -1 L 7.4 -13 Q 7.2 -17 4.5 -17 Q 1.8 -17 1.6 -13 L 1.4 -1 L 1.2 -15 Q 1 -19.5 -2 -19.5 Q -5 -19.5 -5.2 -15 L -5.4 -1 L -5.6 -11 Q -5.8 -15 -8.5 -15 Q -11.2 -15 -11.4 -11 L -11.6 9 Q -16 4 -19.5 3.5 Q -23 3.5 -22 7.5 C -20 14 -15 20 -13 26 L -11.8 33" transform="translate(.45 .3)"/>
+      <path class="ln2" d="M -9.5 -4 q 1 .6 2 0 M -3 -6 q 1 .6 2 0 M 3.5 -5 q 1 .6 2 0 M 9.5 -1 q .9 .5 1.8 0 M -10 33.5 q 11 2 22 0"/></g>`;
   const SHOULDER = [[C, 600], [600, C], [C, -260], [-260, C]];   // where each player's arm comes from, well off the table
   const REACH = 300, CARRY = 420, BACK = 320;                    // ms: in to the tiles, carrying them, drawing back
   function reachFor(view, added) {
@@ -436,7 +436,7 @@ const TABLE = (() => {
       const g = document.createElementNS(NS, 'g');
       g.setAttribute('class', 'hand'); g.innerHTML = HAND_SVG;
       view.reachG.appendChild(g);
-      const total = REACH + CARRY + BACK, P0 = away(A, 150), P3 = away(B, 150);
+      const total = REACH + CARRY + BACK, P0 = away(A, 90), P3 = away(B, 90);
       g.animate([
         { transform: at(P0), opacity: 0, offset: 0, easing: 'cubic-bezier(.25, .6, .35, 1)' },
         { transform: at(A), opacity: 1, offset: REACH / total * .85, easing: 'ease-out' },
@@ -467,6 +467,8 @@ const TABLE = (() => {
           <!-- the deal arrow's line: its tail fades out, the head end solid (in the arrow's own units, so it turns with it) -->
           <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#222" stop-opacity="0"/><stop offset="1" stop-color="#222"/></linearGradient>
           <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
+          <!-- the lab's hands: a pencil's grain along the lines -->
+          <filter id="pencil" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.3"/></filter>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
         </defs><g class="zoom"><g class="walls"></g><g class="over"></g><g class="reach"></g></g><g class="over fixed"></g>`;
       this.svg = svg;
