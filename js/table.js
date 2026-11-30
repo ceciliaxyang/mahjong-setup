@@ -410,13 +410,17 @@ const TABLE = (() => {
      up the outside of the wrist, over each finger and down into the gap after it, round the thumb and back down the
      other side of the wrist. Pointing up, palm down (fingers at the top, the thumb at the left); the point it holds by
      is the origin. The line is a ribbon: a centreline, smoothed, drawn as a thin filled shape. */
-  function ribbon(pts, w, a = .18, b = .3) {
+  function smooth(pts) {   // (Catmull-Rom through the points)
     const P = [pts[0], ...pts, pts[pts.length - 1]], c = [];
     for (let k = 1; k < P.length - 2; k++) for (let t = 0; t < 1; t += 1 / 6) {   // (Catmull-Rom through the points)
       const [p0, p1, p2, p3] = [P[k - 1], P[k], P[k + 1], P[k + 2]], t2 = t * t, t3 = t2 * t;
       c.push([0, 1].map(d => .5 * (2 * p1[d] + (-p0[d] + p2[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * t3)));
     }
     c.push(pts[pts.length - 1]);
+    return c;
+  }
+  function ribbon(pts, w, a = .18, b = .3) {
+    const c = smooth(pts);
     const L = [], R = [], n = c.length - 1;
     c.forEach((q, k) => {
       const u = k / n, e = Math.min(1, u / a, (1 - u) / b), half = w / 2 * Math.sin(Math.PI / 2 * e) + .04;   // (it swells in and tapers off)
@@ -458,7 +462,9 @@ const TABLE = (() => {
     return [...o, [-9.1, 6], [-10.4, 9.4], ...THUMB.outline(.42, 0), [-11.2, 28], [-10.6, 37], [-10.4, 46]];
   })();
   const HAND_D = ribbon(HAND_OUTLINE, .8, .006, .006);
-  const HAND_SVG = `<g transform="scale(1.6) translate(0 13)"><path class="halo" d="${HAND_D}"/><path d="${HAND_D}"/></g>`;
+  // inside the line, a see-through fill (closed straight across the wrist), so the hand reads as one shape over the tiles
+  const HAND_IN = 'M' + smooth(HAND_OUTLINE).map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L') + 'Z';
+  const HAND_SVG = `<g transform="scale(1.6) translate(0 13)"><path class="in" d="${HAND_IN}"/><path class="halo" d="${HAND_D}"/><path d="${HAND_D}"/></g>`;
   const SHOULDER = [[C, 600], [600, C], [C, -260], [-260, C]];   // where each player's arm comes from, well off the table
   const REACH = 480, CARRY = 650, BACK = 420;                    // ms: in to the tiles, carrying them, drawing back
   function reachFor(view, added) {
