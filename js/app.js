@@ -13,7 +13,7 @@ if (NATIVE) document.documentElement.classList.add('native');
 const HAPTICS = NATIVE && window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin('Haptics') : null;
 // light: opening a step, a choice, a tick of the dice total, play or replay · firm: Get started, Start the next hand
 const haptic = (firm = false) => { if (HAPTICS) HAPTICS.impact({ style: firm ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); };
-const HAPTIC_ACTS = { pick: false, next: false, prev: false, total: false, winner: false, newHand: true };
+const HAPTIC_ACTS = { hand: false, pick: false, next: false, prev: false, total: false, winner: false, newHand: true };
 
 /* ═════════ state ═════════ */
 // hand: which hand of the game this is; prev: who won the last one (so the steps can say who deals now)
@@ -32,8 +32,11 @@ const last = STEPS.length - 1;
 const WINNERS = [['you', 'Dealer'], ['other', 'Someone else'], ['draw', 'No one']];
 
 // shut: the open step was tapped again and closed (the picture stays on it); any other move opens a step again
-let shut = false;
+// handOpen: from the second hand on, the row above the steps (New dealer / Same dealer) was tapped open, which closes
+// the open step (the picture stays on it); tapping it again, or any step, closes it
+let shut = false, handOpen = false;
 const actions = {
+  hand() { handOpen = !handOpen; shut = handOpen; },
   pick(i) { shut = i === state.step && !shut; state.step = i; },
   view(v) { state.view = v; },   // (the switch is hidden for now, so this isn't reachable)
   next() { if (state.step < last) state.step++; else actions.newHand(); },
@@ -77,7 +80,7 @@ function act(name, arg) {
   openTimers.forEach(clearTimeout); openTimers = []; opening = 0; cancelAnimationFrame(scrolling);
   const before = { step: state.step, dice: total(), winner: state.winner };
   if (name === 'newHand') {
-    shut = false;
+    shut = false; handOpen = false;
     if (!state.winner) return;   // (the button stays off until someone's picked under “Who won?”)
     opening = 1;
     scrollToTop(scroller());   // straight back to the top, the last card closing as it goes
@@ -86,7 +89,8 @@ function act(name, arg) {
     openTimers = [setTimeout(() => { opening = 0; render(); }, 550)];   // then the new hand's note and the first step open together
     return;
   }
-  if (name !== 'pick') shut = false;
+  if (name !== 'pick' && name !== 'hand') shut = false;
+  if (name !== 'hand') handOpen = false;
   actions[name](arg); save(); render();
   if (state.step !== before.step) picture(state.step);
   else if (total() !== before.dice || state.winner !== before.winner) picture(state.step, 'redo');
@@ -231,6 +235,16 @@ const DEALER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12"
 const handNote = () => state.hand > 1 ? `<div class="hand-note${state.prev === 'other' ? ' new' : ''}">${DEALER_ICON}<p><b>Hand ${state.hand} — ${state.prev === 'other'
   ? 'New dealer</b><br>Whoever sat on the last dealer’s right is now East' : 'Same dealer</b>'}</p></div>` : '';
 
+// in the timeline, from the second hand on: a row above the steps, like them but with the dealer's 東 for its number,
+// "Hand 2" over it (as Up next) and who deals; the line runs on from it to the first step. Tapped, it opens like a step
+// to say what that means
+const handRow = () => {
+  const who = state.prev === 'other' ? 'New dealer' : 'Same dealer';
+  const more = { other: 'The player who sat on the last dealer’s right is now the dealer, and East for this hand.',
+    you: 'The dealer won the last hand, so they deal again and stay East.',
+    draw: 'No one won the last hand, so the dealer deals again and stays East.' }[state.prev] || '';
+  return { who, more };
+};
 function render() {
   const { step, view } = state, st = STEPS[step];
 
@@ -246,14 +260,26 @@ function render() {
   // timeline: titles only, except the selected step. The rows are built once and then only updated,
   // so the selected one can open (and the last one close) smoothly
   const tl = $('#timeline');
-  if (!tl.firstChild) tl.innerHTML = `<div class="note-slot"></div><ol class="tl">${STEPS.map((s, i) => `
+  if (!tl.firstChild) tl.innerHTML = `<ol class="tl"><li class="vrow hrow" hidden><div class="hwrap"><div>
+      <button class="pick" data-act="hand"><span class="dot">${DEALER_ICON}</span><b><span class="eb"></span><span class="ttl"></span></b></button>
+      <div class="full"><div><p></p></div></div></div></div></li>${STEPS.map((s, i) => `
     <li class="vrow"><button class="pick" data-act="pick" data-arg="${i}" aria-label="${i + 1}. ${s.t}"><span class="dot">${i + 1}</span><b><span class="up" aria-hidden="true">${UP_NEXT}</span><span class="ttl">${letters(s.t)}</span></b></button>
       <div class="full"><div></div></div></li>`).join('')}</ol><button class="dev-link" id="dev-open" aria-label="Developer settings" tabindex="-1"></button>`;
-  // the hand note opens and closes (see opening): while every step is closed it keeps the last hand's words as it goes
-  const slot = tl.querySelector('.note-slot'), note = handNote();
-  if (opening !== 1) slot.innerHTML = `<div>${note}</div>`;
-  slot.classList.toggle('shown', opening !== 1 && !!note);
-  tl.querySelectorAll('.vrow').forEach((row, i) => {
+  // the hand's row opens and closes in (see opening): while every step is closed it keeps the last hand's words as it goes
+  const hr = tl.querySelector('.hrow');
+  if (opening !== 1) {
+    const { who, more } = handRow();
+    hr.hidden = state.hand <= 1;
+    hr.querySelector('.eb').textContent = `Hand ${state.hand}`;
+    hr.querySelector('.ttl').textContent = who;
+    hr.querySelector('.full p').textContent = more;
+    hr.querySelector('.pick').setAttribute('aria-label', `Hand ${state.hand}: ${who}`);
+  }
+  hr.classList.toggle('shown', opening !== 1 && state.hand > 1);
+  const hOn = handOpen && !opening;
+  hr.classList.toggle('on', hOn); hr.querySelector('.full').inert = !hOn;
+  hr.querySelector('.pick').setAttribute('aria-expanded', String(hOn));
+  tl.querySelectorAll('.vrow:not(.hrow)').forEach((row, i) => {
     const on = !opening && !shut && i === step, full = row.querySelector('.full');
     row.classList.toggle('on', on);
     if (on) { row.setAttribute('aria-current', 'step'); full.firstChild.innerHTML = say(i, true); }

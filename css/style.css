@@ -206,6 +206,19 @@ p.after { margin-top: 14px; }
 @media (min-width: 860px) { .next-fab { display: none; } }
 .next-fab:active { transform: scale(.97); }
 .next-fab:disabled { background: #e4e2dc; color: #a19d94; box-shadow: 0 2px 8px rgba(0, 0, 0, .04); pointer-events: none; }   /* (until someone's picked under Who won?) */
+/* from the second hand on, the hand's row at the top of the timeline (app.js handRow): a step row with the dealer's 東
+   (outlined in red) for its number, "Hand 2" over its title as Up next is, and the line running on from it. It opens
+   like a step. Coming in with a new hand, it grows open (.shown) */
+.hrow > .hwrap { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .35s var(--ease), opacity .3s var(--ease); }
+.hrow.shown > .hwrap { grid-template-rows: 1fr; opacity: 1; }
+.hrow > .hwrap > div { min-height: 0; overflow: hidden; }
+.hrow:not(.shown) + li { margin-top: 0; }
+.hrow .dot, .hrow.on .dot { background: var(--bg); box-shadow: none; }
+.hrow.on .dot { background: #fff; }
+.hrow .dot svg { width: 26px; height: 26px; }
+.hrow b { display: flex; flex-direction: column; }
+.hrow .eb { display: block; margin-bottom: 2px; font-family: "SF Pro Display", -apple-system, system-ui, sans-serif;
+            font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0; color: #6c6c6c; white-space: nowrap; }
 .note-slot { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .35s var(--ease), opacity .3s var(--ease); }
 .note-slot.shown { grid-template-rows: 1fr; opacity: 1; }
 .note-slot > div { min-height: 0; overflow: hidden; }
@@ -439,8 +452,7 @@ p.after { margin-top: 14px; }
   /* the steps sit in the middle of the window, top to bottom (from the top once they're taller than it) */
   #timeline { display: flex; flex-direction: column; }
   #timeline { padding-bottom: 32px; }   /* (no floating switch here for now, so no room kept for it) */
-  #timeline > .note-slot { margin-top: auto; }   /* (with the hand note, when there is one, as one group) */
-  #timeline > .tl { margin-bottom: auto; }
+  #timeline > .tl { margin-top: auto; margin-bottom: auto; }
   #detail { padding: 20px 32px 32px; }
   #detail h2 { font-size: 28px; line-height: 32px; letter-spacing: -.8px; }
 }
