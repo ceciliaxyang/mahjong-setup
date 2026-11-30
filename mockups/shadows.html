@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mahjong Setup — wall shadow mocks</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { background: var(--page); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-family: 'Instrument Serif', serif; font-size: 44px; line-height: 48px; font-weight: 400; }
+  .lede { color: var(--muted); margin-top: 8px; max-width: 700px; font-size: 15px; line-height: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 40px 32px; margin-top: 32px; }
+  figure { margin: 0; }
+  .pic { background: var(--bg); border-radius: 20px; aspect-ratio: 1; position: relative; overflow: hidden; }
+  .pic svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .pic svg .zoom { transform-box: view-box; transform-origin: 170px 170px; }
+  figcaption { margin-top: 14px; }
+  figcaption b { display: flex; gap: 8px; align-items: center; font-size: 17px; line-height: 22px; font-weight: 600; }
+  figcaption b span { width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; font-size: 12px; }
+  figcaption p { font-size: 14px; line-height: 20px; margin-top: 6px; max-width: 520px; }
+  figcaption p.how { color: var(--muted); font-size: 13px; line-height: 19px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Wall shadows</h1>
+  <p class="lede">The built wall from step 1, drawn five ways. These mocks only add shadow layers on top of the app's
+    real drawing, so the walls themselves are exactly as in the app. Light comes from the top left in each, as the
+    tiles' sides already suggest. Nothing in the app has changed yet.</p>
+  <div class="grid" id="grid"></div>
+</div>
+<script src="../js/content.js"></script>
+<script src="../js/tiles.js"></script>
+<script src="../js/table.js"></script>
+<script>
+const { E, T } = TABLE.parts;
+const NS = 'http://www.w3.org/2000/svg';
+// the four walls' top faces, as one rectangle each (from the app's own stack rectangles)
+const IN = 87, IN2 = 253, W = 11, LONG = 15, LEN = 18 * W;
+const WALLS = [
+  [IN2 - LEN, IN2, LEN - 1, LONG],              // bottom
+  [IN2, IN + LEN - 18 * W, LONG, LEN - 1],      // right
+  [IN + LEN - 18 * W, IN - LONG - 2 * T, LEN - 1, LONG],   // top
+  [IN - LONG, IN2 - LEN, LONG, LEN - 1],        // left
+];
+const H = 2 * T;                       // a wall's height, drawn along E
+const base = ([x, y, w, h]) => [x + E[0] * H, y + E[1] * H, w, h];   // where it meets the table
+// everywhere a rectangle passes on its way along v (a hexagon for a rectangle and a vector pointing down-right)
+const sweep = ([x, y, w, h], [vx, vy]) => {
+  const pts = [[x, y], [x + w, y], [x + w + vx, y + vy], [x + w + vx, y + h + vy], [x + vx, y + h + vy], [x, y + h]];
+  if (vx < 0) pts.splice(0, pts.length, [x, y], [x + w, y], [x + w, y + h], [x + w + vx, y + h + vy], [x + vx, y + h + vy], [x + vx, y + vy]);
+  return pts.map(p => p.map(n => n.toFixed(2)).join(',')).join(' ');
+};
+const poly = (pts, attrs) => `<polygon points="${pts}" ${attrs}/>`;
+const rectPts = ([x, y, w, h]) => `${x},${y} ${x + w},${y} ${x + w},${y + h} ${x},${y + h}`;
+// the faces of a wall you can see, below its top: from its top face down to where it meets the table
+const facesPath = r => { const [x, y, w, h] = r; return `M${sweep(r, [E[0] * H, E[1] * H]).split(' ').join(' L')} Z M${x},${y} L${x},${y + h} L${x + w},${y + h} L${x + w},${y} Z`; };
+
+const MOCKS = [
+  { name: 'Today', say: 'As the app draws it now: each stack has a faint, short shadow of its own, straight down the page.',
+    how: 'For comparison.', shade: () => ({ under: '', over: '' }) },
+  { name: 'Soft daylight', say: 'Each wall casts one soft shadow on the table, down and to the right, away from a light at the top left. The walls feel heavier and sit on the table.',
+    how: 'One blurred shadow per wall, a little longer than a wall is high. The tiles’ own faint shadows stay.',
+    shade: id => ({
+      under: WALLS.map(r => poly(sweep(base(r), [9, 6]), `fill="rgba(40,35,25,.16)" filter="url(#${id}b3)"`)).join(''),
+      over: '' }) },
+  { name: 'Low light, onto the next wall', say: 'A lower light, so the shadows are longer. Where two walls meet, one wall’s shadow falls across the sides of its neighbour (top left and bottom right corners), as at a real table.',
+    how: 'Same-height walls can only shade each other’s sides, not their tops, so the shading on the neighbour is on its ivory and green sides.',
+    shade: id => ({
+      under: WALLS.map(r => poly(sweep(base(r), [20, 13]), `fill="rgba(40,35,25,.14)" filter="url(#${id}b2)"`)).join(''),
+      over: WALLS.map((r, k) => WALLS.map((o, j) => j === k ? '' :
+        `<g clip-path="url(#${id}f${j})">${poly(sweep(r, [20, 13]), `fill="rgba(20,30,25,.5)" filter="url(#${id}b1)"`)}</g>`).join('')).join('') }) },
+  { name: 'Stylised: shadows across the neighbour', say: 'Not strictly how light works with walls the same height, but it reads clearly: where a wall’s shadow reaches the next wall, it darkens that wall’s tiles too, tops and all.',
+    how: 'The low-light shadows, also laid over the neighbouring walls’ tops at the corners.',
+    shade: id => ({
+      under: WALLS.map(r => poly(sweep(base(r), [20, 13]), `fill="rgba(40,35,25,.14)" filter="url(#${id}b2)"`)).join(''),
+      over: WALLS.map((r, k) => WALLS.map((o, j) => j === k ? '' :
+        `<g clip-path="url(#${id}w${j})">${poly(sweep(r, [20, 13]), `fill="rgba(20,30,25,.35)" filter="url(#${id}b2)"`)}</g>`).join('')).join('') }) },
+  { name: 'Contact shadows', say: 'No direction to the light: a soft darkening hugging the foot of every wall, deepest in the corners where two walls meet, like a room lit from above.',
+    how: 'A blurred band round each wall’s base, so it reads as grounded without long shadows.',
+    shade: id => ({
+      under: WALLS.map(r => { const [x, y, w, h] = base(r); return poly(rectPts([x - 2, y - 2, w + 4, h + 4]), `fill="rgba(40,35,25,.22)" filter="url(#${id}b3)"`); }).join(''),
+      over: '' }) },
+];
+
+const grid = document.getElementById('grid');
+grid.innerHTML = MOCKS.map((m, k) => `<figure><div class="pic"><svg id="m${k}"></svg></div>
+  <figcaption><b><span>${'ABCDE'[k]}</span>${m.name}</b><p>${m.say}</p><p class="how">${m.how}</p></figcaption></figure>`).join('');
+
+MOCKS.forEach((m, k) => {
+  const svg = document.getElementById('m' + k), id = 'm' + k;
+  svg.classList.add('snap');
+  const view = new TABLE.TableView(svg);
+  view.render(3, 0, [3, 5, 2], { seed: 7, layers: true });
+  // blurs, and each wall's visible sides as a clip (for shadows that land on a neighbour)
+  svg.querySelector('defs').insertAdjacentHTML('beforeend',
+    [1, 2, 3].map(s => `<filter id="${id}b${s}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${s}"/></filter>`).join('') +
+    WALLS.map((r, j) => `<clipPath id="${id}f${j}"><path clip-rule="evenodd" d="${facesPath(r)}"/></clipPath>` +
+      `<clipPath id="${id}w${j}"><polygon points="${sweep(r, [E[0] * H, E[1] * H])}"/></clipPath>`).join(''));
+  const { under, over } = m.shade(id), zoom = svg.querySelector('.zoom');
+  const u = document.createElementNS(NS, 'g'); u.innerHTML = under; zoom.insertBefore(u, zoom.firstChild);
+  const o = document.createElementNS(NS, 'g'); o.innerHTML = over; o.style.mixBlendMode = 'multiply'; zoom.insertBefore(o, zoom.querySelector('.over'));
+});
+</script>
+</body>
+</html>
