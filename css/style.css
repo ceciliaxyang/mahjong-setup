@@ -296,6 +296,7 @@ p.after { margin-top: 14px; }
 /* a stack's sides (filled in by table.js); one tile high, the top tile's layers go and its top drops (inline) */
 .stk .sd polygon { transition: opacity .4s var(--ease); }
 .stk .fc { transition: transform .5s var(--ease); }
+.stk.now .sd polygon, .stk.now .fc { transition: none; }   /* (two high the moment its top tile lands: table.js landed) */
 .stk.single .t2, .stk.gone .sd polygon { opacity: 0; }   /* gone: a taken stack, just a ghost of its top */
 /* stacks turn about their own middle when they're loose (shuffling, piles) */
 .stk { transform-box: fill-box; transform-origin: center; transition: fill .35s var(--ease), opacity .45s var(--ease), transform .65s var(--ease); }

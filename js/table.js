@@ -817,7 +817,11 @@ const TABLE = (() => {
           const g = this.stacks[s][i], top = g.querySelector('.face');
           // one tile high: loose in the middle, a first row with its second layer still to come, or a half-taken stack
           const single = replaced || loosePhase || (!!o.layers && step === 2 && sub === 1) || half === s + ':' + i;
-          g.classList.toggle('single', single);
+          // the second layer going on (Build the wall): a stack stays one high until its top tile has landed on it
+          // (it flies in as its own piece, below), then turns two high at once: landed
+          const waits = !single && !!o.layers && step === 2 && sub === 2 && g.classList.contains('single');
+          g._waitTop = waits ? `top${s}-${i}` : null;
+          if (!waits) g.classList.toggle('single', single);
           // its sides follow how it's turned, so its height always runs along E on the page
           const faceUp = !!o.up && loosePhase;
           if (g.dataset.r !== `${r}|${pale}|${faceUp}|${lite && !pale}`) {
@@ -831,7 +835,7 @@ const TABLE = (() => {
           if (faceUp) { if (!upG) { fc.insertAdjacentHTML('beforeend', upTop(...stackRect(s, i), KINDS[s * 18 + i])); g.style.setProperty('--d', flipDelay(s * 18 + i) + 's'); } }
           else if (upG) upG.remove();
           const e = turnVec(E, -r);
-          g.querySelector('.fc').style.transform = single ? `translate(${(e[0] * T).toFixed(2)}px, ${(e[1] * T).toFixed(2)}px)` : '';
+          if (!waits) g.querySelector('.fc').style.transform = single ? `translate(${(e[0] * T).toFixed(2)}px, ${(e[1] * T).toFixed(2)}px)` : '';
           top.style.fill = pale ? 'url(#jadePale)' : lite ? 'url(#jadeLite)' : 'url(#jade)';
           g.style.opacity = op;
           g.classList.toggle('gone', op < .1);
@@ -1064,7 +1068,21 @@ const TABLE = (() => {
       }
       this.hint = k => { const m = /^top(\d)-(\d+)$/.exec(k); return m ? wallHint(this, step, +m[1], +m[2]) : null; };   // (the top layer goes on the way the rows did)
       this.place(o, !!opt.gather);
+      this.stacks.flat().forEach(g => { if (g._waitTop) landed(this, g); });
     }
+  }
+  // a stack waiting for its top tile (Build the wall's second layer): once that tile is down, the stack is two high, with
+  // no fade or slide (the tile has just covered it)
+  function landed(view, g) {
+    const key = g._waitTop, tile = view.over.querySelector(`[data-k="${key}"]`);
+    const done = () => {
+      if (g._waitTop !== key) return;   // (the picture's moved on since)
+      g._waitTop = null;
+      g.classList.add('now'); g.classList.remove('single'); g.querySelector('.fc').style.transform = '';
+      g.getBoundingClientRect(); requestAnimationFrame(() => g.classList.remove('now'));
+    };
+    if (tile && tile._nat) tile._nat.finished.then(done, done);
+    else setTimeout(done, 650);
   }
   // the pips alone, for the dice buttons in the steps
   const diePips = n => `<svg viewBox="0 0 100 100" aria-hidden="true">${PIPS[n].map(([px, py]) =>
