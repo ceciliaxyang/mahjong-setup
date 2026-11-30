@@ -323,6 +323,28 @@ const TABLE = (() => {
   const parseTf = t => { const m = TF.exec(t || ''); return m && { x: +m[1], y: +m[2], r: +(m[3] || 0), s: +(m[4] || 1) }; };
   const tfOf = ({ x, y, r, s }) => `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(4)})`;
   const seedOf = key => { let h = 2166136261; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
+  // a player label moving to another seat (the deal passing on: Next hand) goes round the table, not across it: along
+  // the oval through the four seats, the short way round (so a name passing to the dealer's right goes counter-clockwise)
+  const ORBIT = { x: C, y: 160, rx: 192.2, ry: 184.6 };
+  function orbit(el, to) {
+    const a = parseTf(el.style.transform), b = parseTf(to);
+    if (!a || !b) { el.style.transform = to; return; }
+    const ang = p => Math.atan2((p.y - ORBIT.y) / ORBIT.ry, (p.x - ORBIT.x) / ORBIT.rx);
+    const on = t => ({ x: ORBIT.x + ORBIT.rx * Math.cos(t), y: ORBIT.y + ORBIT.ry * Math.sin(t) });
+    const t0 = ang(a); let d = ang(b) - t0;
+    if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+    // (the seats aren't exactly on the oval: the gap at each end is shared out along the way)
+    const ea = { x: a.x - on(t0).x, y: a.y - on(t0).y }, p1 = on(t0 + d), eb = { x: b.x - p1.x, y: b.y - p1.y };
+    const N = 12, frames = [];
+    for (let j = 0; j <= N; j++) {
+      const f = j / N, p = on(t0 + d * f);
+      frames.push({ transform: tfOf({ x: p.x + ea.x * (1 - f) + eb.x * f, y: p.y + ea.y * (1 - f) + eb.y * f, r: b.r, s: a.s + (b.s - a.s) * f }) });
+    }
+    if (el._nat) { el._nat.cancel(); el._nat = null; }
+    el.style.transition = 'none'; el.style.transform = to;
+    const run = el.animate(frames, { duration: 1500, easing: 'cubic-bezier(.45, 0, .25, 1)' });
+    run.finished.then(() => { el.style.transition = ''; }, () => { el.style.transition = ''; });
+  }
   // hint (optional): { delay, dur, lift } in place of the ones worked out from the move (see wallHint)
   function glide(view, el, to, key, hint = null) {
     const quiet = view.svg.classList.contains('snap') || view.svg.classList.contains('pushing');
@@ -409,7 +431,9 @@ const TABLE = (() => {
       lines.map((l, j) => `<text x="0" y="${39.2 + j * 14}" text-anchor="middle" ${name}>${l}${tiles && !(s % 2) && j === lines.length - 1 ? ` <tspan ${red}>${tiles}</tspan>` : ''}</text>`).join('') +
       (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" ${red}>${tiles}</text>` : '');
     // (keyed by seat and name only, so lighting up is redrawn in place: one red label at a time, no crossfade)
-    return K(`seat${s}:${words}`, x, y, inner, { r: SEAT_ROT[s], sc: labelScale() });
+    // (keyed by the wind's name, not the seat: when the deal passes on (Next hand), each name travels round the table,
+    // counter-clockwise, to the player it now belongs to: orbit)
+    return K(`seat:${words}`, x, y, inner, { r: SEAT_ROT[s], sc: labelScale() });
   };
   // Figma's Setup / Flower marker (24 × 24): five red petals round a white middle
   const FLOWER = [[12, 7.37], [16.4, 10.58], [14.73, 15.74], [9.27, 15.74], [7.59, 10.58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.94" fill="#c8302c"/>`).join('') +
@@ -569,7 +593,9 @@ const TABLE = (() => {
           old.delete(k);
           delete e.dataset.leaving; e.style.opacity = '';
           const moved = e.style.transform !== n.style.transform;
-          glide(this, e, n.style.transform, k, this.hint?.(k));
+          const orbiting = moved && /^seat:/.test(k) && !this.svg.classList.contains('snap');
+          if (orbiting) orbit(e, n.style.transform);
+          else glide(this, e, n.style.transform, k, this.hint?.(k));
           e.classList.toggle('float', n.classList.contains('float'));   // (its shadow eases out and back with it)
           // a top-layer tile going onto its row is drawn as its top alone once there (the stack under it draws the sides),
           // but keeps its own sides while it travels, so it doesn't fly as a flat shape: the new drawing waits until it lands
@@ -592,7 +618,8 @@ const TABLE = (() => {
               follow();
               if (e._nat) e._nat.finished.then(() => { if (e._nextHtml === html) swap(); }, () => {});
               else e._swap = setTimeout(swap, 650);
-            } else { e._nextHtml = null; swap(); }
+            } else if (orbiting) { e._nextHtml = null; e._swap = setTimeout(swap, 700); }   // (a name going round changes its look halfway: one line at the top and bottom, two at the sides)
+            else { e._nextHtml = null; swap(); }
           }
         } else {
           const to = n.style.transform;
