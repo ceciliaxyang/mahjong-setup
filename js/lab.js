@@ -42,4 +42,22 @@
     if (typeof shown === 'number' && shown !== null) picture(shown, 'fade');   // play this step again, the new way
   });
   applyMotion();
+
+  // a third: hands (table.js reachFor), a player's hand reaching in for the tiles they take, dealing and in play
+  const HKEY = 'mahjong-setup-lab-hands';
+  let hands = localStorage.getItem(HKEY) !== 'off';   // (on, to try it)
+  const hbar = document.createElement('div');
+  hbar.className = 'lab lab-hands'; hbar.setAttribute('role', 'group'); hbar.setAttribute('aria-label', 'Hands');
+  hbar.innerHTML = '<span>Hands</span><button data-h="off">Off</button><button data-h="on">On</button>';
+  app.appendChild(hbar);
+  const applyHands = () => {
+    table.reach = hands;
+    hbar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.h === 'on') === hands));
+  };
+  hbar.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    hands = b.dataset.h === 'on'; localStorage.setItem(HKEY, hands ? 'on' : 'off'); applyHands();
+    if (typeof shown === 'number' && shown !== null) picture(shown, 'fade');
+  });
+  applyHands();
 })();

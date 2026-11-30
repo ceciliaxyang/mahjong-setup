@@ -404,6 +404,54 @@ const TABLE = (() => {
     '<circle cx="12" cy="12" r="2.74" fill="#fff"/>';
   const midLabel = (words, y = C + 4, size = 14) => words ? K(`mid:${words}`, C, y, text(0, 0, words, `font-size="${size}" font-weight="600" fill="var(--text)"`)) : '';
 
+  /* The lab's hands (cards.html, view.reach): a silhouette of a player's hand, like a soft shadow, reaching in from
+     their side of the table for the tiles they take, carrying them where they go and drawing back: dealing (each
+     take of 4 from the wall), and in play drawing from the wall and discarding. Drawn pointing up (fingers at the top,
+     the arm running off down the page); the point it holds by is the origin. */
+  const HAND_SVG = `<g transform="translate(0 9)">
+      <rect x="-14.6" y="-13" width="6.4" height="27" rx="3.2"/><rect x="-7.2" y="-17" width="6.8" height="31" rx="3.4"/>
+      <rect x=".4" y="-16" width="6.8" height="30" rx="3.4"/><rect x="7.8" y="-11" width="6.2" height="25" rx="3.1"/>
+      <rect x="-15" y="3" width="29.6" height="30" rx="11"/>
+      <rect x="-3.6" y="-21" width="7.2" height="23" rx="3.6" transform="translate(-14 24) rotate(-38)"/>
+      <path d="M -12 28 L 12.5 28 L 15 360 L -15 360 Z"/></g>`;
+  const SHOULDER = [[C, 600], [600, C], [C, -260], [-260, C]];   // where each player's arm comes from, well off the table
+  const REACH = 300, CARRY = 420, BACK = 320;                    // ms: in to the tiles, carrying them, drawing back
+  function reachFor(view, added) {
+    const bySeat = new Map();
+    for (const [n, to] of added) {
+      const k = n.dataset.k, m = /^(?:h(\d)-\d+|d[rcd](\d)|(rep)\d+)$/.exec(k);
+      if (!m || !n.dataset.from) continue;
+      const seat = +(m[1] ?? m[2] ?? 0), a = parseTf(n.dataset.from), b = parseTf(to);
+      if (!a || !b) continue;
+      if (!bySeat.has(seat)) bySeat.set(seat, []);
+      bySeat.get(seat).push({ k, a, b });
+    }
+    const hints = new Map();
+    bySeat.forEach((moves, seat) => {
+      if (moves.length > 4) return;   // (a whole hand at once, when a step is opened out of order: no hand for that)
+      const avg = (f) => moves.reduce((t, m) => [t[0] + m[f].x / moves.length, t[1] + m[f].y / moves.length], [0, 0]);
+      const A = avg('a'), B = avg('b'), S = SHOULDER[seat];
+      const away = (P, d) => { const v = [S[0] - P[0], S[1] - P[1]], l = Math.hypot(...v); return [P[0] + v[0] / l * d, P[1] + v[1] / l * d]; };
+      const at = (P, extra = '') => `translate(${P[0].toFixed(1)}px, ${P[1].toFixed(1)}px) rotate(${(Math.atan2(S[1] - P[1], S[0] - P[0]) * 180 / Math.PI - 90).toFixed(1)}deg)${extra}`;
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', 'hand'); g.innerHTML = HAND_SVG;
+      view.reachG.appendChild(g);
+      const total = REACH + CARRY + BACK, P0 = away(A, 150), P3 = away(B, 150);
+      g.animate([
+        { transform: at(P0), opacity: 0, offset: 0, easing: 'cubic-bezier(.25, .6, .35, 1)' },
+        { transform: at(A), opacity: 1, offset: REACH / total * .85, easing: 'ease-out' },
+        { transform: at(A, ' scale(.97)'), opacity: 1, offset: REACH / total, easing: 'cubic-bezier(.45, 0, .25, 1)' },   // (it closes on them)
+        { transform: at(B, ' scale(.97)'), opacity: 1, offset: (REACH + CARRY) / total, easing: 'cubic-bezier(.4, 0, .7, .4)' },
+        { transform: at(P3), opacity: 0, offset: 1 },
+      ], { duration: total, fill: 'both' }).onfinish = () => g.remove();
+      moves.forEach((m, i) => {
+        hints.set(m.k, { delay: REACH + i * 18, dur: CARRY - i * 18, lift: 1.02 });
+        if (!view.natural) { const n = added.find(([e]) => e.dataset.k === m.k)[0]; n.style.transitionDelay = `${REACH}ms`; setTimeout(() => n.style.transitionDelay = '', REACH + 50); }
+      });
+    });
+    return hints;
+  }
+
   class TableView {
     constructor(svg) {
       svg.setAttribute('viewBox', '-14 -14 368 368');   // a margin round the table for each player's total under their name
@@ -420,12 +468,13 @@ const TABLE = (() => {
           <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#222" stop-opacity="0"/><stop offset="1" stop-color="#222"/></linearGradient>
           <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
-        </defs><g class="zoom"><g class="walls"></g><g class="over"></g></g><g class="over fixed"></g>`;
+        </defs><g class="zoom"><g class="walls"></g><g class="over"></g><g class="reach"></g></g><g class="over fixed"></g>`;
       this.svg = svg;
       // .zoom: the table, zoomed in before the deal (render) · .fixed: the players' names, which stay put at the edges
       this.zoomG = svg.querySelector('.zoom');
       this.over = svg.querySelector('.zoom > .over');
       this.fixed = svg.querySelector('.fixed');
+      this.reachG = svg.querySelector('.reach');
       this.stacks = [[], [], [], []];
       const walls = svg.querySelector('.walls');
       // All 72 stacks, drawn from the back of the table forward so a nearer block always covers the sides of one
@@ -476,7 +525,9 @@ const TABLE = (() => {
         }
       });
       // let the browser see the new pieces where they start before sending them on (a layout read does it)
-      if (added.length) { this.over.getBoundingClientRect(); added.forEach(([n, to]) => { n.style.opacity = ''; glide(this, n, to, n.dataset.k, this.hint?.(n.dataset.k)); }); }
+      // (the lab's hands: a hand reaches in for the tiles first, so they wait for it, then move with it)
+      const carry = this.reach && added.length ? reachFor(this, added) : null;
+      if (added.length) { this.over.getBoundingClientRect(); added.forEach(([n, to]) => { n.style.opacity = ''; glide(this, n, to, n.dataset.k, carry?.get(n.dataset.k) ?? this.hint?.(n.dataset.k)); }); }
       old.forEach(e => {
         if (e.dataset.leaving) return;
         e.dataset.leaving = '1'; e.style.opacity = '0';

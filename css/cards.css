@@ -11,7 +11,8 @@
 .lab button[aria-pressed="true"] { background: var(--text); color: #fff; }
 /* the motion switch: a second, smaller control just above the layouts */
 .lab-motion { bottom: calc(56px + env(safe-area-inset-bottom)); align-items: center; }
-.lab-motion span { padding: 0 6px 0 10px; font-size: 12px; line-height: 16px; font-weight: 500; color: #8c8c8c; }
+.lab-hands { bottom: calc(100px + env(safe-area-inset-bottom)); align-items: center; }
+.lab-motion span, .lab-hands span { padding: 0 6px 0 10px; font-size: 12px; line-height: 16px; font-weight: 500; color: #8c8c8c; }
 
 /* ── Timeline · Up next ──
    The timeline's grey "Up next" (style.css), with the step after the open one also raised on a frosted, see-through
