@@ -447,10 +447,13 @@ p.after { margin-top: 14px; }
   body { background: var(--bg); }
   .app { flex-direction: row; max-width: none; margin: 0; }
   .visual, .visual.bare { flex: none; padding: 0; min-height: 0; height: 100dvh; --pic: calc(100dvh + 3px);
-                          width: calc((100dvh - 92px) * 1.146 + 32px + env(safe-area-inset-left)); }
+                          /* two thirds of the width for the picture, a third for the steps (the table, sized by the height,
+                             sits in the middle of its two thirds); wider still if the height alone needs it */
+                          --tw: calc((100dvh - 92px) * 1.146);   /* (the table's width as drawn) */
+                          --vw: max(66.7vw, calc(var(--tw) + 32px + env(safe-area-inset-left))); width: var(--vw); }
   .visual > svg, .visual.bare > svg { top: 47px; bottom: 45px; height: calc(100dvh - 92px);
                                       left: calc(16px + env(safe-area-inset-left)); right: 16px; width: calc(100% - 32px - env(safe-area-inset-left)); }
-  .visual.bare .here { left: auto; right: 16px; bottom: calc(33px - (var(--pic) - 95px) * 29.8 / 368); }
+  .visual.bare .here { left: auto; right: calc((var(--vw) - var(--tw) - env(safe-area-inset-left)) / 2); bottom: calc(33px - (var(--pic) - 95px) * 29.8 / 368); }
   .visual.bare .here .pp.word { font-size: calc((var(--pic) - 95px) * 14 / 368); }
   .panel { flex: 1; width: auto; background: var(--bg); padding-right: env(safe-area-inset-right); }
   .panel > .pane { min-width: 0; }
