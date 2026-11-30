@@ -352,21 +352,6 @@ const TABLE = (() => {
       { transform: tfOf(b), offset: 1 },
     ], { duration: dur, delay, easing: 'cubic-bezier(.45, 0, .25, 1)', fill: 'backwards' });
     el._nat.onfinish = () => { el._nat = null; };
-    // ...and, so it's easy to follow, it's a little brighter while it travels and as it settles in, easing back after
-    // (on the piece's inner part: its outer one carries the shadow of anything floating)
-    const inner = bow && el.firstElementChild;
-    // (SVG filters, #glow1-4, a step brighter each: Safari doesn't apply CSS brightness() to shapes inside an svg; stepped
-    // through quickly they read as a fade)
-    if (inner) {
-      if (inner._glow) inner._glow.cancel();
-      const hold = 550, all = dur + hold + 450, up = .12, down = (dur + hold) / all;
-      const f = k => ({ filter: k ? `url(#glow${k})` : 'none' });
-      inner._glow = inner.animate([
-        { ...f(0), offset: 0 }, { ...f(1), offset: up * .25 }, { ...f(2), offset: up * .5 }, { ...f(3), offset: up * .75 }, { ...f(4), offset: up },
-        { ...f(4), offset: down }, { ...f(3), offset: down + (1 - down) * .25 }, { ...f(2), offset: down + (1 - down) * .5 }, { ...f(1), offset: down + (1 - down) * .75 }, { ...f(0), offset: 1 },
-      ], { duration: all, delay, easing: 'linear' });
-      inner._glow.onfinish = () => { inner._glow = null; };
-    }
   }
   /* Natural + walls (view.natural === 'walls', on in the app; still to be tuned): building the wall the way people do. Each player lays their
      row one stack after another along it (and the top layer after, the same way), all four at once give or take a
@@ -543,8 +528,6 @@ const TABLE = (() => {
           <!-- the deal arrow's line: its tail fades out, the head end solid (in the arrow's own units, so it turns with it) -->
           <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#222" stop-opacity="0"/><stop offset="1" stop-color="#222"/></linearGradient>
           <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
-          <!-- a tile on the move, a step brighter each (glide): like CSS brightness(), which Safari doesn't apply inside an svg -->
-          ${[1.08, 1.16, 1.24, 1.32].map((b, k) => `<filter id="glow${k + 1}" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="${b}"/><feFuncG type="linear" slope="${b}"/><feFuncB type="linear" slope="${b}"/></feComponentTransfer></filter>`).join('')}
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
         </defs><g class="zoom"><g class="walls"></g><g class="over"></g><g class="reach"></g></g><g class="over fixed"></g>`;
       this.svg = svg;
