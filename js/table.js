@@ -1013,18 +1013,29 @@ const TABLE = (() => {
       // starts and again each time it moves on to the next wall (keyed by the wall, so each one flashes once; it ends
       // hidden: style.css). Only one at a time: once the deal moves on, the last wall's arrow fades out (place) and the
       // new one waits for it to go (.after); the first one waits a moment, so it comes in after the step does (.late)
+      // (Start playing does the same for the draws: an arrow beside the wall they draw from, the way the draws go, as
+      // the draws start and again if they move on to the next wall)
+      const dirArrow = (key, ws, cls) => {
+        // a thin black arrow beside the middle of the wall, on the inside of the square (clear of the wall's tops and its sides, which
+        // run down the page along E): past half the wall's depth, its sides' reach that way, and a little gap
+        const at = 8, [cx, cy] = centre(ws, 8.5), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][ws], inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][ws];
+        const [, , sw, sh] = stackRect(ws, at), depth = ws % 2 ? sw : sh;
+        const off = depth / 2 + Math.max(0, E[0] * inward[0] + E[1] * inward[1]) * 2 * T + 10;
+        return K(`${key}${ws}`, cx + inward[0] * off, cy + inward[1] * off,
+          `<path pathLength="1" d="M -16 0 H 15.5 M 12 -2.6 L 15.5 0 L 12 2.6" fill="none" stroke="url(#dealTail)" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>`,
+          { r: Math.atan2(dy, dx) * 180 / Math.PI, cls });   // (it draws itself on and drifts the way the deal goes: style.css)
+      };
       if (step === 6) {
-        const reached = [...new Set(seq.slice(0, Math.min(full, 26) + 1).map(([w]) => w))], walls = reached.slice(-1);
-        walls.forEach(ws => {
-          // a thin black arrow beside the middle of the wall, on the inside of the square (clear of the wall's tops and its sides, which
-          // run down the page along E): past half the wall's depth, its sides' reach that way, and a little gap
-          const at = 8, [cx, cy] = centre(ws, 8.5), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][ws], inward = [[0, -1], [-1, 0], [0, 1], [1, 0]][ws];
-          const [, , sw, sh] = stackRect(ws, at), depth = ws % 2 ? sw : sh;
-          const off = depth / 2 + Math.max(0, E[0] * inward[0] + E[1] * inward[1]) * 2 * T + 10;
-          o += K(`dealdir${ws}`, cx + inward[0] * off, cy + inward[1] * off,
-            `<path pathLength="1" d="M -16 0 H 15.5 M 12 -2.6 L 15.5 0 L 12 2.6" fill="none" stroke="url(#dealTail)" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>`,
-            { r: Math.atan2(dy, dx) * 180 / Math.PI, cls: ws === reached[0] ? 'deal-arrow late' : 'deal-arrow after' });   // (it draws itself on and drifts the way the deal goes: style.css)
-        });
+        const reached = [...new Set(seq.slice(0, Math.min(full, 26) + 1).map(([w]) => w))];
+        const ws = reached[reached.length - 1];
+        o += dirArrow('dealdir', ws, ws === reached[0] ? 'deal-arrow late' : 'deal-arrow after');
+      }
+      // the draws: from the moment they start, the wall the latest (or next) draw comes from; each draw t takes the
+      // stack seq[(53 + t) / 2], as above
+      if (step === 7 && sub === 2 && opt.draw) {
+        const t = Math.min(TURNS.length - 1, Math.max(0, Math.floor(((opt.play || 1) - 1) / 2)));
+        const [ws] = seq[Math.floor((53 + t) / 2)];
+        o += dirArrow('drawdir', ws, 'deal-arrow after');
       }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)
