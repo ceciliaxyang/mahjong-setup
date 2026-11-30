@@ -334,11 +334,18 @@ const TABLE = (() => {
     if (el._nat) el._nat.cancel();
     const dur = hint?.dur ?? Math.min(820, 300 + d * 1.7), delay = hint?.delay ?? seedOf(key) * Math.min(110, 30 + d * .6);
     const lift = hint?.lift ?? (d > 14 ? 1.035 : 1), over = Math.min(1.6, d * .025), ux = d ? dx / d : 0, uy = d ? dy / d : 0;
-    const v = hint?.via, mid = { x: v ? v[0] : a.x + dx * .5, y: v ? v[1] : a.y + dy * .5, r: a.r + (b.r - a.r) * .55, s: ((a.s + b.s) / 2) * lift };   // (via: a point it arcs through)
+    // A tile that's picked up and put down somewhere (dealt, drawn, discarded: a move with no hint) goes in a gentle arc,
+    // as a hand carries it, bowing toward the middle of the table by about a seventh of the way. Straight: short moves,
+    // anything that slides along the table (the walls laid and pushed in: wallHint; the gather into a heap: view.straight,
+    // so nothing passes over anything), and the players' names.
+    const nx = -uy, ny = ux, side = Math.sign((C - (a.x + b.x) / 2) * nx + (C - (a.y + b.y) / 2) * ny) || 1;
+    const bow = !hint && !view.straight && d > 24 && !/^seat/.test(key) ? Math.min(40, d * .14) * side : 0;
+    // points along the curve (a quadratic through its apex: the control point twice as far out), lifting to the middle
+    const at = t => { const q = 2 * t * (1 - t) * 2 * bow; return { x: a.x + dx * t + nx * q, y: a.y + dy * t + ny * q, r: a.r + (b.r - a.r) * Math.min(1, t * 1.2), s: a.s + (b.s - a.s) * t + (lift - 1) * 4 * t * (1 - t) * (a.s + b.s) / 2 }; };
     el._nat = el.animate([
-      { transform: tfOf(a), offset: 0 },
-      { transform: tfOf(mid), offset: .45, easing: 'cubic-bezier(.2, .5, .35, 1)' },
-      { transform: tfOf({ ...b, x: b.x + ux * over, y: b.y + uy * over }), offset: .82, easing: 'cubic-bezier(.3, 0, .4, 1)' },
+      ...(bow ? [0, .25, .5, .75].map(t => ({ transform: tfOf(at(t)), offset: t * .86 }))
+        : [{ transform: tfOf(a), offset: 0 }, { transform: tfOf(at(.5)), offset: .45, easing: 'cubic-bezier(.2, .5, .35, 1)' }]),
+      { transform: tfOf({ ...b, x: b.x + ux * over, y: b.y + uy * over }), offset: bow ? .9 : .82, easing: 'cubic-bezier(.3, 0, .4, 1)' },
       { transform: tfOf(b), offset: 1 },
     ], { duration: dur, delay, easing: 'cubic-bezier(.45, 0, .25, 1)', fill: 'backwards' });
     el._nat.onfinish = () => { el._nat = null; };
@@ -769,7 +776,7 @@ const TABLE = (() => {
       }
 
       const opt = o; o = '';
-      const arcs = {};   // pieces that arc through a point on their way, rather than going straight (glide: via)
+      this.straight = !!opt.spread || step <= 1;   // (the loose heap, gathering, mixing or settling: it slides, so no arcs: glide)
 
       // the top layer of each wall, as its own tiles: loose in the scattered group until it's placed on its row
       if (opt.layers && step >= 1 && step <= 3) {
@@ -959,13 +966,7 @@ const TABLE = (() => {
           TURNS.forEach((rel, t) => {
             const s = phys(rel), drewAt = 2 * t + 1, end = END[s];
             const [ws, wi] = seq[Math.floor((53 + t) / 2)];
-            // the drawn tile arcs out over the open table on its way (straight, it would slide along the top of the
-            // wall, green on green, and hardly show), lifted a little as it goes
-            if (opt.play === drewAt) {
-              const A = centre(ws, wi), M = [(A[0] + end[0]) / 2, (A[1] + end[1]) / 2];
-              arcs[`dr${s}`] = { via: [M[0] + (C - M[0]) * .45, M[1] + (C - M[1]) * .45], dur: 900, lift: 1.12 };
-              o += K(`dr${s}`, ...end, s === 0 ? face(-tw / 2, -th / 2, tw, th, PLAYED[t]) : HANDBACK[s], { from: A });
-            }
+            if (opt.play === drewAt) o += K(`dr${s}`, ...end, s === 0 ? face(-tw / 2, -th / 2, tw, th, PLAYED[t]) : HANDBACK[s], { from: centre(ws, wi) });
             if (opt.play > drewAt) o += K(`dc${s}`, ...DISCARD_AT[s], s % 2 ? face(-th / 2, -tw / 2, th, tw, PLAYED[t], [0, -90, 180, 90][s]) : face(-tw / 2, -th / 2, tw, th, PLAYED[t], s ? 180 : 0), { from: end });
           });
         }
@@ -994,7 +995,7 @@ const TABLE = (() => {
         const k = (T + G) / 2, side = bs % 2 ? [E[0] * k, 0] : [0, E[1] * k];   // centred on the wall's green as it looks (its top and the green of its sides, which show down and to the right), across the wall
         o += K('flowerspot', cx + cw[0] * 17.3 + side[0], cy + cw[1] * 17.3 + side[1], `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)
       }
-      this.hint = k => { if (arcs[k]) return arcs[k]; const m = /^top(\d)-(\d+)$/.exec(k); return m ? wallHint(this, step, +m[1], +m[2]) : null; };   // (the top layer goes on the way the rows did)
+      this.hint = k => { const m = /^top(\d)-(\d+)$/.exec(k); return m ? wallHint(this, step, +m[1], +m[2]) : null; };   // (the top layer goes on the way the rows did)
       this.place(o, !!opt.gather);
     }
   }
