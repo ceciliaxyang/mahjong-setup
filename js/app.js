@@ -332,24 +332,26 @@ let mixing = null, flipping = [], flipper = null;
    (table.spillDelays). The same ease for every tile keeps that true. */
 const SPILL = { dir: [0, 1], D: 140, span: 150, jitter: 600, gap: 25, over: 1300, ms: 650, after: 600 };   // after: once the words are in (style.css). (mostly random: only a slight lean to the bottom first)
 function spill(pieces) {
-  // the moments from spillDelays bunch up (most tiles within a few tenths of a second, so their clatters all go at once):
+  // the moments from spillDelays bunch up (most tiles within a few tenths of a second, so their bounces all go at once):
   // spread them out evenly over SPILL.over in the same order (ties kept together, so still no overlaps), a little
   // further apart at first, as when tiles start to tumble out
   const raw = table.spillDelays(pieces, SPILL), uniq = [...new Set(raw)].sort((a, b) => a - b), rank = new Map(uniq.map((v, j) => [v, j]));
   const del = raw.map(v => SPILL.over * Math.pow(rank.get(v) / Math.max(1, uniq.length - 1), .8)), L = Math.hypot(...SPILL.dir), [ux, uy] = SPILL.dir.map(v => v / L * SPILL.D);
-  // ...and as it lands it clatters a moment: a little lift and settle, rocking a degree or two one way and back (all in
-  // its own footprint, so it never touches its neighbours)
-  const CLATTER = 260;
+  // ...and as it lands it bounces: a rigid block, so no rocking or squashing, just a small hop off the table and back
+  // down, then a smaller one. Lifting it is moving it against E (heights run along E in the picture) and drawing it a
+  // touch bigger, as it's nearer; it stays over its own footprint, clear of its neighbours
+  const BOUNCE = 300, [ex, ey] = TABLE.parts.E;
   pieces.forEach((p, i) => {
-    const to = p.el.style.transform, all = SPILL.ms + CLATTER, land = SPILL.ms / all, rest = 1 - land;
-    const rock = (i * 7919 % 5 + 4) * .4 * (i % 2 ? 1 : -1);   // (1.6–3.2 degrees, either way)
-    const at = (dx, dy, r = 0, sc = 1) => `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) ${to} rotate(${r.toFixed(2)}deg) scale(${sc})`;
+    const to = p.el.style.transform, all = SPILL.ms + BOUNCE, land = SPILL.ms / all, rest = 1 - land;
+    const hop = 2.2 + (i * 7919 % 5) * .25;   // (2.2–3.2 units high, a little different for each)
+    const at = (dx, dy, h = 0) => `translate(${(dx - ex * h).toFixed(2)}px, ${(dy - ey * h).toFixed(2)}px) ${to} scale(${(1 + h * .006).toFixed(4)})`;
     p.el.animate([
       { transform: at(-ux, -uy), opacity: 0, offset: 0, easing: 'cubic-bezier(.33, 1, .68, 1)' },
       { opacity: 1, offset: land * .3 },
-      { transform: at(0, 0), opacity: 1, offset: land, easing: 'ease-out' },
-      { transform: at(0, 0, rock, 1.025), offset: land + rest * .35, easing: 'ease-in-out' },
-      { transform: at(0, 0, -rock * .35, .995), offset: land + rest * .7, easing: 'ease-out' },
+      { transform: at(0, 0), opacity: 1, offset: land, easing: 'cubic-bezier(.2, .7, .4, 1)' },
+      { transform: at(0, 0, hop), offset: land + rest * .3, easing: 'cubic-bezier(.6, 0, .8, .4)' },
+      { transform: at(0, 0), offset: land + rest * .6, easing: 'cubic-bezier(.2, .7, .4, 1)' },
+      { transform: at(0, 0, hop * .3), offset: land + rest * .8, easing: 'cubic-bezier(.6, 0, .8, .4)' },
       { transform: at(0, 0), opacity: 1, offset: 1 },
     ], { duration: all, delay: SPILL.after + del[i], fill: 'backwards' });
   });
