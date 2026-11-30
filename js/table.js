@@ -114,7 +114,7 @@ const TABLE = (() => {
       } else if ((k === 'rd' || k === 'ru') && last) last.ze = z1;   // (the rim: part of the tile's ombre, no line of its own)
       else out.push([z0, z1, col, cls]);                             // (faded and lit walls keep their own colours)
     }
-    const N = 10;
+    const N = 22;   // (as many as the icons: each well under a pixel, so they melt into one gradient)
     for (const t of tiles) {
       const down = t.kinds[0] === 'g';   // face down: its green back on top
       for (let j = 0; j < N; j++) {
