@@ -113,6 +113,12 @@ const ANIM = (() => {
        counting stacks, the deal) goes the way a person does it, a little slow to start, quicker once going, back to
        an easy pace for the last one, and never exactly even (the same small give each time: from where it is). */
     beat() {
+      const ms = this.pace(), fr = this.frame();
+      // (the lab's hands: a frame where a player takes or moves tiles holds long enough to follow the hand doing it,
+      // in, across and back: table.js REACH + CARRY, and a moment)
+      return this.view.reach && fr.o && (fr.o.hands || fr.o.play !== undefined) ? Math.max(Math.round(ms * 1.8), 1300) : ms;
+    }
+    pace() {
       const fr = this.frame(), frames = this.timeline[this.m].frames, n = frames.length;
       if (!this.view.natural || n < 4 || (fr.o && fr.o.tumble) || this.f === n - 1) return fr.ms;
       const u = this.f / (n - 2), shape = this.f === 0 ? 1.3 : 1.12 - .3 * Math.sin(Math.min(1, u) * Math.PI * .5) + (u > .85 ? .12 : 0);

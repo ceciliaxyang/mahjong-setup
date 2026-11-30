@@ -458,9 +458,9 @@ const TABLE = (() => {
     return [...o, [-9.1, 6], [-10.4, 9.4], ...THUMB.outline(.42, 0), [-11.2, 28], [-10.6, 37], [-10.4, 46]];
   })();
   const HAND_D = ribbon(HAND_OUTLINE, .8, .006, .006);
-  const HAND_SVG = `<g transform="scale(2) translate(0 13)"><path class="halo" d="${HAND_D}"/><path d="${HAND_D}"/></g>`;
+  const HAND_SVG = `<g transform="scale(1.6) translate(0 13)"><path class="halo" d="${HAND_D}"/><path d="${HAND_D}"/></g>`;
   const SHOULDER = [[C, 600], [600, C], [C, -260], [-260, C]];   // where each player's arm comes from, well off the table
-  const REACH = 300, CARRY = 420, BACK = 320;                    // ms: in to the tiles, carrying them, drawing back
+  const REACH = 480, CARRY = 650, BACK = 420;                    // ms: in to the tiles, carrying them, drawing back
   function reachFor(view, added) {
     const bySeat = new Map();
     for (const [n, to] of added) {
