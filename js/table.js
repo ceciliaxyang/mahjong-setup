@@ -918,13 +918,13 @@ const TABLE = (() => {
             const x0 = C - ((inRow + (flowering ? NF : 0)) * (tw + 1) + (flowering ? 6 : 0)) / 2 + tw / 2;
             // (so they're already in hand when the flowers step sets them aside, at the right of the row)
             // while swapping flowers, the flower set aside shows bigger, so it's easy to see (back to its size after)
-            const big = flowering && sub < 2 && !opt.settled ? 1.6 : 1;
+            const big = flowering && sub < 2 && !opt.settled ? 2.3 : 1;
             // while it's big it floats: tipped a little and lifted, with a softer shadow further off (style.css: .float), as if held
             // up over the tiles; back down, it goes straight back to its place in the row
             for (let j = 0; j < cnt; j++) {
-              const flower = j >= keep, at = flowering && flower ? x0 + (inRow + j - keep) * (tw + 1) + 6 + (big > 1 ? 4 : 0) : x0 + j * (tw + 1);
+              const flower = j >= keep, at = flowering && flower ? x0 + (inRow + j - keep) * (tw + 1) + 6 + (big > 1 ? 8 : 0) : x0 + j * (tw + 1);
               const float = flowering && flower && big > 1;
-              o += K(`h0-${j}`, at, row - (float ? 6 : 0), face(-tw / 2, -th / 2, tw, th, flower ? FLOWERS[j - keep] : HAND[j]), { from: fromStack(rel, j), sc: flowering && flower ? big : 1, r: float ? -9 : 0, lift: float });
+              o += K(`h0-${j}`, at, row - (float ? 9 : 0), face(-tw / 2, -th / 2, tw, th, flower ? FLOWERS[j - keep] : HAND[j]), { from: fromStack(rel, j), sc: flowering && flower ? big : 1, r: float ? -9 : 0, lift: float });
             }
             if (flowering && sub >= 1) FLOWERS.forEach((_, f) => {
               const j = keep + f;

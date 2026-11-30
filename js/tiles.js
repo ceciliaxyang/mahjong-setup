@@ -132,7 +132,8 @@ function faceSvg(k, small = false) {
   else {
     const i = k - 34;
     const col = [RED, BLUE, "#c77a12", GREEN, GREEN, RED, "#c77a12", BLUE][i];
-    body = `<text x="7" y="20" font-family="'SF Pro Display',-apple-system,system-ui,sans-serif" font-size="15" font-weight="700" fill="${INK}">${(i % 4) + 1}</text>` +
+    // (small: no number, as on the other tiles; it wouldn't read at that size)
+    body = (small ? '' : `<text x="7" y="20" font-family="'SF Pro Display',-apple-system,system-ui,sans-serif" font-size="15" font-weight="700" fill="${INK}">${(i % 4) + 1}</text>`) +
       `<text x="45" y="21" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="${col}">${zh(BONUS[i])}</text>` +
       flowerArt(col);
   }
