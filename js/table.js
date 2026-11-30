@@ -390,7 +390,7 @@ const TABLE = (() => {
   // the size they are on a phone (the tiles get the extra room). The size the picture will settle at, from the layout
   // (not measured, since it may be mid-transition): see the desktop rules in style.css.
   const labelScale = () => {
-    if (!matchMedia('(min-width: 860px)').matches) return 1;
+    if (!matchMedia('(min-width: 860px)').matches || matchMedia('(orientation: landscape) and (max-height: 520px)').matches) return 1;   // (a phone, upright or on its side)
     const visualW = Math.min(innerWidth, 1280) - 440, size = Math.min(visualW - 136, innerHeight - 48 - 24);
     return Math.min(1, 315 / size);
   };
