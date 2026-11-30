@@ -349,6 +349,20 @@ const TABLE = (() => {
       { transform: tfOf(b), offset: 1 },
     ], { duration: dur, delay, easing: 'cubic-bezier(.45, 0, .25, 1)', fill: 'backwards' });
     el._nat.onfinish = () => { el._nat = null; };
+    // ...and, so it's easy to follow, it's a little brighter while it travels and as it settles in, easing back after
+    // (on the piece's inner part: its outer one carries the shadow of anything floating)
+    const inner = bow && el.firstElementChild;
+    if (inner) {
+      if (inner._glow) inner._glow.cancel();
+      const hold = 550, all = dur + hold + 450;
+      inner._glow = inner.animate([
+        { filter: 'brightness(1)', offset: 0 },
+        { filter: 'brightness(1.32) saturate(1.15)', offset: .12 },
+        { filter: 'brightness(1.32) saturate(1.15)', offset: (dur + hold) / all },
+        { filter: 'brightness(1)', offset: 1 },
+      ], { duration: all, delay, easing: 'ease-in-out' });
+      inner._glow.onfinish = () => { inner._glow = null; };
+    }
   }
   /* Natural + walls (view.natural === 'walls', on in the app; still to be tuned): building the wall the way people do. Each player lays their
      row one stack after another along it (and the top layer after, the same way), all four at once give or take a
