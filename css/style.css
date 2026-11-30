@@ -199,6 +199,9 @@ p.after { margin-top: 14px; }
             opacity: 0; transform: translateY(14px) scale(.96); pointer-events: none;
             transition: opacity .3s var(--ease), transform .45s var(--spring), background-color .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease); }
 .next-fab.shown { opacity: 1; transform: none; pointer-events: auto; }
+/* the phone has it floating at the bottom; desktop keeps it in the last card (app.js say), as before */
+@media (max-width: 859px) { .next-step.again.in-card { display: none; } }
+@media (min-width: 860px) { .next-fab { display: none; } }
 .next-fab:active { transform: scale(.97); }
 .next-fab:disabled { background: #e4e2dc; color: #a19d94; box-shadow: 0 2px 8px rgba(0, 0, 0, .04); pointer-events: none; }   /* (until someone's picked under Who won?) */
 .note-slot { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .35s var(--ease), opacity .3s var(--ease); }
