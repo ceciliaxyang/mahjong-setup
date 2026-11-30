@@ -346,6 +346,8 @@ p.after { margin-top: 14px; }
 /* the first one waits a moment after the step opens (hidden while it waits) */
 .over .deal-arrow.late { animation-delay: .8s; animation-fill-mode: both; }
 .over .deal-arrow.late path { animation-delay: .9s; }
+.over .deal-arrow.after { animation-delay: .45s; animation-fill-mode: both; }   /* (once the last wall's arrow has faded out: .4s) */
+.over .deal-arrow.after path { animation-delay: .55s; }
 @keyframes arrowDrift { 0% { opacity: 0; transform: translateX(-5px); } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(4px); } }
 @keyframes arrowDraw { to { stroke-dashoffset: 0; } }
 
