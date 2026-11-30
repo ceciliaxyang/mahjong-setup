@@ -472,14 +472,16 @@ p.after { margin-top: 14px; }
   /* Start the next hand in the last card, as on desktop (there's no room under the steps for it to float) */
   .next-fab { display: none; }
   .next-step.again.in-card { display: inline-flex; }
-  /* the starting screen: the heap bigger, on the left, fading out before the middle, and the name, line and Get started
-     in the middle of the right half */
+  /* the starting screen, as Figma's Mobile landscape · 0 Start (852 × 393): the heap close up (1110 square, its middle
+     42 left of the screen's edge), cut off at 470 across, and the name, line and Get started in a 393-wide column
+     from 410 across, its middle 20 below the screen's */
   .app.start .visual.bare { width: 100vw; height: 100dvh; }
-  .app.start .visual.bare > svg { top: calc(50% - 115dvh); left: calc(24vw - 115dvh); width: 230dvh; height: 230dvh;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(22vw + 115dvh), transparent calc(31vw + 115dvh));
-    mask-image: linear-gradient(90deg, #000 calc(22vw + 115dvh), transparent calc(31vw + 115dvh)); }
+  .app.start .visual.bare > svg { top: calc(50% - 141.2dvh); left: calc(-4.93vw - 141.2dvh); width: 282.4dvh; height: 282.4dvh;
+    --cut: min(55.2vw, 100vw - 5.75vw - 333px);   /* (Figma's 470: 60 into the words' column, wherever that sits) */
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--cut) - 32px + 4.93vw + 141.2dvh), transparent calc(var(--cut) + 4.93vw + 141.2dvh));
+    mask-image: linear-gradient(90deg, #000 calc(var(--cut) - 32px + 4.93vw + 141.2dvh), transparent calc(var(--cut) + 4.93vw + 141.2dvh)); }
   .app.start .panel { width: 0; flex: none; }
-  .intro .copy { top: 0; bottom: 0; left: 50%; right: env(safe-area-inset-right); justify-content: center; }
+  .intro .copy { top: 40px; bottom: 0; left: auto; width: 393px; right: max(5.75vw, env(safe-area-inset-right)); justify-content: center; }   /* (393 wide, as Figma: on a smaller phone it keeps its width and the heap gives way) */
   .intro h1 { font-size: 72px; }
   .intro p { width: 310px; font-size: 16px; line-height: 18px; }
   .intro .btn { margin-top: 32px; }
