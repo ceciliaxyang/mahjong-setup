@@ -454,7 +454,9 @@ p.after { margin-top: 14px; }
                           --vw: max(60vw, calc(var(--tw) + 32px + env(safe-area-inset-left))); width: var(--vw); }
   .visual > svg, .visual.bare > svg { top: 47px; bottom: 45px; height: calc(100dvh - 92px);
                                       left: calc(16px + env(safe-area-inset-left)); right: 16px; width: calc(100% - 32px - env(safe-area-inset-left)); }
-  .visual.bare .here { left: auto; right: calc((var(--vw) - var(--tw) - env(safe-area-inset-left)) / 2); bottom: calc(33px - (var(--pic) - 95px) * 29.8 / 368); }
+  /* the play control in the screen's lower left corner */
+  .visual.bare .here { left: calc(16px + env(safe-area-inset-left)); right: auto; bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .visual.bare .here .pp { margin-left: 0; }
   .visual.bare .here .pp.word { font-size: calc((var(--pic) - 95px) * 14 / 368); }
   .panel { flex: 1; width: auto; background: var(--bg); padding-right: env(safe-area-inset-right); }
   .panel > .pane { min-width: 0; }
