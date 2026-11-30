@@ -42,6 +42,8 @@ const ANIM = (() => {
       // turns go East, South, West, North; each takes 2 stacks (4 tiles), 3 times round, until everyone has 12
       const hands = [0, 0, 0, 0], frames = [], last = [];
       const at = () => ({ hands: [...hands] });
+      // a pause before the first take: the table zooms back out, the arrow shows which way the deal goes, then it starts
+      frames.push({ s: [6, 0], o: at(), ms: 1100 });
       for (let r = 0; r < 3; r++) for (let p = 0; p < 4; p++) { hands[p] += 4; frames.push({ s: [6, 0], o: at(), ms: 800 }); }   // (a little slower than it was: 600)
       frames[frames.length - 1].ms = 1500;
       [0, 1, 2, 3, 0].forEach((p, k) => { hands[p] += 1; last.push({ s: [6, 0], o: at(), ms: k === 4 ? 2400 : 800 }); });
