@@ -372,16 +372,16 @@ p.after { margin-top: 14px; }
 /* no Next step buttons: tap a step to go to it (Start the next hand, on the last step, stays) */
 .vrow .next-step:not(.again) { display: none; }   /* (cards and timeline alike) */
 /* the timeline: a grey "Up next" over the title of the step after the open one (the cards don't have it; nor does the
-   layout lab's Show next, which marks it its own way). It comes in once the open step's picture has played through
-   (app.js nudge: .wave), each letter rising and fading in a moment after the one before, a little wave; until then
-   its room is kept, so the steps under it don't move when it arrives. */
+   layout lab's Show next, which marks it its own way). Once the open step's picture has played through (app.js nudge:
+   .wave), it and the title under it undulate together: each letter rises a little and settles, a moment after the one
+   before, both lines starting at once. */
 .vrow .up { display: none; }
 .app:not(.cards):not(.cta) .vrow.on + .vrow b { display: flex; flex-direction: column; }
 .app:not(.cards):not(.cta) .vrow.on + .vrow .up { display: block; margin-bottom: 2px; font-family: "SF Pro Display", -apple-system, system-ui, sans-serif;
                                                   font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0; color: #6c6c6c; white-space: nowrap; }
-.vrow .up i { display: inline-block; font-style: normal; opacity: 0; transform: translateY(5px); }
-.vrow.wave .up i { animation: wave .55s cubic-bezier(.3, 1.5, .5, 1) calc(var(--k) * 45ms) both; }
-@keyframes wave { from { opacity: 0; transform: translateY(5px); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+.vrow .up i, .vrow .ttl i { display: inline-block; font-style: normal; }
+.vrow.wave .up i, .vrow.wave .ttl i { animation: undulate .6s cubic-bezier(.4, 0, .3, 1) calc(var(--k) * 40ms); }
+@keyframes undulate { 0%, 100% { transform: none; } 40% { transform: translateY(-3px); } }
 
 /* ═════════ developer settings ═════════ */
 .dev-link { display: block; width: 100%; height: 72px; margin: 8px 0 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }   /* invisible (app.js); quick taps don't zoom the page or select anything */
@@ -439,7 +439,7 @@ p.after { margin-top: 14px; }
   .over .pop, .over .slide { animation: none; }
   .over .deal-arrow, .over .deal-arrow path { animation: none; stroke-dashoffset: 0; }
   .over .dot { animation: none; }
-  .vrow.wave .up i { animation: none; opacity: 1; transform: none; }   /* (just there, once the picture's done) */   /* (just there, still) */
+  .vrow.wave .up i, .vrow.wave .ttl i { animation: none; }   /* (no wave: Up next is just there) */   /* (just there, still) */
 }
 
 /* ═════════ tiles, as in Mahjong Coach ═════════ */

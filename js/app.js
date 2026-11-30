@@ -91,7 +91,7 @@ table.natural = 'walls'; svg.classList.add('nat');   // ('walls': building the w
 let player = null, shown = null, fading = null;
 
 function picture(i, how) {
-  document.querySelectorAll('#timeline .vrow.wave').forEach(r => r.classList.remove('wave'));   // (Up next waits for this picture to end: nudge)
+  document.querySelectorAll('#timeline .vrow.wave').forEach(r => r.classList.remove('wave'));   // (the up-next wave waits for this picture to end: nudge)
   stopReshuffle();
   table.dealer = state.dealerSeat; table.laterHand = state.hand > 1;   // from the second hand on, the seats are known from the start
   clearTimeout(fading); fading = null;
@@ -121,10 +121,12 @@ const ICONS = {
   step: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2" width="11" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="6" height="1.6" rx=".8" fill="currentColor"/><rect x="5" y="8.2" width="4" height="1.6" rx=".8" fill="currentColor"/></svg>',
   replay: '<svg viewBox="0 0 11 11"><path d="M1.5 0V1.577A5.25 5.25 0 1 1 .054 6.002H1.575A3.75 3.75 0 1 0 2.25 3H4.5V4.5H1.5A1.5 1.5 0 0 1 .004 3.113L0 3V0H1.5Z" fill="currentColor"/></svg><span>Replay</span>',
 };
-// the grey "Up next" over the title of the step after the open one comes in only once the step's picture has played
-// through, its letters rising in one after another, a little wave (style.css: .vrow.wave); it goes again as soon as
-// another picture starts (picture). Its room is kept the while, so nothing below it moves.
-const UP_NEXT = [...'Up next'].map((c, k) => `<i style="--k: ${k}">${c === ' ' ? '&nbsp;' : c}</i>`).join('');
+// the grey "Up next" over the title of the step after the open one is always there; once the step's picture has played
+// through, it and the title under it undulate together, each letter rising and settling a moment after the one before
+// (style.css: .vrow.wave), to draw the eye on to the next step. letters: each one its own piece (spaces left as they are,
+// so a title can still wrap)
+const letters = t => [...t].map((c, k) => c === ' ' ? ' ' : `<i style="--k: ${k}">${c}</i>`).join('');
+const UP_NEXT = letters('Up next').replace(' ', '&nbsp;');
 function nudge() {
   const row = $('#timeline .vrow.on + .vrow');
   if (row) row.classList.add('wave');
@@ -195,7 +197,7 @@ function render() {
   // so the selected one can open (and the last one close) smoothly
   const tl = $('#timeline');
   if (!tl.firstChild) tl.innerHTML = `<div class="note-slot"></div><ol class="tl">${STEPS.map((s, i) => `
-    <li class="vrow"><button class="pick" data-act="pick" data-arg="${i}"><span class="dot">${i + 1}</span><b><span class="up" aria-hidden="true">${UP_NEXT}</span>${s.t}</b></button>
+    <li class="vrow"><button class="pick" data-act="pick" data-arg="${i}" aria-label="${i + 1}. ${s.t}"><span class="dot">${i + 1}</span><b><span class="up" aria-hidden="true">${UP_NEXT}</span><span class="ttl">${letters(s.t)}</span></b></button>
       <div class="full"><div></div></div></li>`).join('')}</ol><button class="dev-link" id="dev-open" aria-label="Developer settings" tabindex="-1"></button>`;
   // the hand note opens and closes (see opening): while every step is closed it keeps the last hand's words as it goes
   const slot = tl.querySelector('.note-slot'), note = handNote();
