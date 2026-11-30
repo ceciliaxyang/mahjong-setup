@@ -272,8 +272,8 @@ document.addEventListener('keydown', e => {
    tiles from the hands and discards among them), hands mix it as on the starting screen (js/shuffle.js), and the
    wall gets built from it. */
 let reshuffling = [];
-// the heap a little looser than the first step's (room for the hands), but not so loose it runs into the players' names
-const REMIX_SPREAD = 1.07;
+// the heap as loose as the first step's: any looser and its edge runs under the walls as they're built from it
+const REMIX_SPREAD = 1;
 function reshuffle() {
   if (REDUCED) return picture(0);
   stopReshuffle(); clearTimeout(fading); fading = null;

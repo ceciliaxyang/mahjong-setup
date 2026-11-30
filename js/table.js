@@ -690,9 +690,10 @@ const TABLE = (() => {
       const z = step <= 5 && !o.spread && !(this.laterHand && step <= 3) ? ZOOM : 1;
       TXT = 1 / z;
       this.zoomG.style.transform = `scale(${z})`;
-      // how far the walls sit back while being built: from the second hand on, when the players' names show round the
-      // table during the build, only half as far, so they stay clear of the names
-      const BACK = this.laterHand ? OUT.map(([x, y]) => [x / 2, y / 2]) : OUT;
+      // how far the walls sit back while being built: clear of the loose heap they're built from (in every hand: from
+      // the second on the heap is the one the hands have just mixed, as big as the first one's), and clear of the
+      // players' names, which show during the build from the second hand on
+      const BACK = OUT;
       // the next hand keeps the table as play left it; only the seat names (and who deals) change
       if (step === 8) { o = { ...o, play: 6, nextHand: o.undecided ? undefined : sub }; step = 7; sub = 2; }   // (undecided: who won isn't picked yet)
       // Seats on the page are fixed (0 is the bottom: whoever holds the phone, 1 right, 2 top, 3 left). The dealer
@@ -864,7 +865,8 @@ const TABLE = (() => {
       // the second layer (the two halves are separate
       // so the first slides over as the second fades in). It keeps one spot, below the walls as they're built.
       // (not on the starting screen or the next hand's reshuffle, which draw the loose pile this way too: spread)
-      if ((step === 2 && sub >= 1 || step === 3 && sub === 0) && !opt.spread) {
+      // (the first hand only: from the second on the names show round the table, and East · Dealer is where it would go)
+      if ((step === 2 && sub >= 1 || step === 3 && sub === 0) && !opt.spread && !this.laterHand) {
         const both = step === 3 || sub >= 2, y = 297 + BACK[0][1];   // (under the bottom wall where it sits back while it's built, and it stays there as the walls push in)
         const serif = 'font-family="Instrument Serif, Georgia, serif" font-size="16.4" letter-spacing="-.23" fill="#222"';
         const A = 46.7 * TXT, B = 51.4 * TXT, GAP = 2.3 * TXT, left = C - (A + (both ? GAP + B : 0)) / 2;
