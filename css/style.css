@@ -401,7 +401,7 @@ p.after { margin-top: 14px; }
   body { background: var(--beige); }
   .app { flex-direction: row; max-width: 1280px; margin: 0 auto; }
   .visual { flex: 1; height: auto; padding: 0; }
-  .visual > svg { left: 96px; right: 40px; top: 88px; bottom: 96px; width: calc(100% - 136px); height: calc(100% - 184px); }   /* more room at the left */
+  .visual > svg { left: 68px; right: 68px; top: 88px; bottom: 96px; width: calc(100% - 136px); height: calc(100% - 184px); }   /* centred in the space left of the steps */
   .visual .cap { left: 40px; right: 40px; bottom: 36px; font-size: 16px; line-height: 22px; }
   .here { top: 36px; left: 40px; right: 40px; font-size: 16px; line-height: 20px; }
   .here .n { width: 28px; height: 28px; font-size: 13px; }
