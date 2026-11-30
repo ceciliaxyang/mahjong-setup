@@ -328,9 +328,9 @@ const MIXES = [3, 11, 5, 13, 9, 7];   // 7: the heap the first step starts from
 const SPREAD = 1.15;
 let mixing = null, flipping = [], flipper = null;
 /* The tiles spill in from the top: each slides the same way and distance into its spot, fading in as it comes, setting
-   off at its own moment (further down the screen first, give or take), and no two ever overlap on the way
+   off at its own moment (at random, leaning a little to further down the screen first), and no two ever overlap on the way
    (table.spillDelays). The same ease for every tile keeps that true. */
-const SPILL = { dir: [0, 1], D: 140, span: 350, jitter: 350, ms: 650, after: 600 };   // after: once the words are in (style.css)
+const SPILL = { dir: [0, 1], D: 140, span: 150, jitter: 600, gap: 25, ms: 650, after: 600 };   // after: once the words are in (style.css). (mostly random: only a slight lean to the bottom first)
 function spill(pieces) {
   const del = table.spillDelays(pieces, SPILL), L = Math.hypot(...SPILL.dir), [ux, uy] = SPILL.dir.map(v => v / L * SPILL.D);
   // ...and as it lands it clatters a moment: a little lift and settle, rocking a degree or two one way and back (all in
@@ -368,13 +368,13 @@ function intro() {
   if (REDUCED) return;
   flipping = [
     // each tile turns over as a block would, one after another (table.flipTiles)
-    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 2100),   // (once they've all spilled in)
+    setTimeout(() => { flipper = table.flipTiles(MIXES[0], SPREAD); }, 2500),   // (once they've all spilled in)
     // then hands mix them, pushing groups of tiles about without any ever sliding over another (js/shuffle.js)
     setTimeout(() => {
       flipper = null; svg.classList.remove('faceup'); svg.classList.add('pushing');
       const { E, T } = TABLE.parts, pieces = table.pieces(MIXES[0], SPREAD);
       mixing = pushShuffle(pieces, (p, at) => table.movePiece(p, at), [E[0] * T, E[1] * T], 10);
-    }, 4300),
+    }, 4700),
   ];
 }
 $('#go').addEventListener('click', () => {

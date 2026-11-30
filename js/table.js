@@ -655,7 +655,9 @@ const TABLE = (() => {
        either lagging would meet, that they go together), then starts each tile at a moment of its own (further down
        the screen first, give or take a random bit), held back only as far as those pairs need.
        Gives each piece's delay in ms (pieces as from pieces()). */
-    spillDelays(pieces, { dir, D, span, jitter }) {
+    // gap: a tile held back for another sets off a little after it (gap ms, give or take), not at the same moment, so
+    // the hold-backs don't send tiles off in lockstep; tiles that must go together (each would meet the other) still do
+    spillDelays(pieces, { dir, D, span, jitter, gap = 0 }) {
       const n = pieces.length, L = Math.hypot(...dir), u = [dir[0] / L, dir[1] / L];
       const fp = (p, s = 0) => {   // what the tile covers, slid back s along the way
         const pts = [[-p.hw, -p.hh], [p.hw, -p.hh], [p.hw, p.hh], [-p.hw, p.hh]].map(q => { const [a, b] = turnVec(q, p.rot); return [p.x + a - u[0] * s, p.y + b - u[1] * s]; });
@@ -671,11 +673,19 @@ const TABLE = (() => {
       }
       const along = pieces.map(p => p.x * u[0] + p.y * u[1]), lo = Math.min(...along), hi = Math.max(...along), rand = rng(11);
       const del = along.map(v => (hi - v) / (hi - lo || 1) * span + rand() * jitter);
-      for (let changed = true; changed;) {
-        changed = false;
-        for (let i = 0; i < n; i++) for (const l of first[i]) if (del[l] > del[i]) { del[i] = del[l]; changed = true; }
-      }
-      return del;
+      const settle = g => {
+        const d = [...del], extra = pieces.map(() => g * (.5 + rand()));
+        for (let changed = true, pass = 0; changed; pass++) {
+          if (pass > 400) return null;   // (the gaps chase each other round a loop: do without them)
+          changed = false;
+          for (let i = 0; i < n; i++) for (const l of first[i]) {
+            const want = d[l] + (first[l].includes(i) ? 0 : extra[i]);
+            if (want > d[i] + .01) { d[i] = want; changed = true; }
+          }
+        }
+        return d;
+      };
+      return (gap && settle(gap)) || settle(0);
     }
     movePiece(p, at = p) {   // at: where it's drawn, if not exactly where it is ({ x, y, rot })
       const [x0, y0, w, h] = p.rect, turned = Math.abs(at.rot - p.drawn) > 2;
