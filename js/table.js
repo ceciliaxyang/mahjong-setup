@@ -551,8 +551,8 @@ const TABLE = (() => {
           <radialGradient id="pipRed" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#9e0d14"/><stop offset=".75" stop-color="#c8141c"/><stop offset="1" stop-color="#e86a6e"/></radialGradient>
           <linearGradient id="jadePale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ddd5"/><stop offset="1" stop-color="#bed4cb"/></linearGradient>
           <linearGradient id="jadeLite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb89c"/><stop offset="1" stop-color="#5aa58a"/></linearGradient>
-          <!-- the deal arrow's line: its tail fades out, the head end solid (in the arrow's own units, so it turns with it) -->
-          <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#222" stop-opacity="0"/><stop offset="1" stop-color="#222"/></linearGradient>
+          <!-- the deal arrow's line, dark grey (--muted): its tail fades out, the head end solid (in the arrow's own units, so it turns with it) -->
+          <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#6a6a6a" stop-opacity="0"/><stop offset="1" stop-color="#6a6a6a"/></linearGradient>
           <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
         </defs><g class="zoom"><g class="walls"></g><g class="over"></g><g class="reach"></g></g><g class="over fixed"></g>`;
@@ -1040,8 +1040,6 @@ const TABLE = (() => {
       // starts and again each time it moves on to the next wall (keyed by the wall, so each one flashes once; it ends
       // hidden: style.css). Only one at a time: once the deal moves on, the last wall's arrow fades out (place) and the
       // new one waits for it to go (.after); the first one waits a moment, so it comes in after the step does (.late)
-      // (Start playing does the same for the draws: an arrow beside the wall they draw from, the way the draws go, from
-      // when the draws start until nearly the end)
       const dirArrow = (key, ws, cls) => {
         // a thin black arrow beside the middle of the wall, on the inside of the square (clear of the wall's tops and its sides, which
         // run down the page along E): past half the wall's depth, its sides' reach that way, and a little gap
@@ -1056,14 +1054,6 @@ const TABLE = (() => {
         const reached = [...new Set(seq.slice(0, Math.min(full, 26) + 1).map(([w]) => w))];
         const ws = reached[reached.length - 1];
         o += dirArrow('dealdir', ws, ws === reached[0] ? 'deal-arrow late' : 'deal-arrow after');
-      }
-      // the draws: from the moment they start, the wall the latest (or next) draw comes from; each draw t takes the
-      // stack seq[(53 + t) / 2], as above
-      // it stays for all the draws (.draw-arrow: it draws itself on and stays), fading out near the end (done)
-      if (step === 7 && sub === 2 && opt.draw && !opt.done) {
-        const t = Math.min(TURNS.length - 1, Math.max(0, Math.floor(((opt.play || 1) - 1) / 2)));
-        const [ws] = seq[Math.floor((53 + t) / 2)];
-        o += dirArrow('drawdir', ws, 'deal-arrow draw-arrow');
       }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)

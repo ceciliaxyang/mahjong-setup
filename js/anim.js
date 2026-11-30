@@ -75,9 +75,7 @@ const ANIM = (() => {
       { cap: 'Turns go counter-clockwise. Each player draws the next tile from the wall, here', frames: [{ s: [7, 2], o: { draw: true, play: 0 }, ms: 1000 }] },
       // each player's name turns red first (up: it's their turn), then a moment later they draw
       { cap: 'South draws, then discards', frames: [-1, 1, 2].map(p => ({ s: [7, 2], o: up(p), ms: p < 0 ? 800 : p === 2 ? 900 : 1000 })) },
-      // (the last discard holds a while; the draw arrow fades out partway through it: done)
-      { cap: 'Then West, then North: the wall is drawn clockwise', frames: [...[-3, 3, 4, -5, 5, 6].map(p => ({ s: [7, 2], o: up(p), ms: p < 0 ? 800 : p === 6 ? 1500 : p === 4 ? 900 : 1000 })),
-        { s: [7, 2], o: { ...up(6), done: true }, ms: 1100 }] },
+      { cap: 'Then West, then North: the wall is drawn clockwise', frames: [...[-3, 3, 4, -5, 5, 6].map(p => ({ s: [7, 2], o: up(p), ms: p < 0 ? 800 : p === 6 ? 2600 : p === 4 ? 900 : 1000 }))] },
     ],
   };
 
