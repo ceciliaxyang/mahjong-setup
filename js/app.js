@@ -6,6 +6,15 @@
 const KEY = 'mahjong-setup:v3';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* Running as the iPhone app (Capacitor, ios/): the page is the same, but it's marked .native (style.css: no text
+   selection or long-press menu, no developer settings) and taps get a light haptic. On the website none of this runs. */
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+if (NATIVE) document.documentElement.classList.add('native');
+const HAPTICS = NATIVE && window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin('Haptics') : null;
+// light: opening a step, a choice, a tick of the dice total, play or replay · firm: Get started, Start the next hand
+const haptic = (firm = false) => { if (HAPTICS) HAPTICS.impact({ style: firm ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); };
+const HAPTIC_ACTS = { pick: false, next: false, prev: false, total: false, winner: false, newHand: true };
+
 /* ═════════ state ═════════ */
 // hand: which hand of the game this is; prev: who won the last one (so the steps can say who deals now)
 // dealerSeat: where the dealer sits, seen from the phone holder (0 them, 1 on their right, 2 opposite, 3 on their left)
@@ -61,6 +70,7 @@ function scrollToTop(el, ms = 480) {
   scrolling = requestAnimationFrame(step);
 }
 function act(name, arg) {
+  if (name in HAPTIC_ACTS && !(name === 'newHand' && !state.winner)) haptic(HAPTIC_ACTS[name]);   // (not for Start the next hand while it's off)
   openTimers.forEach(clearTimeout); openTimers = []; opening = 0; cancelAnimationFrame(scrolling);
   const before = { step: state.step, dice: total(), winner: state.winner };
   if (name === 'newHand') {
@@ -144,6 +154,7 @@ function controls() {
 }
 $('#pp').addEventListener('click', () => {
   if (!player) return;
+  haptic();
   if (player.playing) player.pause();
   else if (player.atEnd()) return picture(shown, 'fade');
   else player.play();
@@ -182,7 +193,7 @@ function stepText(i) {
 }
 // from the second hand on: which hand it is, and who's dealing after the last one
 // as in Figma's Setup / Hand note: the dealer's 東 in a red ring, then which hand and who deals (a second, grey line when it's someone new)
-const DEALER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.25" fill="none" stroke="var(--red)" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="500" fill="var(--red)">東</text></svg>';   // the dealer's 東, outlined (a filled red circle is a lit player at the table)
+const DEALER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.25" fill="none" stroke="var(--red)" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" font-family="PingFang TC, PingFang SC, Hiragino Sans, Microsoft JhengHei, Noto Sans CJK TC, LXGW WenKai TC, sans-serif" font-size="11" font-weight="500" fill="var(--red)">東</text></svg>';   // the dealer's 東, outlined (a filled red circle is a lit player at the table)
 const handNote = () => state.hand > 1 ? `<div class="hand-note${state.prev === 'other' ? ' new' : ''}">${DEALER_ICON}<p><b>Hand ${state.hand} — ${state.prev === 'other'
   ? 'New dealer</b><br>Whoever sat on the last dealer’s right is now East' : 'Same dealer</b>'}</p></div>` : '';
 
@@ -367,6 +378,7 @@ function intro() {
   ];
 }
 $('#go').addEventListener('click', () => {
+  haptic(true);
   flipping.forEach(clearTimeout); if (flipper) flipper.stop(); flipper = null; if (mixing) mixing.stop(); mixing = null;
   svg.classList.remove('faceup', 'pushing'); $('.app').classList.remove('arrive');
   // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
@@ -390,7 +402,7 @@ applyDev();
 // follows a touch is the same tap)
 let devTaps = [], lastTouch = 0;
 const devTap = e => {
-  if (!e.target.closest('#dev-open')) return;
+  if (NATIVE || !e.target.closest('#dev-open')) return;   // (not in the app)
   const now = Date.now();
   if (e.type === 'touchend') { lastTouch = now; e.preventDefault(); } else if (now - lastTouch < 700) return;
   devTaps = devTaps.filter(t => now - t < 1500).concat(now);

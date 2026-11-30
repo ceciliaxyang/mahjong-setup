@@ -385,6 +385,11 @@ p.after { margin-top: 14px; }
 .vrow.wave .up i, .vrow.wave .ttl i { animation: undulate .6s cubic-bezier(.4, 0, .3, 1) calc(var(--k) * 40ms); }
 @keyframes undulate { 0%, 100% { transform: none; } 40% { transform: translateY(-3px); } }
 
+/* the iPhone app (app.js NATIVE): like an app, not a page: nothing to select or press and hold for a menu, and no
+   developer settings */
+.native, .native body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.native .dev-link, .native .dev { display: none !important; }
+
 /* ═════════ developer settings ═════════ */
 .dev-link { display: block; width: 100%; height: 72px; margin: 8px 0 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }   /* invisible (app.js); quick taps don't zoom the page or select anything */
 .dev { margin: auto; border: 0; border-radius: 20px; padding: 20px 20px 16px; width: min(320px, calc(100% - 48px)); color: var(--text);

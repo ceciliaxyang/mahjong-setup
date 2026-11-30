@@ -395,6 +395,9 @@ const TABLE = (() => {
     return Math.min(1, 315 / size);
   };
   // busy: it's this player's turn in play: three dots pulse in the circle in place of their wind (style.css)
+  // the winds in the labels: the iPhone's own Chinese font, as they've always looked, named outright so it's never left
+  // to chance, and the bundled tile font after it, so they show even where that's missing (it has 東南西北)
+  const CJK = `'PingFang TC','PingFang SC','Hiragino Sans','Microsoft JhengHei','Noto Sans CJK TC','LXGW WenKai TC',sans-serif`;
   const seatLabel = (s, wind, dealer, hot, [x, y] = SEAT_AT[s], count = 0, busy = false) => {
     const words = dealer ? 'East · Dealer' : SEATS[wind];
     const lines = s % 2 && dealer ? ['East ·', 'Dealer'] : [words];   // at the sides, on two lines, the interpunct after the wind
@@ -403,7 +406,7 @@ const TABLE = (() => {
     const red = `${NUM} fill="var(--red)"`;   // the tile counts, like the other counts on the table (Setup / Number)
     const inner = `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .4)'}"/>` +
       (busy ? [-5.6, 0, 5.6].map(dx => `<circle class="dot" cx="${dx}" cy="0" r="1.9" fill="#fff"/>`).join('')
-        : text(0, 4.1, WINDS[wind], `font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`)) +
+        : text(0, 4.1, WINDS[wind], `font-family="${CJK}" font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`)) +
       lines.map((l, j) => `<text x="0" y="${39.2 + j * 14}" text-anchor="middle" ${name}>${l}${tiles && !(s % 2) && j === lines.length - 1 ? ` <tspan ${red}>${tiles}</tspan>` : ''}</text>`).join('') +
       (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" ${red}>${tiles}</text>` : '');
     // (keyed by seat and name only, so lighting up is redrawn in place: one red label at a time, no crossfade)

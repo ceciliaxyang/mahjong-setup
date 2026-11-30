@@ -7,7 +7,8 @@
 set -e
 cd "$(dirname "$0")/.."
 rm -rf www && mkdir -p www/css www/js www/fonts
-perl -ne 'next if /fonts\.(googleapis|gstatic)\.com/; s|(<link rel="stylesheet" href="css/style.css">)|<link rel="stylesheet" href="fonts/fonts.css">\n$1|; print' index.html > www/index.html
+# (and no pinch-zoom in the app: the website keeps it)
+perl -ne 's|initial-scale=1.0, viewport-fit=cover|initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover|; next if /fonts\.(googleapis|gstatic)\.com/; s|(<link rel="stylesheet" href="css/style.css">)|<link rel="stylesheet" href="fonts/fonts.css">\n$1|; print' index.html > www/index.html
 cp css/style.css www/css/
 cp fonts/*.woff2 fonts/fonts.css www/fonts/
 for f in js/*.js; do [ "$f" = "js/lab.js" ] || cp "$f" www/js/; done
