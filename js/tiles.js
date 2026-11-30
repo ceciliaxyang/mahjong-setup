@@ -134,8 +134,10 @@ function faceSvg(k, small = false) {
     const col = [RED, BLUE, "#c77a12", GREEN, GREEN, RED, "#c77a12", BLUE][i];
     // (small: no number, as on the other tiles; it wouldn't read at that size)
     body = (small ? '' : `<text x="7" y="20" font-family="'SF Pro Display',-apple-system,system-ui,sans-serif" font-size="15" font-weight="700" fill="${INK}">${(i % 4) + 1}</text>`) +
-      `<text x="45" y="21" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="${col}">${zh(BONUS[i])}</text>` +
-      flowerArt(col);
+      // (small, as at the table: no corner character either, and the flower a little bigger and higher in the room
+      // that leaves, so it's all about the flower)
+      (small ? `<g transform="translate(-3 -8.7) scale(1.1)">${flowerArt(col)}</g>`
+        : `<text x="45" y="21" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="${col}">${zh(BONUS[i])}</text>` + flowerArt(col));
   }
   // Small corner number (upper right) on circles and bamboo, haloed in the tile's ivory so it reads over the pattern; the pattern shifts down a little to make room.
   // small: drawn too small for it to read (the table's hands and discards): no corner number, and the pattern keeps its full size
