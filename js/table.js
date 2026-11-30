@@ -888,13 +888,13 @@ const TABLE = (() => {
         if (sub === 3) o += K('dealer', C, 288, text(0, 0, 'DEALER', 'font-size="11" font-weight="600" letter-spacing=".04em" fill="var(--red)"'));
       } else if (opt.nextHand !== undefined) {
         // next hand. 0: the dealer won (or nobody did) and deals again · 1: the player on the dealer's right lights up
-        // · 2: every seat name moves round one, so they're the new East and dealer
+        // · 2: every seat name moves round one, so they're the new East and dealer (lit up once it's arrived: arrived)
         const nh = opt.nextHand, next = nh === 2 ? phys(1) : D, right = phys(1);
         SEAT_AT.forEach((_, s) => {
           const wind = (s - next + 4) % 4, dealer = wind === 0;
           // who deals next lights up: the dealer, when they won or nobody did (they deal again); when someone else won,
           // the player on the dealer's right
-          o += seatLabel(s, wind, dealer, nh === 0 ? dealer : nh === 1 && s === right, seatAt(s, true));
+          o += seatLabel(s, wind, dealer, nh === 0 || (nh === 2 && opt.arrived) ? dealer : nh === 1 && s === right, seatAt(s, true));
         });
       } else if (step >= 4 || (this.laterHand && step >= 1)) {   // no seat names while the walls are built, until the dealer is known (from the second hand on)
         // during play, whoever's turn it is lights up
