@@ -928,7 +928,7 @@ const TABLE = (() => {
         });
       }
       // counting stacks from the right end of the broken wall: the number travels along with the count
-      if (step === 5 && sub === 0) {
+      if (step === 5 && sub <= 1) {   // (the last number stays while the wall splits, and fades out on to the deal)
         const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);   // (counted stacks turn the lighter green, above)
         const [ix, iy] = [[0, -19], [-15, 0], [0, 28], [21, 0]][bs];   // (just clear of the stack and the sides it shows, which run down and right)
         // a plain number, like the counts round the table (Find the wall), ticking over as the count goes along: dark
