@@ -81,7 +81,8 @@ const TABLE = (() => {
      resin or translucent stone, shaded a little darker toward the table. The tops get a softer, glossier sheen (see
      the defs, set by render). */
   const MATERIALS = {
-    stone: { prof: [[0, '#f1f0e8'], [.5, '#e4e6dc'], [.66, '#2f8a63'], [1, '#0c5539']],   // (straight from ivory into green: no pale band, which read as a gleam between the faces) shade: '#3c3a30',
+    // (both straight from ivory into green: no pale band, which read as a gleam between the faces)
+    stone: { prof: [[0, '#f1f0e8'], [.5, '#e4e6dc'], [.66, '#2f8a63'], [1, '#0c5539']], shade: '#3c3a30',
              jade: ['#1d8a64', '#0e6347'], gleam: [.22, .08], ivory: ['#ffffff', '#eeede6'], gloss: .28 },
     resin: { prof: [[0, '#f6f6f1'], [.5, '#e8ebe4'], [.66, '#2c8a62'], [1, '#0c5a3d']], shade: '#4a3a38',
              jade: ['#22906a', '#0b5c40'], gleam: [.34, .12], ivory: ['#ffffff', '#f0f0ea'], gloss: .5,
