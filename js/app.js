@@ -97,11 +97,22 @@ const $ = s => document.querySelector(s);
 const svg = $('#table');
 const table = new TABLE.TableView(svg);
 // natural motion: moves timed by distance, a small stagger, a lift and a settle, beats paced like a person (table.js glide, anim.js beat)
+// the players' labels grow with the picture, their names up to 18px at most (--ls scales them back past that; --lf,
+// the names' size, for Replay to match: style.css)
+function sizeLabels() {
+  const b = svg.getBoundingClientRect(), natural = 14 * Math.min(b.width, b.height) / 368;
+  if (!natural) return;
+  const f = Math.min(natural, 18);
+  svg.style.setProperty('--ls', (f / natural).toFixed(4));
+  $('.visual').style.setProperty('--lf', f.toFixed(2) + 'px');
+}
+new ResizeObserver(sizeLabels).observe(svg); addEventListener('resize', sizeLabels); sizeLabels();
 table.natural = 'walls'; svg.classList.add('nat');   // ('walls': building the wall too, row by row and wall by wall: table.js wallHint)
 let player = null, shown = null, fading = null;
 
 function picture(i, how) {
   if (afterFlip || flipper) settleFlip();
+  sizeLabels();
   document.querySelectorAll('#timeline .vrow.wave').forEach(r => r.classList.remove('wave'));   // (the up-next wave waits for this picture to end: nudge)
   stopReshuffle();
   table.dealer = state.dealerSeat; table.laterHand = state.hand > 1;   // from the second hand on, the seats are known from the start

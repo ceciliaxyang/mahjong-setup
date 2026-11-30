@@ -300,6 +300,8 @@ p.after { margin-top: 14px; }
 .stk.single .t2, .stk.gone .sd polygon { opacity: 0; }   /* gone: a taken stack, just a ghost of its top */
 /* stacks turn about their own middle when they're loose (shuffling, piles) */
 .stk { transform-box: fill-box; transform-origin: center; transition: fill .35s var(--ease), opacity .45s var(--ease), transform .65s var(--ease); }
+/* the players' labels: never bigger than 18px names (--ls: app.js sizeLabels) */
+#table .lbl { transform: scale(var(--ls, 1)); }
 /* things that arrive in an animation: they pop in, or (the discard) slide up from your hand */
 .over .pop { transform-box: fill-box; transform-origin: center; animation: popIn .4s var(--spring) both; }
 .over .slide { transform-box: fill-box; transform-origin: center; animation: slideUp .7s var(--spring) both; }
@@ -404,7 +406,7 @@ p.after { margin-top: 14px; }
 /* ═════════ desktop: picture on the left, steps on the right ═════════ */
 @media (min-width: 860px) {
   body { background: var(--beige); }
-  .app { flex-direction: row; max-width: 1280px; margin: 0 auto; }
+  .app { flex-direction: row; max-width: none; margin: 0; }   /* (the picture takes everything left of the steps, however wide the window, so the table stays in the middle of it) */
   .visual { flex: 1; height: auto; padding: 0; }
   .visual > svg { left: 68px; right: 68px; top: 88px; bottom: 96px; width: calc(100% - 136px); height: calc(100% - 184px); }   /* centred in the space left of the steps */
   .visual .cap { left: 40px; right: 40px; bottom: 36px; font-size: 16px; line-height: 22px; }
@@ -413,13 +415,15 @@ p.after { margin-top: 14px; }
   .here .of { font-size: 14px; line-height: 18px; }
   .panel { flex: none; width: 440px; border-top: 0; background: var(--bg); }   /* no line between the picture and the steps: one beige page */
   .visual.bare { height: auto; }
-  .visual.bare > svg { top: 48px; bottom: 24px; height: calc(100% - 72px); }   /* as much room for the tiles as the window gives */
-  /* Replay, as the players' names here: 12px (table.js labelScale draws them at their phone size), its baseline level
-     with East · Dealer's: the table (sz, as labelScale works it out) sits in the middle of the svg, and that baseline is
-     174.6 of its 368 units below the middle plus 39.2 label units (12px names: 33.56px) */
-  .visual.bare { --sz: min(min(100vw, 1280px) - 576px, 100lvh - 72px); }
-  .visual.bare .here { bottom: calc(24px + (100lvh - 72px) / 2 - var(--sz) * 174.6 / 368 - 33.56px - 12px); }
-  .visual.bare .here .pp.word { font-size: 12px; }
+  .visual.bare > svg { top: 48px; bottom: 64px; height: calc(100% - 112px); }   /* as much room for the tiles as the window gives (and under it, for East · Dealer at up to 18px) */
+  /* (up to 760 across on a big screen, in the middle of the space left of the steps) */
+  .app:not(.start) .visual.bare > svg { width: min(100% - 136px, 760px); height: min(100% - 112px, 760px); margin: auto; }
+  /* Replay, as the players' names here (--lf: their size, up to 18px, set by app.js), its baseline level with
+     East · Dealer's: the table (sz) sits in the middle of the svg, and that baseline is 174.6 of its 368 units below the
+     middle plus 39.2 label units */
+  .visual.bare { --sz: min(100vw - 576px, 100lvh - 112px, 760px); }
+  .visual.bare .here { bottom: calc(64px + (100lvh - 112px) / 2 - var(--sz) * 174.6 / 368 - var(--lf, 12px) * 39.2 / 14 - 12px); }
+  .visual.bare .here .pp.word { font-size: var(--lf, 12px); }
   .panel { transition: width .7s var(--ease); }
   .app.start .visual.bare { height: auto; min-height: 0; }
   .app.start .panel { width: 0; box-shadow: none; }
@@ -443,7 +447,7 @@ p.after { margin-top: 14px; }
    is wide enough for those too. The table is sized by the screen's height (the picture's height less 92: the players'
    names above and below it), the picture just wide enough for it and the names at its sides (1.146 times the table:
    they reach .573 of it out from the middle), 16 in from the notch's side. The names stay their phone size
-   (table.js labelScale) and Replay keeps to East · Dealer's line (--pic, as on a phone). */
+   (app.js sizeLabels) and Replay keeps to East · Dealer's line (--pic, as on a phone). */
 @media (orientation: landscape) and (max-height: 520px) {
   body { background: var(--bg); }
   .app { flex-direction: row; max-width: none; margin: 0; }

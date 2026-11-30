@@ -408,14 +408,8 @@ const TABLE = (() => {
   const seatAt = (s, hands) => SEAT_AT[s];
   // count: during the deal, how many tiles the player ends up with, in red in their label (as in Figma's step 5): after
   // the name at the top and bottom, on a line of its own under it at the sides
-  // On a phone the picture is 315px wide; on desktop it's drawn much bigger, so the labels are scaled back down to
-  // the size they are on a phone (the tiles get the extra room). The size the picture will settle at, from the layout
-  // (not measured, since it may be mid-transition): see the desktop rules in style.css.
-  const labelScale = () => {
-    if (!matchMedia('(min-width: 860px)').matches || matchMedia('(orientation: landscape) and (max-height: 520px)').matches) return 1;   // (a phone, upright or on its side)
-    const visualW = Math.min(innerWidth, 1280) - 440, size = Math.min(visualW - 136, innerHeight - 48 - 24);
-    return Math.min(1, 315 / size);
-  };
+  // The labels grow with the picture (on a phone their names are 12px), but never past 18px: on a big screen they're
+  // scaled back by --ls, which app.js sets from the picture's size (style.css: .lbl)
   // busy: it's this player's turn in play: a red ring pulses out from their circle, round and round (style.css)
   // the winds in the labels: the iPhone's own Chinese font, as they've always looked, named outright so it's never left
   // to chance, and the bundled tile font after it, so they show even where that's missing (it has 東南西北)
@@ -433,7 +427,7 @@ const TABLE = (() => {
     // (keyed by seat and name only, so lighting up is redrawn in place: one red label at a time, no crossfade)
     // (keyed by the wind's name, not the seat: when the deal passes on (Next hand), each name travels round the table,
     // counter-clockwise, to the player it now belongs to: orbit)
-    return K(`seat:${words}`, x, y, inner, { r: SEAT_ROT[s], sc: labelScale() });
+    return K(`seat:${words}`, x, y, inner, { r: SEAT_ROT[s], cls: 'lbl' });
   };
   // Figma's Setup / Flower marker (24 × 24): five red petals round a white middle
   const FLOWER = [[12, 7.37], [16.4, 10.58], [14.73, 15.74], [9.27, 15.74], [7.59, 10.58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.94" fill="#c8302c"/>`).join('') +
