@@ -571,13 +571,25 @@ const TABLE = (() => {
           e.classList.toggle('float', n.classList.contains('float'));   // (its shadow eases out and back with it)
           // a top-layer tile going onto its row is drawn as its top alone once there (the stack under it draws the sides),
           // but keeps its own sides while it travels, so it doesn't fly as a flat shape: the new drawing waits until it lands
-          clearTimeout(e._swap);
+          // (and as it turns on the way, its sides are drawn again to follow, so they always run down the page, as with
+          // every other block: drawn once, they'd turn with it and stick out the wrong way)
+          clearTimeout(e._swap); cancelAnimationFrame(e._turning);
           if (e.innerHTML !== n.innerHTML) {
-            const html = n.innerHTML, swap = () => { e.innerHTML = html; };
-            if (moved && /^top/.test(k) && !/<path/.test(html.split('class="fc"')[0])) {
+            const html = n.innerHTML, swap = () => { cancelAnimationFrame(e._turning); e.innerHTML = html; };
+            const m = /^top(\d)-(\d+)$/.exec(k);
+            if (moved && m && !/<path/.test(html.split('class="fc"')[0])) {
+              e._nextHtml = html;
+              const [, , w, h] = stackRect(+m[1], +m[2]);
+              let drawn = null;
+              const follow = () => {
+                if (e._nextHtml !== html) return;
+                const M = new DOMMatrix(getComputedStyle(e).transform), ang = Math.atan2(M.b, M.a) * 180 / Math.PI;
+                if (drawn === null || Math.abs(ang - drawn) > 1.5) { e.firstElementChild.innerHTML = tile(w, h, ang); drawn = ang; }
+                e._turning = requestAnimationFrame(follow);
+              };
+              follow();
               if (e._nat) e._nat.finished.then(() => { if (e._nextHtml === html) swap(); }, () => {});
               else e._swap = setTimeout(swap, 650);
-              e._nextHtml = html;
             } else { e._nextHtml = null; swap(); }
           }
         } else {
