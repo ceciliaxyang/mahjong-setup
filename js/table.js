@@ -394,7 +394,7 @@ const TABLE = (() => {
     const visualW = Math.min(innerWidth, 1280) - 440, size = Math.min(visualW - 136, innerHeight - 48 - 24);
     return Math.min(1, 315 / size);
   };
-  // busy: it's this player's turn in play: three dots pulse in the circle in place of their wind (style.css)
+  // busy: it's this player's turn in play: a red ring pulses out from their circle, round and round (style.css)
   // the winds in the labels: the iPhone's own Chinese font, as they've always looked, named outright so it's never left
   // to chance, and the bundled tile font after it, so they show even where that's missing (it has 東南西北)
   const CJK = `'PingFang TC','PingFang SC','Hiragino Sans','Microsoft JhengHei','Noto Sans CJK TC','LXGW WenKai TC',sans-serif`;
@@ -404,9 +404,8 @@ const TABLE = (() => {
     const name = `font-size="14" font-weight="500" letter-spacing="-.002em" fill="#222"`;   // 12px, as in Figma's Setup / Player label
     const tiles = count ? `${count} tiles` : '';
     const red = `${NUM} fill="var(--red)"`;   // the tile counts, like the other counts on the table (Setup / Number)
-    const inner = `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .4)'}"/>` +
-      (busy ? [-5.6, 0, 5.6].map(dx => `<circle class="dot" cx="${dx}" cy="0" r="1.9" fill="#fff"/>`).join('')
-        : text(0, 4.1, WINDS[wind], `font-family="${CJK}" font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`)) +
+    const inner = (busy ? `<circle class="pulse" r="18.7" fill="var(--red)"/>` : '') + `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .4)'}"/>` +
+      text(0, 4.1, WINDS[wind], `font-family="${CJK}" font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`) +
       lines.map((l, j) => `<text x="0" y="${39.2 + j * 14}" text-anchor="middle" ${name}>${l}${tiles && !(s % 2) && j === lines.length - 1 ? ` <tspan ${red}>${tiles}</tspan>` : ''}</text>`).join('') +
       (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" ${red}>${tiles}</text>` : '');
     // (keyed by seat and name only, so lighting up is redrawn in place: one red label at a time, no crossfade)
@@ -875,7 +874,7 @@ const TABLE = (() => {
           // (once the count lands there); dealing, whoever is taking tiles; swapping flowers, nobody; in play, whoever's
           // turn it is; otherwise the dealer
           const hot = turn !== null ? s === turn : step === 4 ? (sub === 0 ? dealer && !opt.wait : sub === 2 && s === bs) : step === 5 ? s === bs : step === 6 ? taker !== null && s === phys(taker) : step === 7 ? false : dealer;
-          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0, turn !== null && s === turn && opt.play !== 6);   // the hand each ends with, from the start; in play, the dots for whoever's turn it is, until the last discard, when North's wind comes back (so it doesn't load forever)
+          o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0, turn !== null && s === turn && opt.play !== 6);   // the hand each ends with, from the start; in play, the pulse round whoever's turn it is, until the last discard (so it doesn't go on forever)
         });
       }
       if (step === 0 && sub === 2) {   // counter-clockwise arrow
