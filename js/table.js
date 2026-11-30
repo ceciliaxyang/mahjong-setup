@@ -874,7 +874,7 @@ const TABLE = (() => {
           // who's lit (one at a time): rolling the dice, the dealer; finding and breaking the wall, the wall's player
           // (once the count lands there); dealing, whoever is taking tiles; swapping flowers, nobody; in play, whoever's
           // turn it is; otherwise the dealer
-          const hot = turn !== null ? s === turn : step === 4 ? (sub === 0 ? dealer : sub === 2 && s === bs) : step === 5 ? s === bs : step === 6 ? taker !== null && s === phys(taker) : step === 7 ? false : dealer;
+          const hot = turn !== null ? s === turn : step === 4 ? (sub === 0 ? dealer && !opt.wait : sub === 2 && s === bs) : step === 5 ? s === bs : step === 6 ? taker !== null && s === phys(taker) : step === 7 ? false : dealer;
           o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0, turn !== null && s === turn && opt.play !== 6);   // the hand each ends with, from the start; in play, the dots for whoever's turn it is, until the last discard, when North's wind comes back (so it doesn't load forever)
         });
       }
@@ -887,7 +887,7 @@ const TABLE = (() => {
       // bounces twice (it grows while it's in the air) and lands in a row, its face flickering until it settles.
       if (step === 0 && sub === 1) [0, 1, 2].forEach(k => o += K(`d${k}`, C - 33 + k * 33, C - 3, die('?')));
       if (step === 4 && sub === 0 && opt.pick) o += K('token', C, 226, `<circle r="15" fill="var(--red)"/><text y="5" text-anchor="middle" font-family="${SERIF}" font-size="15" font-weight="700" fill="#fff">東</text>`, { cls: 'pop' });
-      if (step === 4 && sub === 0 && !opt.pick) {
+      if (step === 4 && sub === 0 && !opt.pick && !opt.wait) {   // (wait: before the throw, no dice yet)
         const throwing = !!opt.tumble;
         dice.forEach((d, k) => {
           const x = C - 33 + k * 33, y = C - 3, spin = [1, -1, 1][k];
