@@ -888,7 +888,7 @@ const TABLE = (() => {
       }
       if (step === 2 && sub === 0) [[C, 270], [270, C], [C, 70], [70, C]].forEach(([x, y], s) => o += K(`pl${s}`, x, y, text(0, 5, '36', `${NUM} fill="var(--text)"`)));
       // building the wall: a caption in Instrument Serif under the bottom wall, as in Figma's step 1: "18 across" once
-      // the first layer is down (nothing while the tiles are still a pile), then "× 2 layers" comes in beside it with
+      // the first layer is down (nothing while the tiles are still a pile), then "× 2 high" comes in beside it with
       // the second layer (the two halves are separate
       // so the first slides over as the second fades in). It keeps one spot, below the walls as they're built.
       // (not on the starting screen or the next hand's reshuffle, which draw the loose pile this way too: spread)
@@ -896,9 +896,9 @@ const TABLE = (() => {
       if ((step === 2 && sub >= 1 || step === 3 && sub === 0) && !opt.spread && !this.laterHand) {
         const both = step === 3 || sub >= 2, y = 297 + BACK[0][1];   // (under the bottom wall where it sits back while it's built, and it stays there as the walls push in)
         const serif = 'font-family="Instrument Serif, Georgia, serif" font-size="16.4" letter-spacing="-.23" fill="#222"';
-        const A = 46.7 * TXT, B = 51.4 * TXT, GAP = 2.3 * TXT, left = C - (A + (both ? GAP + B : 0)) / 2;
+        const A = 46.7 * TXT, B = 45.3 * TXT, GAP = 2.3 * TXT, left = C - (A + (both ? GAP + B : 0)) / 2;
         o += K('cap:across', left + A / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>18 across</text>`);
-        if (both) o += K('cap:layers', left + A + GAP + B / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>× 2 layers</text>`);
+        if (both) o += K('cap:layers', left + A + GAP + B / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>× 2 high</text>`);
       }
       // counting round the table, from the dealer: each player's number shows the latest count to reach them
       if (step === 4 && sub >= 1) {
