@@ -312,10 +312,9 @@ p.after { margin-top: 14px; }
 .over > g { transition: transform .6s var(--ease), opacity .4s var(--ease), filter .6s var(--ease); }
 /* the table zoomed in before the deal (table.js render), easing out as the deal starts */
 /* the lab's hands (table.js reachFor): a pencil sketch of a hand, lines only, over the tiles */
-#table .hand { fill: none; stroke: #2b2a27; stroke-linecap: round; stroke-linejoin: round; filter: url(#pencil); pointer-events: none; }
-#table .hand .halo { stroke: #f3f1ec; stroke-width: 2.6; opacity: .8; }   /* (a pale edge, so the line still shows over the green tiles) */
-#table .hand .ln { stroke-width: 1; }
-#table .hand .ln2 { stroke-width: .45; opacity: .45; }
+#table .hand { fill: #2b2a27; filter: url(#pencil); pointer-events: none; }
+#table .hand .halo { fill: #f3f1ec; stroke: #f3f1ec; stroke-width: 1.3; stroke-linejoin: round; opacity: .75; }   /* (a pale edge, so the line still shows over the green tiles) */
+#table .hand .ln2 { opacity: .55; }
 #table .reach { opacity: .85; }
 #table .zoom { transform-box: view-box; transform-origin: 170px 170px; transition: transform .9s cubic-bezier(.45, 0, .2, 1); }
 .snap .zoom, .pushing .zoom { transition: none !important; }

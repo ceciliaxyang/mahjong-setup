@@ -404,16 +404,69 @@ const TABLE = (() => {
     '<circle cx="12" cy="12" r="2.74" fill="#fff"/>';
   const midLabel = (words, y = C + 4, size = 14) => words ? K(`mid:${words}`, C, y, text(0, 0, words, `font-size="${size}" font-weight="600" fill="var(--text)"`)) : '';
 
-  /* The lab's hands (cards.html, view.reach): a pencil sketch of a player's hand (to the wrist, lines only, no fill),
-     reaching in from their side of the table for the tiles they take, carrying them where they go and drawing back:
-     dealing (each take of 4 from the wall), and in play drawing from the wall and discarding. Drawn pointing up,
-     palm down (fingers at the top, the thumb at the left, open at the wrist); the point it holds by is the origin.
-     A second fainter line a hair off the first, knuckle marks and a wrist line make it read as drawn by hand. */
-  const HAND_SVG = `<g transform="scale(1.3) translate(0 9)">
-      <path class="halo" d="M 12.5 33 C 14 26 14.5 16 13.5 8 L 13.3 -6 Q 13 -10.5 10.5 -10.5 Q 8 -10.5 7.8 -6 L 7.6 -1 L 7.4 -13 Q 7.2 -17 4.5 -17 Q 1.8 -17 1.6 -13 L 1.4 -1 L 1.2 -15 Q 1 -19.5 -2 -19.5 Q -5 -19.5 -5.2 -15 L -5.4 -1 L -5.6 -11 Q -5.8 -15 -8.5 -15 Q -11.2 -15 -11.4 -11 L -11.6 9 Q -16 4 -19.5 3.5 Q -23 3.5 -22 7.5 C -20 14 -15 20 -13 26 L -11.8 33"/>
-      <path class="ln" d="M 12.5 33 C 14 26 14.5 16 13.5 8 L 13.3 -6 Q 13 -10.5 10.5 -10.5 Q 8 -10.5 7.8 -6 L 7.6 -1 L 7.4 -13 Q 7.2 -17 4.5 -17 Q 1.8 -17 1.6 -13 L 1.4 -1 L 1.2 -15 Q 1 -19.5 -2 -19.5 Q -5 -19.5 -5.2 -15 L -5.4 -1 L -5.6 -11 Q -5.8 -15 -8.5 -15 Q -11.2 -15 -11.4 -11 L -11.6 9 Q -16 4 -19.5 3.5 Q -23 3.5 -22 7.5 C -20 14 -15 20 -13 26 L -11.8 33"/>
-      <path class="ln2" d="M 12.5 33 C 14 26 14.5 16 13.5 8 L 13.3 -6 Q 13 -10.5 10.5 -10.5 Q 8 -10.5 7.8 -6 L 7.6 -1 L 7.4 -13 Q 7.2 -17 4.5 -17 Q 1.8 -17 1.6 -13 L 1.4 -1 L 1.2 -15 Q 1 -19.5 -2 -19.5 Q -5 -19.5 -5.2 -15 L -5.4 -1 L -5.6 -11 Q -5.8 -15 -8.5 -15 Q -11.2 -15 -11.4 -11 L -11.6 9 Q -16 4 -19.5 3.5 Q -23 3.5 -22 7.5 C -20 14 -15 20 -13 26 L -11.8 33" transform="translate(.45 .3)"/>
-      <path class="ln2" d="M -9.5 -4 q 1 .6 2 0 M -3 -6 q 1 .6 2 0 M 3.5 -5 q 1 .6 2 0 M 9.5 -1 q .9 .5 1.8 0 M -10 33.5 q 11 2 22 0"/></g>`;
+  /* The lab's hands (cards.html, view.reach): a pencil sketch of a player's hand, to the wrist, reaching in from their
+     side of the table for the tiles they take, carrying them where they go and drawing back: dealing (each take of 4
+     from the wall), and in play drawing from the wall and discarding. Drawn as in a figure-drawing study: long, slightly
+     fanned fingers, a long thumb, contours left open where they meet, each line a pencil stroke that swells and tapers
+     (ribbon: a centreline, smoothed, drawn as a thin filled shape), a few fainter marks for knuckles, nails and the
+     tendons. Pointing up, palm down (fingers at the top, the thumb at the left, fading out at the wrist); the point it
+     holds by is the origin. */
+  function ribbon(pts, w, a = .18, b = .3) {
+    const P = [pts[0], ...pts, pts[pts.length - 1]], c = [];
+    for (let k = 1; k < P.length - 2; k++) for (let t = 0; t < 1; t += 1 / 6) {   // (Catmull-Rom through the points)
+      const [p0, p1, p2, p3] = [P[k - 1], P[k], P[k + 1], P[k + 2]], t2 = t * t, t3 = t2 * t;
+      c.push([0, 1].map(d => .5 * (2 * p1[d] + (-p0[d] + p2[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * t3)));
+    }
+    c.push(pts[pts.length - 1]);
+    const L = [], R = [], n = c.length - 1;
+    c.forEach((q, k) => {
+      const u = k / n, e = Math.min(1, u / a, (1 - u) / b), half = w / 2 * Math.sin(Math.PI / 2 * e) + .04;   // (it swells in and tapers off)
+      const [px, py] = c[Math.max(0, k - 1)], [nx, ny] = c[Math.min(n, k + 1)], dx = nx - px, dy = ny - py, l = Math.hypot(dx, dy) || 1;
+      L.push([q[0] - dy / l * half, q[1] + dx / l * half]); R.push([q[0] + dy / l * half, q[1] - dx / l * half]);
+    });
+    return 'M' + [...L, ...R.reverse()].map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L') + 'Z';
+  }
+  // A finger from its axis (knuckle to tip, through its joints): its two sides, slimming toward the tip, a little
+  // fuller at each joint, rounding off to an oval tip. side(u0, u1, ±1) is one side's points; tip(u0) runs up one side,
+  // round the tip and back down the other to u1 (contours left open at the bottom, as drawn).
+  function finger(axis, w0) {
+    const pts = [];
+    for (let k = 0; k <= 40; k++) {
+      const u = k / 40, f = u * (axis.length - 1), i = Math.min(axis.length - 2, Math.floor(f)), t = f - i;
+      const [a, b] = [axis[i], axis[i + 1]], q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      const d = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...d), n = [-d[1] / l, d[0] / l];
+      const joint = .07 * (Math.exp(-(((u - .42) / .06) ** 2)) + Math.exp(-(((u - .7) / .05) ** 2)));
+      const tipU = .86, hw = (w0 * (1 - .28 * u) + joint) * (u > tipU ? Math.sqrt(Math.max(0, 1 - ((u - tipU) / (1 - tipU)) ** 2)) : 1);
+      pts.push({ q, n, hw, d: [d[0] / l, d[1] / l] });
+    }
+    const at = (u, s) => { const p = pts[Math.round(u * 40)]; return [p.q[0] + p.n[0] * p.hw * s, p.q[1] + p.n[1] * p.hw * s]; };
+    const side = (u0, u1, s) => { const o = []; for (let k = Math.round(u0 * 40); k <= Math.round(u1 * 40); k += 2) o.push(at(k / 40, s)); return o; };
+    const end = pts[40], tipPt = [end.q[0] + end.d[0] * .3, end.q[1] + end.d[1] * .3];
+    return { at, outline: (uL, uR) => [...side(uL, .96, 1), tipPt, ...side(uR, .96, -1).reverse()], pts };
+  }
+  const FINGERS = [   // index, middle, ring, little: knuckle to tip, relaxed and close together, the middle longest
+    finger([[-6.6, 1.5], [-7.6, -7.5], [-8.6, -14], [-9.6, -20.5]], 2.05),
+    finger([[-1.6, -.5], [-1.9, -10.5], [-2.3, -18], [-2.8, -26]], 2.15),
+    finger([[3.6, .5], [4, -8.8], [4.4, -15.6], [4.6, -22.6]], 2.05),
+    finger([[8.6, 3], [9.4, -3.8], [10, -9], [10.5, -14.6]], 1.75),
+  ];
+  const THUMB = finger([[-9.6, 22], [-12.6, 14.4], [-15.2, 8.2], [-16.8, 2.6]], 2.45);
+  const HAND_LINES = [   // [points, width, swell, taper]: the contours
+    [FINGERS[0].outline(.4, 0), .56], [FINGERS[1].outline(.28, .3), .6], [FINGERS[2].outline(.22, .4), .56], [FINGERS[3].outline(0, .35), .52],   // (outline(right side from, left side from): open where the fingers meet)
+    [[[-8.7, 2.5], [-9.3, 6.5], [-10.8, 10]], .36, .3, .3],                                                   // the web of the thumb
+    [[[10.6, 5], [11.6, 11], [11.4, 19], [10.4, 27.5], [9.6, 38]], .58, .15, .5],                            // the outer edge, down to the wrist
+    [[[-8.6, 39], [-8.9, 32], ...THUMB.outline(.42, .12).reverse()], .6, .35, .2],                   // the thumb, from the wrist
+  ];
+  const across = (f, u, k = .55, bow = -.5) => { const a = f.at(u, k), b = f.at(u, -k), m = f.at(u, 0), p = f.pts[Math.round(u * 40)]; return [a, [m[0] - p.d[0] * bow, m[1] - p.d[1] * bow], b]; };
+  const HAND_MARKS = [   // fainter: the joints, the nails, the knuckles and tendons on the back of the hand (across: a line across a finger)
+    ...FINGERS.flatMap(f => [[across(f, .42, .5, .35), .3], [across(f, .7, .45, .3), .28], [across(f, .89, .55, -.9), .3]]),
+    [across(THUMB, .82, .5, -.8), .3],
+    [[[-7.8, 2.2], [-6.7, 1.4], [-5.5, 1.5]], .38], [[[-2.6, -.4], [-1.5, -1.2], [-.4, -1]], .38], [[[2.7, .4], [3.7, -.2], [4.8, .2]], .38], [[[7.9, 2.8], [8.8, 2.3], [9.7, 2.9]], .34],
+    [[[-5.6, 5], [-4, 14], [-2.4, 24]], .26], [[[2.4, 4], [2.8, 14], [2.2, 24]], .24],
+  ];
+  const INK = 1.7;   // (the widths above are for a big drawing: heavier at the size it's shown)
+  const HAND_D = HAND_LINES.map(([p, w, a, b]) => ribbon(p, w * INK, a, b)).join(''), MARK_D = HAND_MARKS.map(([p, w]) => ribbon(p, w * INK * .85, .3, .3)).join('');
+  const HAND_SVG = `<g transform="scale(1.45) translate(0 11)"><path class="halo" d="${HAND_D}"/><path d="${HAND_D}"/><path class="ln2" d="${MARK_D}"/></g>`;
   const SHOULDER = [[C, 600], [600, C], [C, -260], [-260, C]];   // where each player's arm comes from, well off the table
   const REACH = 300, CARRY = 420, BACK = 320;                    // ms: in to the tiles, carrying them, drawing back
   function reachFor(view, added) {
@@ -468,7 +521,7 @@ const TABLE = (() => {
           <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#222" stop-opacity="0"/><stop offset="1" stop-color="#222"/></linearGradient>
           <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
           <!-- the lab's hands: a pencil's grain along the lines -->
-          <filter id="pencil" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.3"/></filter>
+          <filter id="pencil" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale=".45"/></filter>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
         </defs><g class="zoom"><g class="walls"></g><g class="over"></g><g class="reach"></g></g><g class="over fixed"></g>`;
       this.svg = svg;
