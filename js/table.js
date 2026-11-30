@@ -128,7 +128,7 @@ const TABLE = (() => {
     }
     // (the shadow reaches out past the tile's bottom edge, as the old two layers did)
     // (one shape, blurred: a real soft shadow, rather than stacked layers)
-    if (shade) { const [z0, cls] = shade; out.push([z0, total + 3.4, ['rgba(40,30,20,.36)', 'tshadow'], cls]); }
+    if (shade) { const [z0, cls] = shade; out.push([total - 1, total + 1.3, ['rgba(40,30,20,.22)', 'tshadow'], cls]); }   // (from the tile's base, where it meets the table, reaching only a little past it: no gap, so it sits on the table)
     return out;
   }
   // stroke: an outline round each layer (the dice keep one; tiles, as in Mahjong Coach, have none)
@@ -608,7 +608,7 @@ const TABLE = (() => {
           <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
           <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
           <!-- a material's soft shadow under each tile (setMaterial) -->
-          <filter id="tshadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.6"/></filter>
+          <filter id="tshadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.1"/></filter>
           <!-- a material's sheen across a face-up top (setMaterial) -->
           <linearGradient id="gloss" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".001" stop-color="#fff" stop-opacity=".5"/><stop offset=".34" stop-color="#fff" stop-opacity=".12"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>
         </defs><g class="zoom"><g class="walls"></g><g class="over"></g><g class="reach"></g></g><g class="over fixed"></g>`;
@@ -842,7 +842,7 @@ const TABLE = (() => {
       };
       let o = '';
       // the shadow: one soft, blurred shape past the stack's bottom edge
-      o += `<path class="t1" d="${hullOf(RIM + T, total + 3.4)}" fill="rgba(40,30,20,.36)" filter="url(#tshadow)"/>`;
+      o += `<path class="t1" d="${hullOf(total - 1, total + 1.3)}" fill="rgba(40,30,20,.22)" filter="url(#tshadow)"/>`;
       // the bottom tile, then the top one (t2: hidden while the stack is one high)
       for (const [layer, za, zb] of [['t1', T, total], ['t2', 0, T]]) {
         const [p1, p2] = [[x + w + E[0] * za, y + rr + E[1] * za], [x + w + E[0] * zb, y + rr + E[1] * zb]];
