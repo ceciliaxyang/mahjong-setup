@@ -3,7 +3,7 @@
   --line: #ddd; --hair: #ebebeb; --pill: #f2f2f2; --pill-hover: #e8e8e8; --red: #c8302c;
   --back: #0e6a4e; --face: #f7f7f5; --edge: #dcdcd6; --spring: cubic-bezier(.34, 1.56, .64, 1); --back-mid: #5e9c86; --back-soft: #e3f0eb; --felt: #f7f7f7;
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --beige: #f4f2ec; --title-green: #103729; --red-700: #d7251c;   /* the starting screen; --red-700: every main button */
+  --beige: #f4f2ec; --title-green: #103729;   /* the starting screen */
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
@@ -190,11 +190,11 @@ p.after { margin-top: 14px; }
 .roll-t { font: 400 16px/22px "Instrument Serif", Georgia, serif; color: #6c6c6c; letter-spacing: 0; }   /* as in Figma's Setup / Roll */
 .roll-t .seat { color: var(--red); }
 /* Start the next hand: Next step's pill, a little larger and in the main red */
-.next-step.again { padding: 12px 20px; font-size: 16px; line-height: 20px; background: var(--red-700); }
+.next-step.again { padding: 12px 20px; font-size: 16px; line-height: 20px; background: var(--red); }
 .next-step.again:disabled { opacity: 1; background: #e4e2dc; color: #a19d94; }   /* (off until someone's picked under Who won?: grey, not a faded red) */
 /* Start the next hand: floats in the lower right of the steps while the last step is open, clear of Safari's bar */
 .next-fab { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: calc(16px + env(safe-area-inset-bottom) + var(--under, 0px)); z-index: 4;
-            padding: 14px 22px; border-radius: 999px; background: var(--red-700); color: #fff; font-size: 16px; line-height: 20px; font-weight: 500;
+            padding: 14px 22px; border-radius: 999px; background: var(--red); color: #fff; font-size: 16px; line-height: 20px; font-weight: 500;
             box-shadow: 0 8px 24px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08);
             opacity: 0; transform: translateY(14px) scale(.96); pointer-events: none;
             transition: opacity .3s var(--ease), transform .45s var(--spring), background-color .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease); }
@@ -266,7 +266,7 @@ p.after { margin-top: 14px; }
 .subs li.cur p { color: var(--fg); font-weight: 500; cursor: default; }
 .nav { display: flex; gap: 10px; padding-top: 14px; position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 14px); }
 .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 24px; border-radius: 100px;
-       background: var(--red-700); color: #fff; font-size: 16px; line-height: 20px; font-weight: 500; white-space: nowrap;
+       background: var(--red); color: #fff; font-size: 16px; line-height: 20px; font-weight: 500; white-space: nowrap;
        transition: transform .15s ease, opacity .15s ease, background .15s ease; }
 .btn:hover { opacity: .85; }
 .btn:active { transform: scale(.97); }
