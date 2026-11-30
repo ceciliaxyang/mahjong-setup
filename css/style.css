@@ -44,6 +44,8 @@ html, body { overflow: hidden; }
 /* Replay: the same size as the players' names (14 of the table's 368 units, so it grows with the picture: the table is
    the picture's height less 95) and on the same line as East · Dealer (its baseline 29.8 units under the table's bottom
    edge, which is 45 above the picture's) */
+.here { transition: opacity .3s var(--ease); }
+.here.still { opacity: 0; pointer-events: none; }   /* (a picture with nothing to play: app.js controls) */
 .visual.bare .here { top: auto; right: 19px; bottom: calc(33px - (var(--pic) - 95px) * 29.8 / 368); }
 .visual.bare .here .pp.word { font-size: calc((var(--pic) - 95px) * 14 / 368); }
 .visual.bare .here .pp { margin-right: 0; }

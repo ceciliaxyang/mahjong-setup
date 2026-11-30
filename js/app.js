@@ -136,6 +136,11 @@ function controls() {
   b.innerHTML = ICONS[kind];
   b.classList.toggle('word', kind === 'replay');
   b.setAttribute('aria-label', { pause: 'Pause', play: 'Play', replay: 'Play again' }[kind]);
+  // a picture that doesn't move (Next hand, until another player's picked as the winner): no play, pause or replay,
+  // the control fades out; it fades back in for any picture that does (style.css: .here.still)
+  const still = !!player && player.timeline.reduce((n, m) => n + m.frames.length, 0) <= 1;
+  $('#here').classList.toggle('still', still);
+  b.tabIndex = still ? -1 : 0; b.setAttribute('aria-hidden', String(still));
 }
 $('#pp').addEventListener('click', () => {
   if (!player) return;
