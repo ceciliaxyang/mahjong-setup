@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copies just the app's own files into www/, the folder Capacitor packs into the iPhone app.
-# Left out: the step-layout lab (cards.html, js/lab.js, css/cards.css), the storyboard and the mockups, which are for
+# Left out: the step-layout lab (cards.html, js/lab.js, css/cards.css), and the storyboard, which are for
 # working on the design, not for people using the app.
 # The app's fonts are bundled (fonts/): its page loads fonts/fonts.css instead of Google Fonts, so it starts at once
 # and works offline. (If a tile ever gets a new character, fonts/ needs that character too: see fonts/fonts.css.)

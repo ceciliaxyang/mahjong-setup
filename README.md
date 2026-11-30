@@ -6,4 +6,4 @@ The app is `index.html` (with `css/` and `js/`): a table picture on top and a ch
 
 Preview: `npx serve` in this folder, or the `mahjong-setup` entry in `.claude/launch.json`.
 
-`mockups/index.html` holds the first three framework concepts; `mockups/v2.html` holds three takes on the visual-on-top, summary-below layout.
+`cards.html` is the step-layout lab (a switcher for trying layouts and motion); `storyboard.html` holds the script and storyboard, with the traditional details saved for later.
