@@ -778,6 +778,9 @@ const TABLE = (() => {
           if (step === 1 || (step === 2 && sub <= 1)) {
             [x, y, r] = pile(opt.seed || 0).top[s * 18 + i];
             if (step === 1 && opt.spread) { x = C + (x - C) * opt.spread; y = C + (y - C) * opt.spread; }
+            // keep: they stay where they lie (a new hand: the wall is built straight from where the mixing left them)
+            const was = opt.keep && parseTf(this.over.querySelector(`[data-k="top${s}-${i}"]`)?.style.transform);
+            if (was) { x = was.x; y = was.y; r = was.r - (s % 2 ? 90 : 0); }
             if (crowd) {
               const inside = (k, deg) => footprint(C + (x - C) * k, C + (y - C) * k, deg).every(([u, v]) => u > EDGE[0] && u < EDGE[1] && v > EDGE[0] && v < EDGE[1]);
               let k = 1;

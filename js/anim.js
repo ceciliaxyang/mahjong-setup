@@ -14,9 +14,11 @@ const ANIM = (() => {
   const TIMELINES = {
     // the tiles start face down in one scattered group; each player lines up a row, puts a second layer on top,
     // and the four walls push together
-    build: d => [
-      { cap: 'All the tiles start face down in a scattered group', frames: [{ s: [1, 1], o: { seed: 7, layers: true }, ms: 1800 }] },
-      { cap: 'Each player lines up a row of 18 in front of them', frames: [{ s: [2, 1], o: { seed: 7, layers: true }, ms: 1400 }] },   // (a little quicker on to the second layer: was 1.8s)
+    // heap (a new hand): the tiles have just been mixed on the table, so the wall is built straight from where they lie,
+    // with no settling into the first step's heap first
+    build: (d, { heap = false } = {}) => [
+      ...(heap ? [] : [{ cap: 'All the tiles start face down in a scattered group', frames: [{ s: [1, 1], o: { seed: 7, layers: true }, ms: 1800 }] }]),
+      { cap: 'Each player lines up a row of 18 in front of them', frames: [{ s: [2, 1], o: { seed: 7, layers: true, keep: heap }, ms: 1400 }] },   // (a little quicker on to the second layer: was 1.8s)
       { cap: 'Another 18 go on top of each row', frames: [{ s: [2, 2], o: { seed: 7, layers: true }, ms: 1800 }] },
       { cap: 'Push the four walls into a square', frames: [{ s: [3, 0], o: { seed: 7, layers: true }, ms: 2200 }] },
     ],

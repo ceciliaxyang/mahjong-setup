@@ -100,7 +100,8 @@ function picture(i, how) {
   if (how === 'redo') how = STEPS[i].dice ? 'end' : 'glide';   // new dice just change the faces; a new winner replays
   if (REDUCED) how = 'hold';
   shown = i;
-  const tl = ANIM.TIMELINES[STEPS[i].tl](state.dice, { winner: state.winner });
+  const heap = how === 'heap'; if (heap) how = 'glide';   // (a new hand: the wall is built from the mixed heap as it lies)
+  const tl = ANIM.TIMELINES[STEPS[i].tl](state.dice, { winner: state.winner, heap });
   const start = () => {
     player = new ANIM.Player(table, svg, tl, state.dice, () => {},
       { start: how === 'fade' ? 'snap' : how === 'hold' ? 'end' : how, snap: how === 'hold', loop: false, onEnd: () => { controls(); nudge(); } });
@@ -287,8 +288,8 @@ function reshuffle() {
       const { E, T } = TABLE.parts;
       mixing = pushShuffle(table.pieces(MIXES[0], REMIX_SPREAD), (p, at) => table.movePiece(p, at), [E[0] * T, E[1] * T], 10);
     }, 700),
-    // then the mixing stops where it is and the heap settles into the first step's, and the wall gets built
-    setTimeout(() => picture(0, 'glide'), 4700),
+    // then the mixing stops where it is and the wall gets built straight from there
+    setTimeout(() => picture(0, 'heap'), 4700),
   ];
 }
 function stopReshuffle() {
