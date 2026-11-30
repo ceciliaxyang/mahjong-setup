@@ -764,7 +764,7 @@ const TABLE = (() => {
       for (let s = 0; s < 4; s++) {
         const [ox, oy] = step === 2 && sub >= 1 ? BACK[s] : [0, 0];   // walls sit back while being built
         for (let i = 0; i < 18; i++) {
-          let lite = step === 2 && sub === 1 && !o.layers, counted = false, op = step === 0 ? 0 : 1, shift = [ox, oy], r = 0;
+          let lite = step === 2 && sub === 1 && !o.layers, op = step === 0 ? 0 : 1, shift = [ox, oy], r = 0;
           if (loosePhase) {
             const [lx, ly, lr] = loose(step, sub, o, s, i), [cx, cy] = centre(s, i);
             // (a loose tile is one high, so its top drops a tile's thickness along E: start it that much back, so its
@@ -772,8 +772,9 @@ const TABLE = (() => {
             shift = [lx - cx - E[0] * T, ly - cy - E[1] * T]; r = lr;
           }
           const pale = ((step === 4 && sub === 2) || step === 5) && s !== bs;   // only the wall to break stays strong
-          // the short piece right of the split: counted out in red, then lighter while the wall breaks (only in that step)
-          if (step === 5 && s === bs && i >= bi) { if (sub === 0) counted = i >= 18 - (o.lit ?? total); else lite = true; }
+          // the short piece right of the split: each stack turns the lighter green as it's counted, and stays so while the
+          // wall breaks (only in that step)
+          if (step === 5 && s === bs && i >= bi && (sub > 0 || i >= 18 - (o.lit ?? total))) lite = true;
           if (((step === 5 && sub === 1) || step >= 6) && s === bs && i < bi) shift = TO_LEFT_END[s];
           if (dealt.has(s + ':' + i)) op = 0;   // taken: gone from the wall, no ghost
           // replacements come from the end of the wall: the stack just right of the split
@@ -798,8 +799,6 @@ const TABLE = (() => {
           const e = turnVec(E, -r);
           g.querySelector('.fc').style.transform = single ? `translate(${(e[0] * T).toFixed(2)}px, ${(e[1] * T).toFixed(2)}px)` : '';
           top.style.fill = pale ? 'url(#jadePale)' : lite ? 'url(#jadeLite)' : 'url(#jade)';
-          top.style.stroke = counted ? 'var(--red)' : 'none';
-          top.style.strokeWidth = counted ? '1.4' : '0';
           g.style.opacity = op;
           g.classList.toggle('gone', op < .1);
           glide(this, g, `translate(${shift[0]}px, ${shift[1]}px) rotate(${r}deg)`, `s${s}-${i}`, wallHint(this, step, s, i));
