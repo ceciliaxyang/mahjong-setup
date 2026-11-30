@@ -84,7 +84,9 @@ const TABLE = (() => {
     stone: { prof: [[0, '#f1f0e8'], [.36, '#e6e8de'], [.56, '#bcdcc9'], [.74, '#4aa880'], [.88, '#17704c'], [1, '#0c5539']], shade: '#3c3a30',
              jade: ['#1d8a64', '#0e6347'], gleam: [.22, .08], ivory: ['#ffffff', '#eeede6'], gloss: .28 },
     resin: { prof: [[0, '#f6f6f1'], [.36, '#eaede6'], [.56, '#b0d6c2'], [.76, '#3aa074'], [1, '#0c5a3d']], shade: '#4a3a38',
-             jade: ['#22906a', '#0b5c40'], gleam: [.34, .12], ivory: ['#ffffff', '#f0f0ea'], gloss: .5 },
+             jade: ['#22906a', '#0b5c40'], gleam: [.34, .12], ivory: ['#ffffff', '#f0f0ea'], gloss: .5,
+             // (the smaller tiles in the steps: a gentler fade across their green tops, which at that size read as stripes)
+             small: { jade: ['#178160', '#0f6849'], gleam: [.16, .05] } },
   };
   let MAT = null, MAT_NAME = '', FINE = false;   // FINE: the starting screen's close-up (render)
   const hexMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
@@ -855,16 +857,18 @@ const TABLE = (() => {
     }
     // the tops' gradients for the material in use (or the defaults)
     tint() {
-      if (this._mat === MAT_NAME) return; this._mat = MAT_NAME;
+      const key = MAT_NAME + (FINE ? '' : '-small');
+      if (this._mat === key) return; this._mat = key;
       const set = (id, cols) => { const st = this.svg.querySelectorAll(`#${id} stop`); cols.forEach((c, i) => st[i] && st[i].setAttribute('stop-color', c)); };
       const gl = this.svg.querySelectorAll('#gleam stop');
-      if (MAT) { set('jade', MAT.jade); set('ivory', MAT.ivory); gl[0].setAttribute('stop-opacity', MAT.gleam[0]); gl[1].setAttribute('stop-opacity', MAT.gleam[1]);
+      const top = MAT && !FINE && MAT.small ? MAT.small : MAT;   // (the steps' smaller tiles may have gentler tops)
+      if (MAT) { set('jade', top.jade); set('ivory', MAT.ivory); gl[0].setAttribute('stop-opacity', top.gleam[0]); gl[1].setAttribute('stop-opacity', top.gleam[1]);
         const g = this.svg.querySelectorAll('#gloss stop'); g[1].setAttribute('stop-opacity', MAT.gloss); g[2].setAttribute('stop-opacity', MAT.gloss * .25); }
       else { set('jade', ['#127a5b', '#0d6649']); set('ivory', ['#ffffff', '#f7f7f5']); gl[0].setAttribute('stop-opacity', .16); gl[1].setAttribute('stop-opacity', .06); }
     }
     render(step, sub, dice, o = {}) {
-      this.tint();
       FINE = !!o.spread;   // (the starting screen: its heap is drawn close up)
+      this.tint();
       // Before the deal (steps up to breaking the wall) there's nothing between the walls and the players' names, so
       // the table is zoomed in: the tiles bigger. It eases back out as the deal starts and the hands need the room.
       // (Not on the starting screen, which frames the heap its own way. From the second hand on, the names show while
