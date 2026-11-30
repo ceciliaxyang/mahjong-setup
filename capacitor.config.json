@@ -1,0 +1,9 @@
+{
+  "appId": "com.ceciliayang.mahjongsetup",
+  "appName": "Mahjong Setup",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  }
+}
