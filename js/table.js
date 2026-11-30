@@ -81,9 +81,9 @@ const TABLE = (() => {
      resin or translucent stone, shaded a little darker toward the table. The tops get a softer, glossier sheen (see
      the defs, set by render). */
   const MATERIALS = {
-    stone: { prof: [[0, '#f1f0e8'], [.36, '#e6e8de'], [.56, '#bcdcc9'], [.74, '#4aa880'], [.88, '#17704c'], [1, '#0c5539']], shade: '#3c3a30',
+    stone: { prof: [[0, '#f1f0e8'], [.5, '#e4e6dc'], [.66, '#2f8a63'], [1, '#0c5539']],   // (straight from ivory into green: no pale band, which read as a gleam between the faces) shade: '#3c3a30',
              jade: ['#1d8a64', '#0e6347'], gleam: [.22, .08], ivory: ['#ffffff', '#eeede6'], gloss: .28 },
-    resin: { prof: [[0, '#f6f6f1'], [.36, '#eaede6'], [.56, '#b0d6c2'], [.76, '#3aa074'], [1, '#0c5a3d']], shade: '#4a3a38',
+    resin: { prof: [[0, '#f6f6f1'], [.5, '#e8ebe4'], [.66, '#2c8a62'], [1, '#0c5a3d']], shade: '#4a3a38',
              jade: ['#22906a', '#0b5c40'], gleam: [.34, .12], ivory: ['#ffffff', '#f0f0ea'], gloss: .5,
              // (the smaller tiles in the steps: a gentler fade across their green tops, which at that size read as stripes)
              small: { jade: ['#178160', '#0f6849'], gleam: [.16, .05] } },
@@ -141,8 +141,8 @@ const TABLE = (() => {
   // (the rule: the shadow, where it meets the tile, is always a little darker than the tile's darkest side, so the
   // tile never looks lighter than its own shadow)
   const softShadow = (cs, z0, z1, rr, col, cls) =>
-    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + .3)), rr + .15)}" fill="rgba(40,30,20,.24)"/>` +
-    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + 1.1)), rr + .55)}" fill="rgba(40,30,20,.09)"/>`;
+    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0 + .8).concat(cs(z1 + 1.6)), rr + .3)}" fill="rgba(40,30,20,.09)"/>` +
+    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + .5)), rr)}" fill="rgba(40,30,20,.22)"/>`;   // (both start under the tile and reach out only down and to the right, the way the light throws them: no halo round its other sides)
   /* A material's side faces, each its own shade (they'd otherwise be the same colour all round). The light comes from
      the top left of the page, so a face pointing right is clearly darker and one pointing down a little darker. Each
      straight side the tile shows (those facing along E, turned with the tile), from depth z0 to z1, gets a see-through
@@ -152,7 +152,7 @@ const TABLE = (() => {
       [[x, y + rr], [x, y + h - rr], [-1, 0]], [[x + rr, y], [x + w - rr, y], [0, -1]]];
     const at = ([a, b], z) => `${(a + e[0] * z).toFixed(2)},${(b + e[1] * z).toFixed(2)}`;
     return sides.filter(([, , n]) => n[0] * e[0] + n[1] * e[1] > .01).map(([p1, p2, n]) => {
-      const ns = turnVec(n, r), dark = .03 + .15 * Math.max(0, ns[0]) + .05 * Math.max(0, ns[1]);
+      const ns = turnVec(n, r), dark = .02 + .08 * Math.max(0, ns[0]) + .02 * Math.max(0, ns[1]);   // (gentle: a shade, not a shadow)
       return `<polygon${cls ? ` class="${cls}"` : ''} points="${at(p1, z0)} ${at(p2, z0)} ${at(p2, z1)} ${at(p1, z1)}" fill="rgba(20,32,26,${dark.toFixed(3)})"/>`;
     }).join('');
   }
@@ -871,8 +871,8 @@ const TABLE = (() => {
         const [p1, p2] = [[x + w + E[0] * za, y + rr + E[1] * za], [x + w + E[0] * zb, y + rr + E[1] * zb]];
         const right = `M${p1[0].toFixed(2)},${p1[1].toFixed(2)}L${p2[0].toFixed(2)},${p2[1].toFixed(2)}L${p2[0].toFixed(2)},${(p2[1] + h - 2 * rr).toFixed(2)}L${p1[0].toFixed(2)},${(p1[1] + h - 2 * rr).toFixed(2)}Z`;
         // (the faces their own shades, as faceShades: the bottom a little darker, the right clearly)
-        o += `<path class="${layer}" d="${hullOf(za, zb)}" fill="${grad(layer, za, zb, true)}"/><path class="${layer}" d="${hullOf(za, zb)}" fill="rgba(20,32,26,.08)"/>` +
-          `<path class="${layer}" d="${right}" fill="${grad(layer, za, zb, false)}"/><path class="${layer}" d="${right}" fill="rgba(20,32,26,.16)"/>`;
+        o += `<path class="${layer}" d="${hullOf(za, zb)}" fill="${grad(layer, za, zb, true)}"/><path class="${layer}" d="${hullOf(za, zb)}" fill="rgba(20,32,26,.03)"/>` +
+          `<path class="${layer}" d="${right}" fill="${grad(layer, za, zb, false)}"/><path class="${layer}" d="${right}" fill="rgba(20,32,26,.09)"/>`;
       }
       return o;
     }
