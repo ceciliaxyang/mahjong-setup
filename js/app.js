@@ -97,12 +97,12 @@ const $ = s => document.querySelector(s);
 const svg = $('#table');
 const table = new TABLE.TableView(svg);
 // natural motion: moves timed by distance, a small stagger, a lift and a settle, beats paced like a person (table.js glide, anim.js beat)
-// the players' labels grow with the picture, their names up to 18px at most (--ls scales them back past that; --lf,
+// the players' labels grow with the picture, their names up to 16px at most (--ls scales them back past that; --lf,
 // the names' size, for Replay to match: style.css)
 function sizeLabels() {
   const b = svg.getBoundingClientRect(), natural = 14 * Math.min(b.width, b.height) / 368;
   if (!natural) return;
-  const f = Math.min(natural, 18);
+  const f = Math.min(natural, 16);
   svg.style.setProperty('--ls', (f / natural).toFixed(4));
   $('.visual').style.setProperty('--lf', f.toFixed(2) + 'px');
 }
