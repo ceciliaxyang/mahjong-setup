@@ -1,0 +1,294 @@
+<meta charset="utf-8">
+<title>Mahjong Setup icons</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- the repo's own copies of the tile and number fonts first (no network needed: scripts/export-icons.sh), then Google's -->
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89">
+<style>
+  /* Layout: one card per material, the two finalists side by side in it, big enough to see the surface, then the small sizes */
+  :root {
+    --bg: #f7f6f2; --fg: #1f1f1c; --muted: #6b6a63; --line: #e2dfd6; --card: #ffffff; --tab-on: #ffffff;
+    --display: 'Instrument Serif', Georgia, serif; --body: 'Inter', -apple-system, system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #181816; --fg: #ecebe6; --muted: #a09e95; --line: #2f2e2a; --card: #222220; --tab-on: #3a3a36; color-scheme: dark } }
+  :root[data-theme="dark"] { --bg: #181816; --fg: #ecebe6; --muted: #a09e95; --line: #2f2e2a; --card: #222220; --tab-on: #3a3a36; color-scheme: dark }
+  body { background: var(--bg); color: var(--fg); font-family: var(--body); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1 { font-family: var(--display); font-weight: 400; font-size: 44px; line-height: 1.05; margin: 0; text-wrap: balance; }
+  .lede { color: var(--muted); font-size: 15px; line-height: 22px; max-width: 64ch; margin: 10px 0 0; }
+  .mats { display: grid; gap: 16px; margin-top: 32px; }
+  .mat { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; display: grid; gap: 18px; }
+  .mat h2 { font-family: var(--display); font-weight: 400; font-size: 28px; line-height: 1.1; margin: 0; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .mat h2 span { font-family: var(--body); font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+  .mat p { color: var(--muted); font-size: 13.5px; line-height: 20px; margin: 4px 0 0; max-width: 70ch; }
+  .pair { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; }
+  .one { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  .size { display: grid; justify-items: center; gap: 8px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .app svg { display: block; border-radius: 23%; box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 8px 22px rgba(0,0,0,.12); max-width: 100%; height: auto; }
+  .tab { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 12px; background: var(--tab-on); color: var(--fg); }
+  .tab svg { flex: none; display: block; }
+  .tab.dark { background: #2b2b29; color: #e8e7e2; }
+  .variant { display: grid; gap: 6px; max-width: 100%; }
+  .variant b { font-size: 14px; font-weight: 600; }
+  .variant span { font-size: 13px; line-height: 18px; color: var(--muted); max-width: 46ch; margin-bottom: 6px; }
+  .switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .switch span { margin-right: 4px; }
+  .switch button { font: inherit; font-weight: 500; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .switch button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .switch button:focus-visible { outline: 2px solid #0b3fa8; outline-offset: 2px; }
+</style>
+<div class="wrap">
+  <h1>Mahjong Setup icons</h1>
+  <p class="lede">The Mahjong Setup icons. The chosen set is at the top; the explorations behind it are below. To change the icons, edit this page's script (the set is drawn by <code>EXPORTS</code> near the end), then run <code>sh scripts/export-icons.sh</code>: it draws every PNG for the iPhone app and the website with headless Chrome and puts each where it goes.</p>
+  <div class="switch" role="group" aria-label="Export">
+    <button id="export">Export PNGs</button><span id="export-status"></span>
+  </div>
+  <div class="switch" role="group" aria-label="The line round the tiles' edge">
+    <span>Edge where the face meets the sides</span>
+    <button id="rim-off" data-rim="off" aria-pressed="false">No line</button>
+    <button id="rim-soft" data-rim="soft" aria-pressed="true">Soft glow</button>
+    <button id="rim-line" data-rim="line" aria-pressed="false">Line (before)</button>
+  </div>
+  <div class="switch" role="group" aria-label="The tiles' sides">
+    <span>Sides</span>
+    <button id="shade-on" data-shade="on" aria-pressed="true">Shaded</button>
+    <button id="shade-off" data-shade="off" aria-pressed="false">As bright as the face (before)</button>
+  </div>
+  <div class="switch" role="group" aria-label="The tiles' shadow">
+    <span>Shadow</span>
+    <button id="shadow-soft" data-shadow="soft" aria-pressed="true">Soft</button>
+    <button id="shadow-long" data-shadow="long" aria-pressed="false">Long</button>
+  </div>
+  <div class="mats" id="mats"></div>
+</div>
+<script>
+const INK = { blue: '#0b3fa8', green: '#00803d', red: '#c8141c' };
+const SERIF = "'Instrument Serif', Georgia, serif", CJK = "'LXGW WenKai TC', 'PingFang TC', serif";
+const E = [.5, 1];   // the way a tile's thickness runs on the page (down and a little right), as on the site
+let SLICES = 22, uid = 0, RIM = 'soft', SHADE = 'on', SHADOW = 'soft';
+const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+
+/* A tile, face up, its top-left corner at x, y, w wide (h = 1.5 w). M: the material.
+   The thickness is drawn as thin slices from the back (green) to the face (ivory body), each a little nearer, so
+   the colour changes softly through it; then a lit rim along the top of the sides, the face with its sheen and grain,
+   and the character, engraved. */
+function tile(x, y, w, glyph, M) {
+  const h = w * 1.5, d = w * M.depth, r = w * .19, id = 't' + (++uid), N = SLICES;   // (SLICES: more for a big export, so no bands show)
+  let out = '';
+  // the shadow on the table (drawn under every tile: climb), cast down and to the right, darker close in. Soft: a
+  // short soft pool. Long (SHADOW): a low light, the shadow stretching well away from the tile and fading as it goes
+  let shadow = '';
+  if (SHADOW === 'long') {
+    const bx = x + E[0] * d, by = y + E[1] * d, L = [w * 1.7, w * .95], cx = bx + w / 2, cy = by + h / 2;
+    shadow += `<defs><linearGradient id="${id}l" gradientUnits="userSpaceOnUse" x1="${cx}" y1="${cy}" x2="${cx + L[0]}" y2="${cy + L[1]}"><stop offset="0" stop-color="${M.shadow}" stop-opacity=".75"/><stop offset=".55" stop-color="${M.shadow}" stop-opacity=".28"/><stop offset="1" stop-color="${M.shadow}" stop-opacity="0"/></linearGradient></defs>`;
+    const pts = [[bx, by], [bx + w, by], [bx + w + L[0], by + L[1]], [bx + w + L[0], by + h + L[1]], [bx + L[0], by + h + L[1]], [bx, by + h]];
+    shadow += `<polygon points="${pts.map(p => p.map(n => n.toFixed(2)).join(',')).join(' ')}" fill="url(#${id}l)" filter="url(#blurS)"/>`;
+  } else shadow += `<rect x="${x + d * .55 + w * .04}" y="${y + d * 1.05 + w * .06}" width="${w}" height="${h}" rx="${r}" fill="${M.shadow}" opacity=".55" filter="url(#blurL)"/>`;
+  shadow += `<rect x="${x + d * .5 + w * .01}" y="${y + d + w * .02}" width="${w}" height="${h}" rx="${r}" fill="${M.shadow}" opacity=".5" filter="url(#blurS)"/>`;
+  // the thickness, back to front
+  for (let i = N; i >= 1; i--) {
+    // t: 1 at the bottom of the tile, 0 at its face. Shaded (SHADE): the sides face away from the light (it comes
+    // from the top left), so they're a few steps darker than the face, more so toward the bottom
+    const t = i / N, col = SHADE === 'on' ? mix(M.side(t), M.shadow, .1 + .14 * t) : M.side(t);
+    out += `<rect x="${(x + E[0] * d * t).toFixed(2)}" y="${(y + E[1] * d * t).toFixed(2)}" width="${w}" height="${h}" rx="${r}" fill="${col}"/>`;
+  }
+  // light caught along the edge where the face meets the sides: off, a soft glow, or the crisp line (RIM, the switch at the top)
+  if (RIM === 'soft') out += `<rect x="${x + E[0] * d * .1}" y="${y + E[1] * d * .1}" width="${w}" height="${h}" rx="${r}" fill="none" stroke="${M.rimGlow}" stroke-width="${w * .05}" opacity=".35" filter="url(#soft)"/>`;
+  if (RIM === 'line') out += `<rect x="${x + E[0] * d * .1}" y="${y + E[1] * d * .1}" width="${w}" height="${h}" rx="${r}" fill="none" stroke="${M.rimGlow}" stroke-width="${w * .025}" opacity=".9"/>`;
+  // (the body ends here: the face comes in a second pass, over every tile's body, since nothing of the same height covers a face)
+  const body = out; out = '';
+  // the face
+  out += `<defs>
+    <radialGradient id="${id}f" cx=".38" cy=".3" r=".95"><stop offset="0" stop-color="${M.faceHi}"/><stop offset=".7" stop-color="${M.face}"/><stop offset="1" stop-color="${M.faceLo}"/></radialGradient>
+    <linearGradient id="${id}g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${M.gloss}"/><stop offset=".35" stop-color="#fff" stop-opacity="${M.gloss * .25}"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="${id}c"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/></clipPath>
+  </defs>`;
+  out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#${id}f)"/>`;
+  // grain: faint cloudy veins, like stone
+  if (M.grain) out += `<g clip-path="url(#${id}c)"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${M.grainCol}" filter="url(#grain)" opacity="${M.grain}"/></g>`;
+  // the face's rounded edge: no line, just a soft falloff, a little shade fading in toward the bottom-right edge and a
+  // little light toward the top-left, blurred well inside the face so it reads as a smooth, pillowed surface
+  out += `<g clip-path="url(#${id}c)">
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="none" stroke="${M.edgeLo}" stroke-width="${w * .14}" opacity=".35" filter="url(#soft)" transform="translate(${w * .03} ${w * .045})"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="none" stroke="#fff" stroke-width="${w * .12}" opacity="${M.edgeHi * .7}" filter="url(#soft)" transform="translate(${-w * .03} ${-w * .04})"/></g>`;
+  // the character, engraved: a dark lip above, a light one below, then the ink
+  const g = glyph(x + w / 2, y + h * .5, w);
+  out += `<g opacity=".55" transform="translate(0 ${-w * .012})">${g.replace(/fill="[^"]*"/g, `fill="${M.engraveLo}"`)}</g>`;
+  out += `<g opacity=".8" transform="translate(0 ${w * .016})">${g.replace(/fill="[^"]*"/g, 'fill="#ffffff"')}</g>`;
+  out += g;
+  // the sheen across the face, last
+  if (M.gloss) out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#${id}g)"/>`;
+  return { shadow, body, face: out };
+}
+const num = (n, col) => (cx, cy, w) => `<text x="${cx}" y="${cy + w * .3}" text-anchor="middle" font-family="${SERIF}" font-size="${w * .82}" fill="${col}">${n}</text>`;
+const han = (c, col) => (cx, cy, w) => `<text x="${cx}" y="${cy + w * .26}" text-anchor="middle" font-family="${CJK}" font-weight="700" font-size="${w * .74}" fill="${col}">${c}</text>`;
+
+// three tiles stepping up, side by side and touching (none on top of another): each half a tile higher than the one
+// before, centred on the whole group with its sides
+// one tile alone, filling the square (the 16px favicon), centred on the whole tile with its sides
+function single(glyph, M, w = 46) {
+  const d = w * M.depth, gw = w + d * .5, gh = w * 1.5 + d, o = tile((100 - gw) / 2, (100 - gh) / 2, w, glyph, M);
+  return o.shadow + o.body + o.face;
+}
+function climb(glyphs, M, w = 24.5) {
+  const d = w * M.depth, dx = w * 1.005, dy = w * .5, gw = 2 * dx + w + d * .5, gh = 2 * dy + w * 1.5 + d;
+  const x0 = (100 - gw) / 2 - (SHADOW === 'long' ? 6 : 0), y0 = (100 - gh) / 2 + 2 * dy - (SHADOW === 'long' ? 4 : 0);   // (a long shadow: the tiles a little up and left, to leave it room)
+  const t = [0, 1, 2].map(i => tile(x0 + i * dx, y0 - i * dy, w, glyphs[i], M));
+  // the bodies left to right (each tile's own body stays joined to its face, over the side of the tile before),
+  // then every face on top
+  return t.map(o => o.shadow).join('') + t.map(o => o.body).join('') + t.map(o => o.face).join('');
+}
+const ONE = [num(1, INK.blue), num(2, INK.green), num(3, INK.red)];
+const YI = [han('一', INK.blue), han('二', INK.green), han('三', INK.red)];
+// both on the face: the numeral and its character, three ways
+const txt = (x, y, size, font, weight, col, ch, anchor = 'middle') => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${font}"${weight ? ` font-weight="${weight}"` : ''} font-size="${size}" fill="${col}">${ch}</text>`;
+const PAIRS = [['1', '一', INK.blue], ['2', '二', INK.green], ['3', '三', INK.red]];
+const BOTH = {
+  corner: PAIRS.map(([n, c, col]) => (cx, cy, w) => txt(cx, cy + w * .3, w * .74, CJK, 700, col, c) + txt(cx + w * .38, cy - w * .4, w * .3, SERIF, 0, col, n, 'end')),
+  stacked: PAIRS.map(([n, c, col]) => (cx, cy, w) => txt(cx, cy + w * .02, w * .6, CJK, 700, col, c) + txt(cx, cy + w * .6, w * .52, SERIF, 0, col, n)),
+  under: PAIRS.map(([n, c, col]) => (cx, cy, w) => txt(cx, cy + w * .14, w * .74, SERIF, 0, col, n) + txt(cx, cy + w * .58, w * .4, CJK, 700, col, c)),   // (the number leads, its character smaller under it)
+  numeral: PAIRS.map(([n, c, col]) => (cx, cy, w) => txt(cx, cy + w * .38, w * .82, SERIF, 0, col, n) + txt(cx + w * .38, cy - w * .38, w * .26, CJK, 700, col, c, 'end')),
+};
+const BOTH_LAYOUTS = [['corner', 'Character, number in the corner', 'As on real Hong Kong tiles: the big character, its number small in the top corner.'],
+  ['stacked', 'Character over number', 'The two stacked and centred, the character above, a little bigger.'],
+  ['numeral', 'Number, character in the corner', 'The big number, its character small in the top corner.'],
+  ['under', 'Number over character', 'Stacked and centred, the number above, its character underneath.']];
+
+/* The materials. side(t): the colour of the tile's thickness at depth t (0 at the face, 1 at the bottom). */
+const band = (stops) => t => { for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [t0, c0] = stops[i - 1], [t1, c1] = stops[i]; return mix(c0, c1, (t - t0) / (t1 - t0)); } return stops[stops.length - 1][1]; };
+const MATS = [
+  { name: 'Jade resin', tag: 'after the pink photo', bg: '#f3ece6',
+    note: 'Milky white body melting into a deep translucent green back, a bright gloss on the face, a crisp cool shadow. The modern acrylic set.',
+    depth: .62, face: '#fbfbf8', faceHi: '#ffffff', faceLo: '#ecebe4', gloss: .55, grain: 0, edgeLo: '#c9cbc2', edgeHi: .9, engraveLo: '#7d8079',
+    rimGlow: '#ffffff', shadow: '#5a3b3b',
+    side: band([[0, '#f6f6f1'], [.42, '#e8ebe4'], [.56, '#9fcbb5'], [.66, '#2c9a6c'], [1, '#0e5e3f']]) },
+  { name: 'Old bone', tag: 'after the felt photo', bg: '#d9b98c',
+    note: 'Warm, creamy and soft, like a vintage bone set: no green back, a gentle inner glow, a matte face with faint grain, a warm shadow on tan felt.',
+    depth: .62, face: '#f3ecdc', faceHi: '#fbf7ec', faceLo: '#e3d8c0', gloss: .18, grain: .14, grainCol: '#b9a37a', edgeLo: '#c8b791', edgeHi: .7, engraveLo: '#8b7b58',
+    rimGlow: '#fffaf0', shadow: '#5b3d1c',
+    side: band([[0, '#f1e8d4'], [.5, '#e9dcc0'], [1, '#d6c39f']]) },
+  { name: 'Translucent stone', tag: 'in between', bg: '#f4f2ec',
+    note: 'The jade-resin build with stone in it: cloudy grain in the face, a softer sheen, and the green glowing lighter where the light comes through its edge.',
+    depth: .62, face: '#f8f7f1', faceHi: '#ffffff', faceLo: '#e7e5dc', gloss: .3, grain: .1, grainCol: '#a7a593', edgeLo: '#c6c7bc', edgeHi: .8, engraveLo: '#7c7e74',
+    rimGlow: '#ffffff', shadow: '#3c3a30',
+    side: band([[0, '#f3f2ea'], [.4, '#e3e6dc'], [.55, '#b9dcc8'], [.68, '#3fa57a'], [.85, '#16704b'], [1, '#0d5539']]) },
+];
+const svg = (inner, size, bg) => `<svg width="${size}" height="${size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img">
+  ${bg ? `<rect width="100" height="100" fill="${bg}"/>` : ''}${inner}</svg>`;
+// filters shared by every icon: two blurs for the shadow, and the stone's grain
+const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="blurS" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.2"/></filter>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.1"/></filter>
+  <filter id="blurL" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.4"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".09 .05" numOctaves="3" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.6 -.55"/><feComposite in="SourceGraphic" operator="in"/></filter>
+</defs></svg>`;
+function draw() { uid = 0;
+  const R = MATS.find(m => m.name === 'Jade resin');
+  const sizesOf = (inner, M) => `<div class="one">
+    <div class="size app">${svg(inner, 168, M.bg)}App icon</div>
+    <div class="size app">${svg(inner, 60, M.bg)}60</div>
+    <div class="size">${svg(inner, 32, '')}32</div>
+    <div class="size"><div class="tab">${svg(inner, 16, '')}Mahjong Setup</div>16</div></div>`;
+  const both = `<section class="mat"><div><h2>Jade resin, number and character<span>NEW</span></h2><p>Both on each face, three ways, in the tiles’ blue, green and red.</p></div>
+    <div class="pair">${BOTH_LAYOUTS.map(([k, name, note]) => `<div class="variant"><b>${name}</b><span>${note}</span>${sizesOf(climb(BOTH[k], R), R)}</div>`).join('')}</div></section>`;
+  // your set: the app icon, the 60 and the 32 as picked, and one tile for the 16
+  const big = (inner, size, label, bg = R.bg) => `<div class="size${bg ? ' app' : ''}">${svg(inner, size, bg)}${label}</div>`;
+  // ideas for 16px: the 3 of circles (three dots, one in each ink), a tricolour 三, and three flat tiles stepping
+  const dots = (cx, cy, w) => [[-.24, -.4, INK.blue], [0, 0, INK.green], [.24, .4, INK.red]].map(([dx, dy, c]) => `<circle cx="${cx + dx * w}" cy="${cy + dy * w}" r="${w * .15}" fill="${c}"/>`).join('');
+  const strokes = (cx, cy, w) => [[-.36, INK.blue, .5], [0, INK.green, .4], [.38, INK.red, .62]].map(([dy, c, len]) => `<rect x="${cx - len * w / 2}" y="${cy + dy * w - w * .06}" width="${len * w}" height="${w * .13}" rx="${w * .065}" fill="${c}"/>`).join('');
+  const flatSteps = () => { const w = 27, h = 40, d = 9; let o = '';
+    [[0, INK.blue, '1'], [1, INK.green, '2'], [2, INK.red, '3']].forEach(([i, c, n]) => { const x = 5 + i * 30, y = 44 - i * 16;
+      o += `<rect x="${x}" y="${y + d}" width="${w}" height="${h}" rx="5" fill="#0e6a4a"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#fbfaf5"/>` +
+        `<text x="${x + w / 2}" y="${y + h * .72}" text-anchor="middle" font-family="${SERIF}" font-size="30" font-weight="700" fill="${c}">${n}</text>`; });
+    return o; };
+  // the character 三 from the tile font, each of its three strokes in its own ink (the glyph cut into three bands)
+  const san3 = (cx, cy, w) => { const size = w * .9, base = cy + w * .32, top = base - size * .8, bot = base + size * .02, H = bot - top;
+    const bands = [[top - 2, top + H * .36, INK.blue], [top + H * .36, top + H * .64, INK.green], [top + H * .64, bot + 2, INK.red]];
+    return bands.map(([y0, y1, c], i) => `<clipPath id="san${i}-${Math.round(cx)}-${Math.round(cy)}"><rect x="${cx - w}" y="${y0}" width="${2 * w}" height="${y1 - y0}"/></clipPath>` +
+      `<text x="${cx}" y="${base}" text-anchor="middle" font-family="${CJK}" font-weight="700" font-size="${size}" fill="${c}" clip-path="url(#san${i}-${Math.round(cx)}-${Math.round(cy)})">三</text>`).join(''); };
+  const ONE16 = [['Tricolour 三, the character', san3], ['3 of circles', dots], ['Tricolour bars', strokes], ['Blue 1', num(1, INK.blue)], ['Red 3', num(3, INK.red)], ['一', han('一', INK.blue)], ['1 and 一', BOTH.numeral[0]]];
+  const set = `<section class="mat"><div><h2>Your set<span>JADE RESIN</span></h2><p>The chosen set: the app icon with each number’s character in its corner; at 60, the number over its character; numbers alone at 32; and at 16, one tile with 三 in the three inks. (Other 16px ideas below,  each shown at its real size in a browser tab and enlarged to see).</p></div>
+    <div class="one">${big(climb(BOTH.numeral, R), 168, 'App icon')}${big(climb(BOTH.under, R), 60, '60')}${big(climb(ONE, R), 32, '32', '')}${big(single(san3, R), 16, '16', '')}<div class="size"><div class="tab">${svg(single(san3, R), 16, '')}Mahjong Setup</div>Favicon</div><div class="size"><div class="tab dark">${svg(single(san3, R), 16, '')}Mahjong Setup</div>Dark tab</div></div>
+    <p style="margin-top:14px"><b style="color:var(--fg);font-weight:600">Other 16px ideas</b> (kept for comparison)</p>
+    <div class="pair"><div class="variant"><b>16 · Flat steps</b><div class="one">${big(flatSteps(), 64, 'Enlarged', '')}<div class="size"><div class="tab">${svg(flatSteps(), 16, '')}Mahjong Setup</div>16</div><div class="size"><div class="tab dark">${svg(flatSteps(), 16, '')}Mahjong Setup</div>Dark tab</div></div></div>${ONE16.map(([name, g]) => `<div class="variant"><b>16 · ${name}</b><div class="one">${big(single(g, R), 64, 'Enlarged', '')}<div class="size"><div class="tab">${svg(single(g, R), 16, '')}Mahjong Setup</div>16</div><div class="size"><div class="tab dark">${svg(single(g, R), 16, '')}Mahjong Setup</div>Dark tab</div></div></div>`).join('')}</div></section>`;
+  document.getElementById('mats').innerHTML = DEFS + set + both + MATS.map(M => {
+  const a = climb(ONE, M), b = climb(YI, M);
+  const sizes = inner => `<div class="one">
+    <div class="size app">${svg(inner, 168, M.bg)}App icon</div>
+    <div class="size app">${svg(inner, 60, M.bg)}60</div>
+    <div class="size">${svg(inner, 32, '')}32</div>
+    <div class="size"><div class="tab">${svg(inner, 16, '')}Mahjong Setup</div>16</div></div>`;
+  return `<section class="mat"><div><h2>${M.name}<span>${M.tag.toUpperCase()}</span></h2><p>${M.note}</p></div>
+    <div class="pair">${sizes(a)}${sizes(b)}</div></section>`;
+}).join(''); }
+document.querySelectorAll('[data-rim]').forEach(b => b.addEventListener('click', () => {
+  RIM = b.dataset.rim; document.querySelectorAll('[data-rim]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw();
+}));
+document.querySelectorAll('[data-shadow]').forEach(b => b.addEventListener('click', () => {
+  SHADOW = b.dataset.shadow; document.querySelectorAll('[data-shadow]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw();
+}));
+document.querySelectorAll('[data-shade]').forEach(b => b.addEventListener('click', () => {
+  SHADE = b.dataset.shade; document.querySelectorAll('[data-shade]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw();
+}));
+draw();
+
+/* ═════════ Export ═════════
+   Every icon file the app and the site use, drawn from the chosen set above. Each is drawn as a standalone SVG with
+   the fonts embedded (the repo's own, fonts/), onto a canvas at its exact size, and saved as a PNG: to a local save
+   server if one is running (127.0.0.1:3101, used when Claude exports), otherwise as downloads. Then: iPhone files go
+   in ios/App/App/Assets.xcassets/AppIcon.appiconset/, website files in icons/. */
+const R = MATS.find(m => m.name === 'Jade resin');
+const APP = () => climb(BOTH.numeral, R), SMALL = () => climb(BOTH.under, R), TINY = () => climb(ONE, R);
+const FAV16 = () => single((cx, cy, w) => {   // (the tricolour 三, as in Your set)
+  const size = w * .9, base = cy + w * .32, top = base - size * .8, bot = base + size * .02, H = bot - top;
+  return [[top - 2, top + H * .36, INK.blue], [top + H * .36, top + H * .64, INK.green], [top + H * .64, bot + 2, INK.red]].map(([y0, y1, c], i) =>
+    `<clipPath id="ex${i}"><rect x="${cx - w}" y="${y0}" width="${2 * w}" height="${y1 - y0}"/></clipPath><text x="${cx}" y="${base}" text-anchor="middle" font-family="${CJK}" font-weight="700" font-size="${size}" fill="${c}" clip-path="url(#ex${i})">三</text>`).join(''); }, R);
+const EXPORTS = [
+  // iPhone (pt × scale = px): the home screen and the App Store get the full icon; Spotlight and Settings the number
+  // over its character; notifications the numbers alone
+  ['ios/AppIcon-1024.png', 1024, APP, true],
+  ['ios/Icon-60@2x.png', 120, APP, true], ['ios/Icon-60@3x.png', 180, APP, true],
+  ['ios/Icon-40@2x.png', 80, SMALL, true], ['ios/Icon-40@3x.png', 120, SMALL, true],
+  ['ios/Icon-29@2x.png', 58, SMALL, true], ['ios/Icon-29@3x.png', 87, SMALL, true],
+  ['ios/Icon-20@2x.png', 40, TINY, true], ['ios/Icon-20@3x.png', 60, TINY, true],
+  // the website: favicons on a clear background, and the icon for saving it to a phone's home screen
+  ['web/favicon-16.png', 16, FAV16, false], ['web/favicon-32.png', 32, TINY, false], ['web/apple-touch-icon.png', 180, APP, true],
+];
+const dataUrl = async url => { const b = await (await fetch(url)).blob(); return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); };
+async function exportAll() {
+  const status = document.getElementById('export-status'); status.textContent = ' Drawing…';
+  const [serif, serifExt, cjk] = await Promise.all(['../fonts/instrument-serif-latin.woff2', '../fonts/instrument-serif-latin-ext.woff2', '../fonts/lxgw-wenkai-tc-tiles.woff2'].map(dataUrl));
+  const fonts = `<style>@font-face{font-family:'Instrument Serif';font-weight:400;src:url(${serif}) format('woff2')}@font-face{font-family:'Instrument Serif';font-weight:400;src:url(${serifExt}) format('woff2')}@font-face{font-family:'LXGW WenKai TC';font-weight:700;src:url(${cjk}) format('woff2')}</style>`;
+  const defs = DEFS.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  let server = true, done = 0;
+  for (const [name, size, art, opaque] of EXPORTS) {
+    uid = 0; SLICES = Math.max(22, Math.round(size / 6));
+    const src = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${fonts}${defs}${opaque ? `<rect width="100" height="100" fill="${R.bg}"/>` : ''}${art()}</svg>`;
+    // (the fonts are embedded, but load a moment after the picture itself: draw it once to start them, wait, then
+    // draw it for real)
+    const load = () => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' })); });
+    await load(); await new Promise(r => setTimeout(r, 700)); const img = await load(); await new Promise(r => setTimeout(r, 300));
+    const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(img, 0, 0, size, size);
+    const png = await new Promise(r => c.toBlob(r, 'image/png'));
+    if (server) try { await fetch('http://127.0.0.1:3101/' + name.replace('/', '__'), { method: 'POST', body: png }); } catch (e) { server = false; }
+    if (!server) { const a = document.createElement('a'); a.href = URL.createObjectURL(png); a.download = name.replace('/', '-'); a.click(); }
+    status.textContent = ` ${++done} of ${EXPORTS.length}`;
+  }
+  SLICES = 22;
+  status.textContent = ` Exported ${done} files${server ? ' to the save server' : ' as downloads'}.`;
+}
+document.getElementById('export').addEventListener('click', exportAll);
+// render mode (?render=<file name>): just that one icon at its real size, for scripts/export-icons.sh to screenshot
+// with headless Chrome (which draws it with the real fonts)
+{
+  const want = new URLSearchParams(location.search).get('render');
+  const e = EXPORTS.find(([name]) => name === want);
+  if (e) {
+    const [, size, art, opaque] = e; uid = 0; SLICES = Math.max(22, Math.round(size / 6));
+    document.body.innerHTML = DEFS + `<svg width="${size}" height="${size}" viewBox="0 0 100 100" style="display:block">${opaque ? `<rect width="100" height="100" fill="${R.bg}"/>` : ''}${art()}</svg>`;
+    document.documentElement.style.cssText = 'padding:0;background:transparent'; document.body.style.cssText = 'margin:0;background:transparent';
+  }
+}
+</script>
