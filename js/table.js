@@ -126,8 +126,8 @@ const TABLE = (() => {
         out.push([t.zs + (t.ze - t.zs) * j / N, t.zs + (t.ze - t.zs) * (j + 1) / N, [c], t.cls]);
       }
     }
-    // (the shadow reaches out past the tile's bottom edge, as the old two layers did, fading over five steps)
-    if (shade) { const [z0, cls] = shade; for (let j = 1; j <= 5; j++) out.push([z0, total + .7 * j, ['rgba(40,30,20,.05)'], cls]); }
+    // (the shadow reaches out past the tile's bottom edge, as the old two layers did, fading in ten fine steps)
+    if (shade) { const [z0, cls] = shade; for (let j = 1; j <= 10; j++) out.push([z0, total + .55 * j, ['rgba(40,30,20,.043)'], cls]); }
     return out;
   }
   // stroke: an outline round each layer (the dice keep one; tiles, as in Mahjong Coach, have none)
@@ -839,7 +839,7 @@ const TABLE = (() => {
       };
       let o = '';
       // the shadow: two soft layers past the stack's bottom edge
-      o += `<path class="t1" d="${hullOf(RIM + T, total + 1.6)}" fill="rgba(40,30,20,.11)"/><path class="t1" d="${hullOf(RIM + T, total + 3.2)}" fill="rgba(40,30,20,.06)"/>`;
+      o += `<path class="t1" d="${hullOf(RIM + T, total + 2)}" fill="rgba(40,30,20,.2)"/><path class="t1" d="${hullOf(RIM + T, total + 4.5)}" fill="rgba(40,30,20,.12)"/>`;
       // the bottom tile, then the top one (t2: hidden while the stack is one high)
       for (const [layer, za, zb] of [['t1', T, total], ['t2', 0, T]]) {
         const [p1, p2] = [[x + w + E[0] * za, y + rr + E[1] * za], [x + w + E[0] * zb, y + rr + E[1] * zb]];
