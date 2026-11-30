@@ -9,28 +9,8 @@
 .app.start ~ .lab, .app.start .lab { opacity: 0; pointer-events: none; }
 .lab button { padding: 7px 10px; border-radius: 999px; font-size: 13px; line-height: 16px; font-weight: 500; color: #6c6c6c; white-space: nowrap; }
 .lab button[aria-pressed="true"] { background: var(--text); color: #fff; }
-/* the motion switch: a second, smaller control just above the layouts */
-.lab-motion { bottom: calc(56px + env(safe-area-inset-bottom)); align-items: center; }
-.lab-hands { bottom: calc(100px + env(safe-area-inset-bottom)); align-items: center; }
-.lab-material { bottom: calc(144px + env(safe-area-inset-bottom)); align-items: center; }
-.lab-motion span, .lab-hands span, .lab-material span { padding: 0 6px 0 10px; font-size: 12px; line-height: 16px; font-weight: 500; color: #8c8c8c; }
+/* the other switches (hands, tiles): smaller controls stacked above the layouts */
+.lab-hands { bottom: calc(56px + env(safe-area-inset-bottom)); align-items: center; }
+.lab-material { bottom: calc(100px + env(safe-area-inset-bottom)); align-items: center; }
+.lab-hands span, .lab-material span { padding: 0 6px 0 10px; font-size: 12px; line-height: 16px; font-weight: 500; color: #8c8c8c; }
 
-/* ── Timeline · Up next ──
-   The timeline's grey "Up next" (style.css), with the step after the open one also raised on a frosted, see-through
-   card (the timeline's line shows faintly through it). */
-.upnext .vrow.on + .vrow { margin-top: 10px; border-radius: 16px; background: rgba(255, 255, 255, .5);
-                           -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
-                           box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75), 0 4px 16px rgba(0, 0, 0, .05), 0 0 0 1px rgba(0, 0, 0, .03); }
-.upnext .vrow.on + .vrow .pick { padding: 12px 16px 12px 16px; transition: transform .15s var(--ease); }
-.upnext .vrow.on + .vrow .pick:active { transform: scale(.98); }
-/* (the grey "Up next" over its title comes with the timeline now: style.css) */
-.upnext .vrow.on + .vrow + .vrow { margin-top: 10px; }   /* (the same room under the card as over it) */
-
-
-/* ── Timeline · Show next step ──
-   The step after the open one carries a small dark pill at its right, "Show next step", in place of the timeline's
-   "Up next" (the whole row is still the thing you tap). */
-.cta .vrow.on + .vrow .pick::after { content: "Show next step"; flex: none; margin-left: auto; padding: 6px 12px; border-radius: 999px;
-                                     background: var(--text); color: #fff; font-family: "SF Pro Display", -apple-system, system-ui, sans-serif;
-                                     font-size: 13px; line-height: 16px; font-weight: 500; letter-spacing: 0; transition: transform .15s var(--ease); }
-.cta .vrow.on + .vrow .pick:active::after { transform: scale(.96); }

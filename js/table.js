@@ -77,14 +77,13 @@ const TABLE = (() => {
     return d + 'Z';
   }
   /* Tile materials (a trial, switched from the layout lab: setMaterial). Off, the tiles are as Mahjong Coach draws
-     them. On, each green and ivory band of a tile's sides is cut into a few slices: shaded a little darker toward the
-     bottom (the light comes from the top left, and the sides face away from it), the ivory melting into the green
-     where they meet, as in resin or translucent stone, and the band just under the top lit a little (a soft glow
-     where the top meets the sides). The tops get a softer, glossier sheen (see the defs, set by render). */
+     them. On, each tile's sides are one ombre through its thickness (refine): the ivory melting into the green as in
+     resin or translucent stone, shaded a little darker toward the table. The tops get a softer, glossier sheen (see
+     the defs, set by render). */
   const MATERIALS = {
-    stone: { w: ['#ecebe2', '#d6d5c8'], g: ['#126c4c', '#0b4f37'], glow: '#b4dcc6', rimDown: '#b4b3a8', rimUp: '#0a4632',
+    stone: { prof: [[0, '#f1f0e8'], [.36, '#e6e8de'], [.56, '#bcdcc9'], [.74, '#4aa880'], [.88, '#17704c'], [1, '#0c5539']], shade: '#3c3a30',
              jade: ['#1d8a64', '#0e6347'], gleam: [.22, .08], ivory: ['#ffffff', '#eeede6'], gloss: .28 },
-    resin: { w: ['#f2f2ec', '#dcdfd5'], g: ['#106b4a', '#0a4d35'], glow: '#a2cdb7', rimDown: '#b9bcb2', rimUp: '#0a4a33',
+    resin: { prof: [[0, '#f6f6f1'], [.36, '#eaede6'], [.56, '#b0d6c2'], [.76, '#3aa074'], [1, '#0c5a3d']], shade: '#4a3a38',
              jade: ['#22906a', '#0b5c40'], gleam: [.34, .12], ivory: ['#ffffff', '#f0f0ea'], gloss: .5 },
   };
   let MAT = null, MAT_NAME = '';
@@ -96,30 +95,34 @@ const TABLE = (() => {
   // (no hard edges, as in the icons: the rim at the bottom of the sides takes the colour of the band above it, so the
   // shading runs straight down to the table; the shadow is a smooth falloff in several faint layers, not two steps)
   const isShadow = col => /^rgba\(0,0,0/.test(col[0]);
+  // a material's colour through a tile's thickness: v 0 at its ivory surface, 1 at the outside of its green back
+  const profile = (stops, v) => { for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) { const [v0, c0] = stops[i - 1], [v1, c1] = stops[i]; return hexMix(c0, c1, (v - v0) / (v1 - v0)); } return stops[stops.length - 1][1]; };
+  // Each tile in the bands (a green band and an ivory one, and the rim under the last) becomes one ombre through its
+  // whole thickness, in thin slices: the ivory melting into the green across a wide band, as in the icons, a little
+  // darker toward the table (the sides face away from the light)
   function refine(bands) {
-    const out = [], kinds = bands.map(b => kindOf(b[2]));
-    let shade = null;
-    bands.forEach(([z0, z1, col, cls], i) => {
-      const k = kinds[i];
-      if (isShadow(col)) { if (!shade) shade = [z0, cls]; return; }
-      if (k === 'rd' || k === 'ru') { const p = kinds[i - 1]; return out.push([z0, z1, [p === 'w' || p === 'g' ? MAT[p][1] : (k === 'rd' ? MAT.rimDown : MAT.rimUp)], cls]); }
-      if (!k) return out.push([z0, z1, col, cls]);
-      const above = kinds[i - 1], below = kinds[i + 1], N = 3;
+    const out = [], tiles = [];
+    let shade = null, total = 0;
+    for (const [z0, z1, col, cls] of bands) {
+      const k = kindOf(col);
+      if (isShadow(col)) { if (!shade) shade = [z0, cls]; continue; }
+      total = Math.max(total, z1);
+      const last = tiles[tiles.length - 1];
+      if (k === 'w' || k === 'g') {
+        if (last && last.kinds.length < 2 && !last.kinds.includes(k)) { last.kinds.push(k); last.ze = z1; }
+        else tiles.push({ zs: z0, ze: z1, kinds: [k], cls });
+      } else if ((k === 'rd' || k === 'ru') && last) last.ze = z1;   // (the rim: part of the tile's ombre, no line of its own)
+      else out.push([z0, z1, col, cls]);                             // (faded and lit walls keep their own colours)
+    }
+    const N = 10;
+    for (const t of tiles) {
+      const down = t.kinds[0] === 'g';   // face down: its green back on top
       for (let j = 0; j < N; j++) {
-        const f = (j + .5) / N, a = z0 + (z1 - z0) * j / N, b = z0 + (z1 - z0) * (j + 1) / N;
-        let c = hexMix(MAT[k][0], MAT[k][1], f);
-        // where ivory meets green, each takes a little of the other's light: the green glows, the ivory tints
-        // (the green carries on from the green top above it, so no lighter ring round a face-down tile: only its last
-        // slice, against the ivory, lightens)
-        if (k === 'g' && above === 'w') c = hexMix(c, MAT.glow, (1 - f) * .5);
-        if (k === 'g' && below === 'w' && j === N - 1) c = hexMix(c, MAT.glow, .3);
-        if (k === 'w' && below === 'g') c = hexMix(c, MAT.glow, f * .3);
-        if (k === 'w' && above === 'g') c = hexMix(c, MAT.glow, (1 - f) * .3);
-        // the soft glow just under an ivory top (gentle: a hint of light, not an outline)
-        if (i === 0 && j === 0 && k === 'w') c = hexMix(c, '#ffffff', .12);
-        out.push([a, b, [c], cls]);
+        const f = (j + .5) / N, z = t.zs + (t.ze - t.zs) * f;
+        const c = hexMix(profile(MAT.prof, down ? 1 - f : f), MAT.shade, .03 + .08 * z / (total || 1));
+        out.push([t.zs + (t.ze - t.zs) * j / N, t.zs + (t.ze - t.zs) * (j + 1) / N, [c], t.cls]);
       }
-    });
+    }
     if (shade) { const [z0, cls] = shade; for (let j = 1; j <= 5; j++) out.push([z0, z0 + .6 * j + .8, ['rgba(0,0,0,.024)'], cls]); }
     return out;
   }
