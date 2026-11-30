@@ -926,10 +926,11 @@ const TABLE = (() => {
       }
       // counting stacks from the right end of the broken wall: the number travels along with the count
       if (step === 5 && sub === 0) {
-        const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);   // (lit stacks are outlined in red, above)
+        const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);   // (counted stacks turn the lighter green, above)
         const [ix, iy] = [[0, -19], [-15, 0], [0, 28], [21, 0]][bs];   // (just clear of the stack and the sides it shows, which run down and right)
-        // a plain number, like the counts round the table, ticking over as the count goes along
-        o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, `${NUM} fill="var(--red)"`), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
+        // a plain number, like the counts round the table (Find the wall), ticking over as the count goes along: dark
+        // while counting, red once it reaches the dice total, where the wall breaks
+        o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, `${NUM} fill="${lit >= total ? 'var(--red)' : 'var(--text)'}"`), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
       }
       // hands: tiles fly from the wall stack they were taken from; the dealer's are face up, the others' stand
       if (step >= 6) {
