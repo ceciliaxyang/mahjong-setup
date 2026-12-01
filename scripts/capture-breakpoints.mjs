@@ -1,7 +1,7 @@
 // Screenshots of the site at each breakpoint, for reviewing layouts side by side (the Breakpoints page in Claude).
 // Opens the site in headless Chrome at each screen size, in a fresh private window each time, and saves two pictures
 // per size: the starting screen once its tiles have landed and turned over, and step 2 (Roll the dice) open after its
-// animation, with the page scrolled to the top. Also writes sizes.json listing what was captured.
+// animation, scrolled as the site leaves it (the open step brought up under the picture). Also writes sizes.json listing what was captured.
 //
 // Run:  node scripts/capture-breakpoints.mjs [out folder] [site url]
 //   (defaults: ./breakpoints and https://ceciliayang.com/mahjong-setup/; use http://localhost:3100/ for local changes)
@@ -78,9 +78,7 @@ async function main() {
       await run(`act('pick', 1)`);
       // (until the picture has played through: the play control turns to Replay; at most 25s)
       for (let t = 0; t < 50; t++) { await sleep(500); const { result } = await run(`document.getElementById('pp').getAttribute('aria-label')`); if (t > 4 && result.value === 'Play again') break; }
-      await sleep(600);
-      await run(`scrollTo(0, 0); document.querySelectorAll('.pane').forEach(p => p.scrollTop = 0)`);
-      await sleep(400);
+      await sleep(1200);   // (and the site's own scroll, bringing the open step up under the picture, as a person sees it)
       await snap(`${slug}-step.jpg`);
       await send('Target.closeTarget', { targetId });
       await send('Target.disposeBrowserContext', { browserContextId });
