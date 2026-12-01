@@ -283,7 +283,11 @@ function render() {
     const on = !opening && !shut && i === step, full = row.querySelector('.full');
     row.classList.toggle('on', on);
     if (on) { row.setAttribute('aria-current', 'step'); full.firstChild.innerHTML = say(i, true); }
-    else row.removeAttribute('aria-current');
+    else {
+      row.removeAttribute('aria-current');
+      // a closed step still holds its words (folded away, unseen), so search engines read every step, not just the open one
+      if (!full.firstChild.firstChild) full.firstChild.innerHTML = say(i);
+    }
     full.inert = !on;
   });
   // Start the next hand: a floating button in the lower right while the last step is open (off, grey, until someone's
