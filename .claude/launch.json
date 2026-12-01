@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "mahjong-setup", "runtimeExecutable": "npx", "runtimeArgs": ["-y", "serve@14", "--", "-l", "3100", "."], "port": 3100 }
+    { "name": "mahjong-setup", "runtimeExecutable": "npx", "runtimeArgs": ["-y", "serve@14", "--", "-l", "3100", "."], "port": 3100 },
+    { "name": "mahjong-coach", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "3110", "--directory", "/Users/cecilia/Desktop/portfolio"], "port": 3110 }
   ]
 }
