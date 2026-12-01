@@ -468,10 +468,11 @@ p.after { margin-top: 14px; }
   /* (--th: the table's height. West's name reaches .08 of it above the table and East · Dealer's .09 below, so the
      table is as tall as the screen allows with 16 clear above West and below East · Dealer) */
   .visual, .visual.bare { flex: none; padding: 0; min-height: 0; height: 100dvh; --th: calc((100dvh - 32px) / 1.1694); --pic: calc(var(--th) + 95px);
-                          /* the picture just wide enough for the table (sized by the height) and its labels, 24 clear on each
-                             side; the steps take the rest */
+                          /* the picture at least wide enough for the table (sized by the height) and its labels, 24 clear on each
+                             side, and at least 60% of the width, so the steps never take more than 40% (the table
+                             centred in the picture) */
                           --tw: calc(var(--th) * 1.146);   /* (the table's width as drawn) */
-                          --vw: calc(var(--tw) + 48px + env(safe-area-inset-left)); width: var(--vw); }
+                          --vw: max(60vw, calc(var(--tw) + 48px + env(safe-area-inset-left))); width: var(--vw); }
   .visual > svg, .visual.bare > svg, .app:not(.start) .visual.bare > svg { top: calc(16px + var(--th) * .0797); bottom: auto; height: var(--th); margin: 0;
                                       left: calc(16px + env(safe-area-inset-left)); right: 16px; width: calc(100% - 32px - env(safe-area-inset-left)); }
   /* the play control in the screen's lower left corner */
