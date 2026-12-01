@@ -48,8 +48,6 @@ const TABLE = (() => {
   const turnVec = ([x, y], deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; };
   const rectPts = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];   // clockwise on the page
   const pt = (q, e, z) => `${(q[0] + e[0] * z).toFixed(2)},${(q[1] + e[1] * z).toFixed(2)}`;
-  // colours for a block's sides (the first of each pair; the second is kept for a darker right-hand face)
-  const GREEN = ['#0b5a43', '#084534'], IVORY = ['#e9e8e0', '#d6d5cc'], IVORY_UP = ['#d9d8ce', '#c6c5bb'];   // (the old sides: see WHITE_SIDE etc. below)
   const RR = 1.8;                                               // how round a tile's corners are
   // A block's body: its rounded top outline swept down along E, as one rounded shape, so its sides meet its top
   // exactly and every corner, top and bottom, is round. bands are its layers down from the top, [from, to, colours,
@@ -81,17 +79,15 @@ const TABLE = (() => {
      them. On, each tile's sides are one ombre through its thickness (refine): the ivory melting into the green as in
      resin or translucent stone, shaded a little darker toward the table. The tops get a softer, glossier sheen (see
      the defs, set by render). */
-  const MATERIALS = {
-    // (both straight from ivory into green: no pale band, which read as a gleam between the faces)
-    stone: { prof: [[0, '#f1f0e8'], [.5, '#e4e6dc'], [.66, '#2f8a63'], [1, '#0c5539']], shade: '#3c3a30',
-             die: { body: '#d4d2c8', near: ['#e9e8e0', '#d6d4ca'], right: ['#cdcbc0', '#b5b2a6'] },
-             jade: ['#1d8a64', '#0e6347'], gleam: [.22, .08], ivory: ['#ffffff', '#eeede6'], gloss: .28 },
-    resin: { prof: [[0, '#f6f6f1'], [.5, '#e8ebe4'], [.66, '#2c8a62'], [1, '#0c5a3d']], shade: '#4a3a38',
-             die: { body: '#d8d6ce', near: ['#eeede7', '#dad8d0'], right: ['#d0cec6', '#b8b6ad'] },
-             jade: ['#22906a', '#0b5c40'], gleam: [.34, .12], ivory: ['#ffffff', '#f0f0ea'], gloss: .5,
-             // (the smaller tiles in the steps: a gentler fade across their green tops, which at that size read as stripes)
-             small: { jade: ['#178160', '#0f6849'], gleam: [.16, .05] } },
-  };
+  // (every colour here comes from the shared style file, design/tile-materials.json, via js/tile-materials.js: change
+  // it there and run scripts/sync-materials.mjs, so Mahjong Coach and any other Mahjong project draw the same tiles)
+  const TM = TILE_MATERIALS.materials, CL = TM.classic;
+  const MATERIALS = Object.fromEntries(Object.entries(TM).filter(([, m]) => m.sides.style === 'ombre').map(([k, m]) => [k, {
+    prof: m.sides.ombre, shade: m.sides.shadeToward, shadeAmount: m.sides.shadeAmount, faceShade: m.sides.faceShade,
+    wallShade: m.sides.wallShade, lit: m.lit, faded: m.faded, shadow: m.shadow,
+    die: { body: m.die.body, near: m.die.near, right: m.die.right },
+    jade: m.back.jade, gleam: m.back.gleam.opacity, ivory: m.face.ivory, gloss: m.face.gloss,
+    small: m.back.small && { jade: m.back.small.jade, gleam: m.back.small.gleamOpacity } }]));
   let MAT = null, MAT_NAME = '', FINE = false;   // FINE: the starting screen's close-up (render)
   const hexMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
     return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
@@ -130,7 +126,7 @@ const TABLE = (() => {
       const down = t.kinds[0] === 'g';   // face down: its green back on top
       for (let j = 0; j < N; j++) {
         const f = (j + .5) / N, z = t.zs + (t.ze - t.zs) * f;
-        const c = hexMix(profile(MAT.prof, down ? 1 - f : f), MAT.shade, .05 + .17 * z / (total || 1));
+        const c = hexMix(profile(MAT.prof, down ? 1 - f : f), MAT.shade, MAT.shadeAmount[0] + MAT.shadeAmount[1] * z / (total || 1));
         out.push([t.zs + (t.ze - t.zs) * j / N, t.zs + (t.ze - t.zs) * (j + 1) / N, [c], t.cls]);
       }
     }
@@ -145,8 +141,8 @@ const TABLE = (() => {
   // (the rule: the shadow, where it meets the tile, is always a little darker than the tile's darkest side, so the
   // tile never looks lighter than its own shadow)
   const softShadow = (cs, z0, z1, rr, col, cls) =>
-    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0 + .8).concat(cs(z1 + 1.6)), rr + .3)}" fill="rgba(40,30,20,.09)"/>` +
-    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + .5)), rr)}" fill="rgba(40,30,20,.22)"/>`;   // (both start under the tile and reach out only down and to the right, the way the light throws them: no halo round its other sides)
+    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0 + .8).concat(cs(z1 + 1.6)), rr + .3)}" fill="${MAT.shadow.far}"/>` +
+    `<path${cls ? ` class="${cls}"` : ''} d="${roundHull(cs(z0).concat(cs(z1 + .5)), rr)}" fill="${MAT.shadow.near}"/>`;   // (both start under the tile and reach out only down and to the right, the way the light throws them: no halo round its other sides)
   /* A material's side faces, each its own shade (they'd otherwise be the same colour all round). The light comes from
      the top left of the page, so a face pointing right is clearly darker and one pointing down a little darker. Each
      straight side the tile shows (those facing along E, turned with the tile), from depth z0 to z1, gets a see-through
@@ -156,7 +152,7 @@ const TABLE = (() => {
       [[x, y + rr], [x, y + h - rr], [-1, 0]], [[x + rr, y], [x + w - rr, y], [0, -1]]];
     const at = ([a, b], z) => `${(a + e[0] * z).toFixed(2)},${(b + e[1] * z).toFixed(2)}`;
     return sides.filter(([, , n]) => n[0] * e[0] + n[1] * e[1] > .01).map(([p1, p2, n]) => {
-      const ns = turnVec(n, r), dark = .02 + .08 * Math.max(0, ns[0]) + .02 * Math.max(0, ns[1]);   // (gentle: a shade, not a shadow)
+      const ns = turnVec(n, r), fs = MAT.faceShade, dark = fs.base + fs.pointingRight * Math.max(0, ns[0]) + fs.pointingDown * Math.max(0, ns[1]);   // (gentle: a shade, not a shadow)
       return `<polygon${cls ? ` class="${cls}"` : ''} points="${at(p1, z0)} ${at(p2, z0)} ${at(p2, z1)} ${at(p1, z1)}" fill="rgba(20,32,26,${dark.toFixed(3)})"/>`;
     }).join('');
   }
@@ -171,26 +167,26 @@ const TABLE = (() => {
      thickness) then its green back layer (1/3) with a thin dark rim at the bottom, a face-down one its green back
      on top then the white body, with a light grey rim. Under every tile a soft shadow (two faint layers, a little
      past its bottom edge: like Coach's blurred one, without the cost of blurring 144 tiles). */
-  const WHITE_SIDE = ['#dcdcd6'], GREEN_UP = ['#18744f'], RIM_UP = ['#0a4a33'], GREEN_DOWN = ['#0b5a40'], RIM_DOWN = ['#c2c2ba'];
-  const RIM = .4, shadow = (z, cls = '') => [[RIM + z * .5, z + RIM + 1.4, ['rgba(0,0,0,.06)'], cls], [RIM + z * .5, z + RIM + 2.8, ['rgba(0,0,0,.035)'], cls]];
+  const WHITE_SIDE = [CL.sides.white], GREEN_UP = [CL.sides.greenFaceUp], RIM_UP = [CL.sides.rimFaceUp], GREEN_DOWN = [CL.sides.greenFaceDown], RIM_DOWN = [CL.sides.rimFaceDown];
+  const RIM = .4, shadow = (z, cls = '') => [[RIM + z * .5, z + RIM + 1.4, [CL.shadow.near], cls], [RIM + z * .5, z + RIM + 2.8, [CL.shadow.far], cls]];
   // the layers of a 2-high stack, face down (green back, ivory body, twice: t2 is the top tile, t1 the bottom one)
   const STACK2 = [[0, G, GREEN_DOWN, 't2'], [G, T, WHITE_SIDE, 't2'], [T, T + G, GREEN_DOWN, 't1'], [T + G, 2 * T, WHITE_SIDE, 't1'], [2 * T, 2 * T + RIM, RIM_DOWN, 't1'], ...shadow(2 * T, 't1')];
   // a faded wall (not the one being broken) in solid pale colours: see-through stacks would show each other's
   // hidden sides
   // a face-up tile (the starting screen, before the tiles flip): its ivory body on top, its green back underneath
   const STACK1_UP = [[T, 2 * T - G, WHITE_SIDE, 't1'], [2 * T - G, 2 * T, GREEN_UP, 't1'], [2 * T, 2 * T + RIM, RIM_UP, 't1'], ...shadow(2 * T, 't1')];
-  const PALE_GREEN = ['#bcd3ca'], PALE_IVORY = ['#f1f0ec'];
+  const PALE_GREEN = [CL.faded.sideGreen], PALE_IVORY = [CL.faded.sideIvory];
   // a lit stack (the ones counted when breaking the wall, and a row while it's laid): its green sides lightened with its top (#jadeLite)
-  const LITE_GREEN = ['#4b8b73'];
+  const LITE_GREEN = [CL.lit.sideGreen];
   const STACK2_LITE = [[0, G, LITE_GREEN, 't2'], [G, T, WHITE_SIDE, 't2'], [T, T + G, LITE_GREEN, 't1'], [T + G, 2 * T, WHITE_SIDE, 't1'], [2 * T, 2 * T + RIM, RIM_DOWN, 't1'], ...shadow(2 * T, 't1')];
-  const STACK2_PALE = [[0, G, PALE_GREEN, 't2'], [G, T, PALE_IVORY, 't2'], [T, T + G, PALE_GREEN, 't1'], [T + G, 2 * T, PALE_IVORY, 't1'], [2 * T, 2 * T + RIM, ['#e2e1db'], 't1']];
+  const STACK2_PALE = [[0, G, PALE_GREEN, 't2'], [G, T, PALE_IVORY, 't2'], [T, T + G, PALE_GREEN, 't1'], [T + G, 2 * T, PALE_IVORY, 't1'], [2 * T, 2 * T + RIM, [CL.faded.rim], 't1']];
   const thick = (w, h) => T * Math.min(w, h) / 10;              // a tile's thickness goes with its size
   const down1 = t => [[0, t * G / T, GREEN_DOWN, ''], [t * G / T, t, WHITE_SIDE, ''], [t, t + RIM, RIM_DOWN, ''], ...shadow(t)];          // one tile, face down
   const up1 = t => [[0, t - t * G / T, WHITE_SIDE, ''], [t - t * G / T, t, GREEN_UP, ''], [t, t + RIM, RIM_UP, ''], ...shadow(t)]; // one tile, face up
   // a green back's top: the jade, a soft sheen fading down from its top edge, and a faint catch of light along that edge
   const jadeTop = (x, y, w, h, cls = '') => `<rect class="face${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#jade)"/>` +
     `<rect x="${x + .5}" y="${y + .5}" width="${w - 1}" height="${(h * .42).toFixed(2)}" rx="${RR - .5}" fill="url(#gleam)"/>` +
-    (MAT ? '' : `<rect x="${x + 1.4}" y="${y + .35}" width="${w - 2.8}" height=".35" rx=".18" fill="rgba(190,245,220,.16)"/>`);   // (no catch of light along the edge with a material: no lines)
+    (MAT ? '' : `<rect x="${x + 1.4}" y="${y + .35}" width="${w - 2.8}" height=".35" rx=".18" fill="${CL.back.edgeCatch}"/>`);   // (no catch of light along the edge with a material: no lines)
   // a wall stack: its sides (filled in by render, which knows how the stack is turned) and its top. A single tile
   // ("single") hides the top tile's layers and its top drops one tile along E.
   const stack = (x, y, w, h, extra = '') => `<g ${extra}><g class="sd"></g><g class="fc">${jadeTop(x, y, w, h)}</g></g>`;
@@ -220,7 +216,7 @@ const TABLE = (() => {
     // (a material: no hairline, a smooth face with a sheen across it from the top left)
     if (MAT) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#gloss)"/>`;
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RR}" fill="url(#ivory)"/>` +
-      `<rect x="${(x + hw).toFixed(2)}" y="${(y + hw).toFixed(2)}" width="${(w - 2 * hw).toFixed(2)}" height="${(h - 2 * hw).toFixed(2)}" rx="${(RR - hw).toFixed(2)}" fill="none" stroke="rgba(0,0,0,.05)" stroke-width="${(2 * hw).toFixed(2)}"/>`; };
+      `<rect x="${(x + hw).toFixed(2)}" y="${(y + hw).toFixed(2)}" width="${(w - 2 * hw).toFixed(2)}" height="${(h - 2 * hw).toFixed(2)}" rx="${(RR - hw).toFixed(2)}" fill="none" stroke="${CL.face.hairline}" stroke-width="${(2 * hw).toFixed(2)}"/>`; };
   const upTop = (x, y, w, h, k) => {
     const turn = w > h ? -90 : 0, aw = turn ? h : w, ah = turn ? w : h;
     return `<g class="up">${ivoryTop(x, y, w, h)}` +
@@ -395,7 +391,7 @@ const TABLE = (() => {
     // darker than its darkest face, faces shaded by the light (tint: dieNear, dieRight) and a sheen on top)
     const cs = z => [[x + rr, y + rr], [x + s - rr, y + rr], [x + s - rr, y + s - rr], [x + rr, y + s - rr]].map(([a, b]) => [a + E[0] * z, b + E[1] * z]);
     let o = MAT ? softShadow(cs, H - 1, H + .4, rr, '', '') + body(x, y, s, s, rr, [[0, H, [MAT.die.body], '']], 0)
-      : body(x, y, s, s, rr, [[0, H, ['#cfcdc3'], '']], 0, 'rgba(0,0,0,.12)');
+      : body(x, y, s, s, rr, [[0, H, [CL.die.body], '']], 0, CL.die.outline);
     const face = (ox, oy, ux, uy, k, fill) => `<g transform="matrix(${ux[0]} ${ux[1]} ${uy[0] / s} ${uy[1] / s} ${ox} ${oy})">` +
       `<rect x="${rr * .6}" y="0" width="${s - rr * 1.2}" height="${s}" fill="${fill}"/>${pipsAt(k, s, .8)}</g>`;
     // near face: across the bottom edge, down along E · right face: down the right edge, along E
@@ -403,8 +399,8 @@ const TABLE = (() => {
     o += `<g transform="matrix(0 1 ${ex / s} ${ey / s} ${x + s} ${y})"><rect x="${rr * .6}" y="0" width="${s - rr * 1.2}" height="${s}" fill="url(#dieRight)"/>${pipsAt(right, s, .8)}</g>`;
     o += MAT ? `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${rr}" fill="url(#dieTop)"/>` +
          `<g transform="translate(${x} ${y})">${pipsAt(n, s, 1)}</g><rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${rr}" fill="url(#gloss)"/>`
-      : `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${rr}" fill="url(#dieTop)" stroke="rgba(0,0,0,.1)" stroke-width=".4"/>` +
-         `<rect x="${x + .8}" y="${y + .6}" width="${s - 1.6}" height="${s - 1.6}" rx="${rr - .6}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".7"/>` +
+      : `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${rr}" fill="url(#dieTop)" stroke="${CL.die.topLine}" stroke-width=".4"/>` +
+         `<rect x="${x + .8}" y="${y + .6}" width="${s - 1.6}" height="${s - 1.6}" rx="${rr - .6}" fill="none" stroke="${CL.die.innerRing}" stroke-width=".7"/>` +
          `<g transform="translate(${x} ${y})">${pipsAt(n, s, 1)}</g>`;
     return o;
   }
@@ -630,18 +626,18 @@ const TABLE = (() => {
     constructor(svg) {
       svg.setAttribute('viewBox', '-14 -14 368 368');   // a margin round the table for each player's total under their name
       svg.innerHTML = `<defs>
-          <linearGradient id="jade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#127a5b"/><stop offset="1" stop-color="#0d6649"/></linearGradient>
-          <radialGradient id="dieTop" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f6f5f0"/><stop offset="1" stop-color="#e9e8e1"/></radialGradient>
-          <linearGradient id="dieNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecebe4"/><stop offset="1" stop-color="#d3d1c8"/></linearGradient>
-          <linearGradient id="dieRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d7ce"/><stop offset="1" stop-color="#c3c1b7"/></linearGradient>
-          <radialGradient id="pipDark" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#000"/><stop offset=".75" stop-color="#1b1b1b"/><stop offset="1" stop-color="#5a5a5a"/></radialGradient>
-          <radialGradient id="pipRed" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#9e0d14"/><stop offset=".75" stop-color="#c8141c"/><stop offset="1" stop-color="#e86a6e"/></radialGradient>
-          <linearGradient id="jadePale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ddd5"/><stop offset="1" stop-color="#bed4cb"/></linearGradient>
-          <linearGradient id="jadeLite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb89c"/><stop offset="1" stop-color="#5aa58a"/></linearGradient>
+          <linearGradient id="jade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CL.back.jade[0]}"/><stop offset="1" stop-color="${CL.back.jade[1]}"/></linearGradient>
+          <radialGradient id="dieTop" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${CL.die.top[0]}"/><stop offset=".7" stop-color="${CL.die.top[1]}"/><stop offset="1" stop-color="${CL.die.top[2]}"/></radialGradient>
+          <linearGradient id="dieNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CL.die.near[0]}"/><stop offset="1" stop-color="${CL.die.near[1]}"/></linearGradient>
+          <linearGradient id="dieRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CL.die.right[0]}"/><stop offset="1" stop-color="${CL.die.right[1]}"/></linearGradient>
+          <radialGradient id="pipDark" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="${CL.pips.dark[0]}"/><stop offset=".75" stop-color="${CL.pips.dark[1]}"/><stop offset="1" stop-color="${CL.pips.dark[2]}"/></radialGradient>
+          <radialGradient id="pipRed" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="${CL.pips.red[0]}"/><stop offset=".75" stop-color="${CL.pips.red[1]}"/><stop offset="1" stop-color="${CL.pips.red[2]}"/></radialGradient>
+          <linearGradient id="jadePale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CL.faded.top[0]}"/><stop offset="1" stop-color="${CL.faded.top[1]}"/></linearGradient>
+          <linearGradient id="jadeLite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CL.lit.top[0]}"/><stop offset="1" stop-color="${CL.lit.top[1]}"/></linearGradient>
           <!-- the deal arrow's line, dark grey (--muted): its tail fades out, the head end solid (in the arrow's own units, so it turns with it) -->
           <linearGradient id="dealTail" gradientUnits="userSpaceOnUse" x1="-16" y1="0" x2="4" y2="0"><stop offset="0" stop-color="#6a6a6a" stop-opacity="0"/><stop offset="1" stop-color="#6a6a6a"/></linearGradient>
-          <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4f0d7" stop-opacity=".16"/><stop offset=".35" stop-color="#b4f0d7" stop-opacity=".06"/><stop offset="1" stop-color="#b4f0d7" stop-opacity="0"/></linearGradient>
-          <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f5"/></linearGradient>
+          <linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CL.back.gleam.color}" stop-opacity="${CL.back.gleam.opacity[0]}"/><stop offset=".35" stop-color="${CL.back.gleam.color}" stop-opacity="${CL.back.gleam.opacity[1]}"/><stop offset="1" stop-color="${CL.back.gleam.color}" stop-opacity="0"/></linearGradient>
+          <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CL.face.ivory[0]}"/><stop offset="1" stop-color="${CL.face.ivory[1]}"/></linearGradient>
           <!-- a material's sheen across a face-up top (setMaterial) -->
           <linearGradient id="gloss" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".001" stop-color="#fff" stop-opacity=".5"/><stop offset=".34" stop-color="#fff" stop-opacity=".12"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>
         </defs><g class="zoom"><g class="walls"></g><g class="over"></g><g class="reach"></g></g><g class="over fixed"></g>`;
@@ -861,8 +857,8 @@ const TABLE = (() => {
       // a tile's colour at depth z (f: how far through the tile, from its green back on top to its ivory)
       // (tone: a lit stack, the ones being counted, is the same stone lightened; a faded wall, not the one being
       // broken, is washed most of the way into the table, with no shadow)
-      const col = (f, z) => { const c = hexMix(profile(MAT.prof, 1 - f), MAT.shade, .05 + .17 * z / total);
-        return tone === 'lite' ? hexMix(c, '#ffffff', .3) : tone === 'pale' ? hexMix(c, '#f1f0ec', .72) : c; };
+      const col = (f, z) => { const c = hexMix(profile(MAT.prof, 1 - f), MAT.shade, MAT.shadeAmount[0] + MAT.shadeAmount[1] * z / total);
+        return tone === 'lite' ? hexMix(c, MAT.lit.mix, MAT.lit.amount) : tone === 'pale' ? hexMix(c, MAT.faded.mix, MAT.faded.amount) : c; };
       const grad = (layer, za, zb, down) => {
         const id = `wg-${MAT_NAME}${tone}-${w}x${h}-${layer}-${down ? 'v' : 'h'}`;
         if (!this.svg.getElementById(id)) {
@@ -884,9 +880,9 @@ const TABLE = (() => {
         const [p1, p2] = [[x + w + E[0] * za, y + rr + E[1] * za], [x + w + E[0] * zb, y + rr + E[1] * zb]];
         const right = `M${p1[0].toFixed(2)},${p1[1].toFixed(2)}L${p2[0].toFixed(2)},${p2[1].toFixed(2)}L${p2[0].toFixed(2)},${(p2[1] + h - 2 * rr).toFixed(2)}L${p1[0].toFixed(2)},${(p1[1] + h - 2 * rr).toFixed(2)}Z`;
         // (the faces their own shades, as faceShades: the bottom a little darker, the right clearly)
-        const k = tone === 'pale' ? .3 : 1;   // (a faded wall: its faces' shades faded with it)
-        o += `<path class="${layer}" d="${hullOf(za, zb)}" fill="${grad(layer, za, zb, true)}"/><path class="${layer}" d="${hullOf(za, zb)}" fill="rgba(20,32,26,${.03 * k})"/>` +
-          `<path class="${layer}" d="${right}" fill="${grad(layer, za, zb, false)}"/><path class="${layer}" d="${right}" fill="rgba(20,32,26,${.09 * k})"/>`;
+        const k = tone === 'pale' ? MAT.faded.faceShadeScale : 1;   // (a faded wall: its faces' shades faded with it)
+        o += `<path class="${layer}" d="${hullOf(za, zb)}" fill="${grad(layer, za, zb, true)}"/><path class="${layer}" d="${hullOf(za, zb)}" fill="rgba(20,32,26,${MAT.wallShade.bottom * k})"/>` +
+          `<path class="${layer}" d="${right}" fill="${grad(layer, za, zb, false)}"/><path class="${layer}" d="${right}" fill="rgba(20,32,26,${MAT.wallShade.right * k})"/>`;
       }
       return o;
     }
@@ -899,9 +895,9 @@ const TABLE = (() => {
       const top = MAT && !FINE && MAT.small ? MAT.small : MAT;   // (the steps' smaller tiles may have gentler tops)
       if (MAT) { set('jade', top.jade); set('ivory', MAT.ivory); gl[0].setAttribute('stop-opacity', top.gleam[0]); gl[1].setAttribute('stop-opacity', top.gleam[1]);
         const g = this.svg.querySelectorAll('#gloss stop'); g[1].setAttribute('stop-opacity', MAT.gloss); g[2].setAttribute('stop-opacity', MAT.gloss * .25); }
-      else { set('jade', ['#127a5b', '#0d6649']); set('ivory', ['#ffffff', '#f7f7f5']); gl[0].setAttribute('stop-opacity', .16); gl[1].setAttribute('stop-opacity', .06); }
+      else { set('jade', CL.back.jade); set('ivory', CL.face.ivory); gl[0].setAttribute('stop-opacity', CL.back.gleam.opacity[0]); gl[1].setAttribute('stop-opacity', CL.back.gleam.opacity[1]); }
       // the dice's side faces: the material's (the right face clearly darker than the near one), or as they were
-      set('dieNear', MAT ? MAT.die.near : ['#ecebe4', '#d3d1c8']); set('dieRight', MAT ? MAT.die.right : ['#d9d7ce', '#c3c1b7']);
+      set('dieNear', (MAT || CL).die.near); set('dieRight', (MAT || CL).die.right);
     }
     render(step, sub, dice, o = {}) {
       FINE = !!o.spread;   // (the starting screen: its heap is drawn close up)
