@@ -448,7 +448,7 @@ p.after { margin-top: 14px; }
   .intro p { width: 320px; font-size: 18px; line-height: 22px; }
   .fab { right: 28px; bottom: 28px; }
   .panel.stepview .fab { bottom: 96px; }
-  .pane { padding: 20px 28px 32px; }
+  .pane { padding: 20px 40px 32px 28px; }   /* (40 on the right, so the cards stop short of the window's edge) */
   /* the steps sit in the middle of the window, top to bottom (from the top once they're taller than it) */
   #timeline { display: flex; flex-direction: column; }
   #timeline { padding-bottom: 32px; }   /* (no floating switch here for now, so no room kept for it) */
@@ -529,6 +529,17 @@ p.after { margin-top: 14px; }
   html:not(.native) .app.start .panel { flex: none; }
   html:not(.native) .app.start .visual.bare { width: 100vw; }
   html:not(.native) .panel::before { top: 0; }
+}
+/* ═════════ iPad upright (and other wide upright screens under 860px) ═════════
+   The phone's rules, without its 465px cap: the picture as big as it can be while the tallest step card (Roll the
+   dice, about 172px at these widths, under 12px of space) still fits whole below it, and still never so big that
+   North and South come within 16px of the sides */
+@media (min-width: 600px) and (max-width: 859px) and (orientation: portrait) {
+  .visual.bare { --pic: min(100dvh - 260px, 87.2vw + 67px); }
+  html:not(.native) .app { --pich: calc(min(100dvh - 260px, 87.2vw + 67px) + env(safe-area-inset-top)); }
+  /* Replay as the players' names here (--lf, capped at 16px), level with East · Dealer's */
+  .visual.bare .here .pp.word { font-size: var(--lf, 12px); }
+  .visual.bare .here { bottom: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app.arrive .intro .copy > * { animation: none; }
