@@ -546,6 +546,11 @@ p.after { margin-top: 14px; }
   .visual.bare .here .pp.word { font-size: var(--lf, 12px); }
   .visual.bare .here { bottom: 7px; }
 }
+/* the starting screen on an upright tablet: the name, line and Get started just under the heap (it reaches about 68%
+   of the screen's height down) instead of at the foot of the tall screen */
+@media (orientation: portrait) and (min-width: 600px) {
+  .intro .copy { top: 72dvh; bottom: auto; }
+}
 @media (prefers-reduced-motion: reduce) {
   .app.arrive .intro .copy > * { animation: none; }
   .wall, .stk, .vrow .full { transition: none; }
