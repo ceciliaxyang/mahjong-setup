@@ -114,7 +114,7 @@ const table = new TABLE.TableView(svg);
 // the names' size, for Replay to match: style.css)
 // On desktop the steps' table also leaves room under it for the wall's caption (table.js: "18 across × 2 high"), which
 // hangs about 6 to 33 of the table's 368 units below it, growing with it: at least 36px between it and the bottom (--cb)
-const DESKTOP = matchMedia('(min-width: 860px)');
+const DESKTOP = matchMedia('(min-width: 860px) and (min-height: 521px), (min-width: 860px) and (orientation: portrait)');   // (not a big phone on its side: style.css)
 function captionRoom() {
   const v = $('.visual').getBoundingClientRect();
   if (!DESKTOP.matches || !v.height) return;
