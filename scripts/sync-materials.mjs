@@ -38,7 +38,32 @@ const flat = (obj, pre, out) => {
   }
   return out;
 };
-const block = (sel, m) => `${sel} {\n${flat(m, '--tm', []).map(([n, v]) => `  ${n}: ${v};`).join('\n')}\n}`;
+// A tile's side seen straight from above (Coach's view: only the side facing down shows) as BANDS flat colours, top
+// (next to the face) first: --tm-up-1 … for a face-up tile, --tm-down-1 … for a face-down one. Worked out the way
+// Mahjong Setup's drawing does it (js/table.js refine and faceShades): the ombre through the thickness, darkened
+// toward the table, plus the face's own shade for a face pointing down. A banded style (classic) gives its flat
+// layers: the white body for two thirds of the thickness, then the green back.
+const BANDS = 10;
+const hexMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const profile = (stops, v) => { for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) { const [v0, c0] = stops[i - 1], [v1, c1] = stops[i]; return hexMix(c0, c1, (v - v0) / (v1 - v0)); } return stops[stops.length - 1][1]; };
+const rgbOf = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (m) { const [r, g, b] = m[1].split(',').map(Number); return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''); } return c; };
+function bands(m, down) {
+  const s = m.sides, out = [];
+  for (let j = 0; j < BANDS; j++) {
+    const f = (j + .5) / BANDS;   // how far down the side, from the face (0) to the table (1)
+    if (s.style === 'ombre') {
+      const at = down ? 1 - f : f;   // face down: its green back is next to what we see as its top
+      let c = hexMix(profile(s.ombre, at), s.shadeToward, s.shadeAmount[0] + s.shadeAmount[1] * f);
+      c = hexMix(c, rgbOf(s.faceShade.color), s.faceShade.base + s.faceShade.pointingDown);
+      out.push(c);
+    } else out.push(down ? (f < 1 / 3 ? s.greenFaceDown : s.white) : (f < 2 / 3 ? s.white : s.greenFaceUp));
+  }
+  return out;
+}
+const block = (sel, m) => `${sel} {\n${[...flat(m, '--tm', []),
+  ...bands(m, false).map((c, i) => [`--tm-up-${i + 1}`, c]), ...bands(m, true).map((c, i) => [`--tm-down-${i + 1}`, c])]
+  .map(([n, v]) => `  ${n}: ${v};`).join('\n')}\n}`;
 const coachCss = `/* Tile and dice styles, ${NOTE}.\n   Styles: ${Object.entries(data.materials).map(([k, m]) => `${k} (${m.name})`).join(', ')}. Default: ${data.default}. */\n` +
   [block(`:root, [data-tile-material="${data.default}"]`, data.materials[data.default]),
    ...Object.entries(data.materials).filter(([k]) => k !== data.default).map(([k, m]) => block(`[data-tile-material="${k}"]`, m))].join('\n\n') + '\n';
