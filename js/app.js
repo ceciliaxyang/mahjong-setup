@@ -536,7 +536,7 @@ if (resuming) {
   // (opened straight on the step, without gliding there from the starting screen's layout: style.css .instant)
   const app = $('.app'); app.classList.add('instant'); app.classList.remove('start', 'arrive');
   render(); app.getBoundingClientRect();
-  requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('instant')));
+  setTimeout(() => app.classList.remove('instant'), 100);   // (a timer, not a frame: frames wait while a page is hidden)
   picture(state.step); stayAwake();
 } else { render(); intro(); }
 // Safari draws text in an svg in the fallback font if the web font arrives after it, and doesn't redraw it when the
