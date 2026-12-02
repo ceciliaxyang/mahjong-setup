@@ -567,6 +567,10 @@ p.after { margin-top: 14px; }
   .app:not(.start) .lead { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
   .lead > .copy { min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; }
   .lead .btn { margin-top: 28px; margin-bottom: 36px; }   /* (inside, so it folds away too) */
+  /* the steps fade out into the beige at the bottom of the screen (scrolled up, each comes clear of it); gone once a step starts */
+  .lead::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; height: calc(160px + env(safe-area-inset-bottom));
+                 background: linear-gradient(rgba(244, 242, 236, 0), var(--beige) 85%); pointer-events: none; transition: opacity .4s var(--ease); }
+  .app:not(.start) .lead::after { opacity: 0; }
   .app.arrive.start .tl { animation: copyIn .8s cubic-bezier(.2, .7, .2, 1) .56s both; }
 }
 @media (prefers-reduced-motion: reduce) {
