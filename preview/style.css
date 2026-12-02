@@ -572,11 +572,10 @@ p.after { margin-top: 14px; }
   .app:not(.start) .lead { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
   .lead > .copy { min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; }
   .lead .btn { margin-top: 28px; margin-bottom: 36px; }   /* (inside, so it folds away too) */
-  /* the steps fade out into the beige at the bottom of the screen (scrolled up, each comes clear of it); gone once a step starts */
-  /* (Safari puts a fixed bottom: 0 at the top of its floating address bar: the fade reaches on down under the bar, solid there) */
-  .lead::after { content: ""; position: fixed; left: 0; right: 0; bottom: calc(100dvh - 100lvh); z-index: 2; height: calc(110px + 100lvh - 100dvh);
-                 background: linear-gradient(rgba(244, 242, 236, 0), var(--beige) 110px); pointer-events: none; transition: opacity .4s var(--ease); }
-  .app:not(.start) .lead::after { opacity: 0; }
+  /* the steps fade out after the first two (the list itself, not the screen's edge: Safari's floating bar moves that);
+     the rest come in as a step starts */
+  .app.start .tl { max-height: 250px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 100px, transparent 250px); mask-image: linear-gradient(#000 100px, transparent 250px); }
+  .app.start #timeline { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
   .app.arrive.start .tl { animation: copyIn .8s cubic-bezier(.2, .7, .2, 1) .56s both; }
 }
 @media (prefers-reduced-motion: reduce) {
