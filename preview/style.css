@@ -592,10 +592,11 @@ p.after { margin-top: 14px; }
   .lead { display: grid; grid-template-rows: 1fr; margin-top: auto; transition: grid-template-rows .6s var(--ease), opacity .3s var(--ease); }
   .app:not(.start) .lead { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
   .app.start #timeline > .tl { margin-top: 0; }   /* (the words and the steps centred together) */
-  /* centred as it looks, not as a box: the list's last 150 fade out, so the group sits that much lower, by half of it
+  /* centred as it looks, not as a box: the list fades out after step 3, so the group sits lower, centring the title to step 3
      (only while starting: as a step starts it glides back up with the words folding away) */
   .lead, #timeline > .tl { position: relative; top: 0; transition: top .6s var(--ease), grid-template-rows .6s var(--ease), opacity .3s var(--ease); }
-  .app.start .lead, .app.start #timeline > .tl { top: 64px; }
+  .app.start .lead, .app.start #timeline > .tl { top: 62px; }   /* (the title's top as far from the window's top as step 3, the last clear one, is from its bottom) */
+  .app.start #dev-open { display: none; }   /* (the hidden developer-settings spot: not in the starting screen's centring) */
   .lead > .copy { min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding-left: var(--lead-in, 16px); }
   .lead h1 { white-space: normal; font-size: 96px; line-height: .96; }
   .lead p { width: 310px; font-size: 16px; line-height: 18px; }
