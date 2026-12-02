@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<base href="/mahjong-setup/">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f7">
+<title>An interactive guide to setting up Mahjong</title>
+<meta name="description" content="A simple interactive guide to setting up a real mahjong game: building the wall, rolling the dice, breaking the wall and dealing.">
+<!-- search engines: this address is the page's one true address -->
+<link rel="canonical" href="https://ceciliayang.com/mahjong-setup/">
+<!-- link preview: face-up tiles scattered on the table (og-image.png, our own copy of the picture Mahjong Coach uses) -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ceciliayang.com/mahjong-setup/">
+<meta property="og:title" content="Mahjong Setup">
+<meta property="og:description" content="A simple interactive guide to setting up a real game of Hong Kong mahjong.">
+<meta property="og:image" content="https://ceciliayang.com/mahjong-setup/og-image.png">
+<meta property="og:image:secure_url" content="https://ceciliayang.com/mahjong-setup/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Face-up mahjong tiles scattered across a table.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ceciliayang.com/mahjong-setup/og-image.png">
+<!-- icons: drawn in design/icons.html, exported by scripts/export-icons.sh -->
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- tile characters: LXGW WenKai TC, as in Mahjong Coach -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Klee+One:wght@600&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC%E7%A2%B0%E6%A7%93%E5%90%83%E4%B8%9C%E5%8F%91%E5%85%B0%E6%9D%A0%E8%90%AC">
+<!-- the starting screen's title and the step titles: Instrument Serif, as in Figma, and the counts and caption on the table -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
+<link rel="stylesheet" href="preview/style.css">
+</head>
+<body>
+<main class="app start arrive">
+  <section class="visual bare" aria-label="The table">
+    <div class="here" id="here"><button class="pp" id="pp" aria-label="Pause"></button></div>
+    <svg id="table" role="img" aria-label="Top-down view of the mahjong table for this step"></svg>
+    <!-- the starting screen: the tiles close up, then the name, a line on what this is, and Get started -->
+    <div class="intro" id="intro">
+      <div class="copy">
+        <h1>Mahjong Setup</h1>
+        <p>Step-by-step instructions for setting up a game of Hong&nbsp;Kong&nbsp;mahjong</p>   <!-- (&nbsp;: the last line always keeps all three words) -->
+        <button class="btn" id="go">Get started</button>
+      </div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="pane" id="timeline" aria-label="All the steps">
+      <!-- phone, upright: the starting screen's words sit here, above the steps (app.js moves them in) -->
+      <div class="lead" id="lead"></div>
+    </div>
+    <div class="pane" id="detail" aria-label="One step"></div>
+    <!-- switches between the two views -->
+    <div class="fab" id="fab" role="group" aria-label="View">
+      <button data-act="view" data-arg="0" aria-label="All steps"></button>
+      <button data-act="view" data-arg="1" aria-label="Step by step"></button>
+    </div>
+  </section>
+  <!-- developer settings (app.js) -->
+  <dialog class="dev" id="dev" aria-labelledby="dev-title">
+    <form method="dialog">
+      <h2 id="dev-title">Developer settings</h2>
+      <p>Kept on this device.</p>
+      <fieldset>
+        <legend>Steps</legend>
+        <label><input type="radio" name="steps" value="cards"> Cards</label>
+        <label><input type="radio" name="steps" value="timeline"> Timeline</label>
+      </fieldset>
+      <fieldset>
+        <legend>Tiles</legend>
+        <label><input type="radio" name="tiles" value="stone"> Translucent stone</label>
+        <label><input type="radio" name="tiles" value="current"> Current</label>
+      </fieldset>
+      <button class="btn">Done</button>
+    </form>
+  </dialog>
+</main>
+<script src="js/content.js"></script>
+<script src="js/tiles.js"></script>
+<!-- the tile styles, shared with the other Mahjong projects (design/tile-materials.json) -->
+<script src="js/tile-materials.js"></script>
+<script src="js/table.js"></script>
+<script src="js/anim.js"></script>
+<script src="js/shuffle.js"></script>
+<script src="preview/app.js"></script>
+</body>
+</html>
