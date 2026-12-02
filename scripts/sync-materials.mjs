@@ -2,7 +2,7 @@
 //   node scripts/sync-materials.mjs            writes js/tile-materials.js (Mahjong Setup) and Mahjong Coach's
 //                                              css/tile-materials.css
 //   node scripts/sync-materials.mjs --check    changes nothing; says which copy is out of date (and exits 1 if any)
-//   --coach <folder>                           Mahjong Coach's folder (default: ~/Desktop/portfolio/mahjong-coach)
+//   --coach <folder>                           Mahjong Coach's folder (default: ~/Desktop/mahjong-coach)
 // Never edit the two generated files by hand: change the JSON, then run this.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -14,7 +14,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const CHECK = args.includes('--check');
 const ci = args.indexOf('--coach');
-const COACH = ci >= 0 ? args[ci + 1] : join(homedir(), 'Desktop/portfolio/mahjong-coach');
+const COACH = ci >= 0 ? args[ci + 1] : join(homedir(), 'Desktop/mahjong-coach');
 
 const SRC = 'design/tile-materials.json';
 const data = JSON.parse(readFileSync(join(ROOT, SRC), 'utf8'));
