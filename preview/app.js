@@ -458,8 +458,8 @@ function intro() {
 // Get started, or a step tapped on the starting screen (a phone: the steps are under the words there): the tiles
 // stop mixing and glide into that step's picture, which then plays
 $('#go').addEventListener('click', () => begin(0));
-// where the starting screen's words go: over the steps on a phone held upright, over the tiles otherwise
-const LEAD = matchMedia('(max-width: 859px) and (orientation: portrait)');
+// where the starting screen's words go: over the steps on a phone held upright and on desktop, over the tiles on a phone held sideways
+const LEAD = matchMedia('(max-width: 859px) and (orientation: portrait), (min-width: 860px) and (min-height: 521px)');
 const placeCopy = () => (LEAD.matches ? $('#lead') : $('#intro')).appendChild($('.copy'));
 placeCopy(); LEAD.addEventListener('change', placeCopy);
 function begin(first) {

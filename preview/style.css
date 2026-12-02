@@ -578,6 +578,27 @@ p.after { margin-top: 14px; }
   .app.start #timeline { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
   .app.arrive.start .tl { animation: copyIn .8s cubic-bezier(.2, .7, .2, 1) .56s both; }
 }
+/* desktop: the same, as in Figma (Mahjong Setup · Desktop · 2 Roll the dice) but on the steps screen's grid: the
+   steps' column (440 on the right, the margins on wide windows) holds the name, the line, Get started and the steps
+   (fading), left-aligned with the steps' numbers, the group in the middle top to bottom; the heap fills the picture
+   on its left, close up, running out past the window's left edge */
+@media (min-width: 860px) and (min-height: 521px) {
+  .app.start { padding-left: max(0px, (100% - 1440px) / 2); padding-right: max(0px, (100% - 1440px) / 2); }
+  .app.start .panel { width: 440px; }
+  .app.start .visual.bare { overflow: visible; }   /* (the panel, after it and on beige, covers any tiles running under it) */
+  .app.start .visual.bare > svg { top: -35dvh; left: calc(100% - 60px - 170dvh); width: 170dvh; height: 170dvh; }
+  .app.start #timeline { opacity: 1; pointer-events: auto; }
+  .app.start .hrow { display: none; }
+  .lead { display: grid; grid-template-rows: 1fr; margin-top: auto; transition: grid-template-rows .6s var(--ease), opacity .3s var(--ease); }
+  .app:not(.start) .lead { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+  .app.start #timeline > .tl { margin-top: 0; }   /* (the words and the steps centred together) */
+  .lead > .copy { min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding-left: var(--lead-in, 16px); }
+  .lead h1 { white-space: normal; font-size: 96px; line-height: .96; }
+  .lead p { width: 310px; font-size: 16px; line-height: 18px; }
+  .lead .btn { margin-top: 28px; margin-bottom: 72px; }
+  .app.start .tl { max-height: 250px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 100px, transparent 250px); mask-image: linear-gradient(#000 100px, transparent 250px); }
+  .app.arrive.start .tl { animation: copyIn .8s cubic-bezier(.2, .7, .2, 1) .56s both; }
+}
 @media (prefers-reduced-motion: reduce) {
   .app.arrive .copy > * { animation: none; }
   .wall, .stk, .vrow .full { transition: none; }
