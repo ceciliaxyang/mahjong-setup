@@ -562,6 +562,9 @@ p.after { margin-top: 14px; }
   html:not(.native):has(.app.start), html:not(.native):has(.app.start) body { height: auto; overflow: visible; }
   html:not(.native) .app.start { height: auto; overflow: visible; }
   .app.start #timeline { opacity: 1; pointer-events: auto; }
+  /* the whole starting screen scrolls as one page (the picture isn't pinned until a step starts), so the name never slides under the tiles */
+  html:not(.native) .app.start .visual { position: relative; }
+  html:not(.native) .app.start .panel::before { display: none; }
   .app.start .hrow { display: none; }
   .lead { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .6s var(--ease), opacity .3s var(--ease); }
   .app:not(.start) .lead { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
