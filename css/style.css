@@ -555,6 +555,7 @@ p.after { margin-top: 14px; }
    a line on what this is and Get started above the steps (all closed), as in Figma (Mahjong Setup · Mobile · 1.1 Build
    the wall). Get started or a step starts its picture; the words fold away as the steps move up */
 .lead { display: none; }
+.app.instant, .app.instant * { transition: none !important; }   /* (picking up where you left off: app.js) */
 @media (max-width: 859px) and (orientation: portrait) {
   .app.start .visual.bare { height: calc(var(--pic) + env(safe-area-inset-top)); min-height: 0; }
   /* the heap's lowest tiles (171dvh down the drawing) about 30 above the picture's bottom edge, as in Figma */

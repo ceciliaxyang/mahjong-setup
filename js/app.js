@@ -18,12 +18,16 @@ const HAPTIC_ACTS = { hand: false, pick: false, next: false, prev: false, total:
 /* ═════════ state ═════════ */
 // hand: which hand of the game this is; prev: who won the last one (so the steps can say who deals now)
 // dealerSeat: where the dealer sits, seen from the phone holder (0 them, 1 on their right, 2 opposite, 3 on their left)
-const state = { step: 0, view: 0, dice: [3, 5, 2], winner: null, hand: 1, prev: null, dealerSeat: 0 };
+const state = { step: 0, view: 0, dice: [3, 5, 2], winner: null, hand: 1, prev: null, dealerSeat: 0, begun: false };   // begun: a setup is under way (Get started or a step tapped)
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved) Object.assign(state, { step: saved.step || 0, view: 0, dice: saved.dice || state.dice, winner: null, hand: saved.hand || 1, prev: saved.prev ?? null, dealerSeat: saved.dealerSeat || 0 });
+  if (saved) Object.assign(state, { begun: !!saved.begun, step: saved.step || 0, view: 0, dice: saved.dice || state.dice, winner: null, hand: saved.hand || 1, prev: saved.prev ?? null, dealerSeat: saved.dealerSeat || 0 });
 } catch (e) { /* start fresh */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: progress just isn't kept */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...state, at: Date.now() })); } catch (e) { /* storage blocked: progress just isn't kept */ } };
+// Picking up where you left off: opened again within RESUME_MS of the last move in a setup (the app closed, the page
+// reloaded), it goes straight back to that step, same hand, dealer and dice; any later, the starting screen as usual
+const RESUME_MS = 3 * 60 * 60 * 1000;
+const resuming = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); return !!(s && s.begun && s.at && Date.now() - s.at < RESUME_MS); } catch (e) { return false; } })();
 
 const total = () => state.dice[0] + state.dice[1] + state.dice[2];
 const diceFor = t => { const a = Math.min(6, t - 2), b = Math.min(6, t - a - 1); return [a, b, t - a - b]; };
@@ -455,6 +459,15 @@ function intro() {
     }, 4800),
   ];
 }
+// The screen stays on during a setup (hands are full of tiles): on the website, a wake lock once a setup begins, taken
+// again whenever the page comes back into view (the browser lets it go when it's hidden). The iPhone app keeps the
+// screen on by itself while it's open (ios/App/App/SceneDelegate.swift)
+let wake = null;
+function stayAwake() {
+  if (NATIVE || !navigator.wakeLock || wake || document.visibilityState !== 'visible') return;
+  navigator.wakeLock.request('screen').then(w => { wake = w; w.addEventListener('release', () => { wake = null; }); }, () => {});
+}
+document.addEventListener('visibilitychange', () => { if (!starting()) stayAwake(); });
 // Get started, or a step tapped on the starting screen (a phone: the steps are under the words there): the tiles
 // stop mixing and glide into that step's picture, which then plays
 $('#go').addEventListener('click', () => begin(0));
@@ -471,7 +484,7 @@ function begin(first) {
   if (mixing) mixing.stop(); mixing = null;
   svg.classList.remove('pushing'); if (!waitFlip) svg.classList.remove('faceup'); $('.app').classList.remove('arrive');
   // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
-  Object.assign(state, { step: first, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
+  Object.assign(state, { begun: true, step: first, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
   shut = false; save(); render();
   $('.app').classList.remove('start');
   // the tiles glide into the first step's heap as the picture settles, then the wall gets built
@@ -483,6 +496,7 @@ function begin(first) {
   }
   else picture(first, 'glide');
   render();   // (now off the starting screen: the step opens)
+  stayAwake();
   scrollToTop(scroller());
 }
 
@@ -517,8 +531,14 @@ $('#dev').addEventListener('change', e => {
   if (e.target.name === 'tiles') location.reload(); else applyDev();
 });
 
-render();
-intro();
+if (resuming) {
+  // straight back to the step: no starting screen
+  // (opened straight on the step, without gliding there from the starting screen's layout: style.css .instant)
+  const app = $('.app'); app.classList.add('instant'); app.classList.remove('start', 'arrive');
+  render(); app.getBoundingClientRect();
+  requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('instant')));
+  picture(state.step); stayAwake();
+} else { render(); intro(); }
 // Safari draws text in an svg in the fallback font if the web font arrives after it, and doesn't redraw it when the
 // font comes in: once Instrument Serif (the counts and the caption on the table) has loaded, every bit of the table's
 // text is laid out again (style.css: a property that changes nothing visible, so it has to be redone)
