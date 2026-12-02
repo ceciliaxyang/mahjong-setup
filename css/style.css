@@ -96,17 +96,17 @@ html:has(.app.start) body { background: var(--beige); }
 /* opening the page: it starts blank (just the beige); first the name, line and Get started slide up in from the bottom one
    after another, fading in, then the tiles spill in from the top, one by one (app.js: spill). (.arrive comes off once the
    words are in: app.js) */
-.app.arrive .intro .copy > * { animation: copyIn .8s cubic-bezier(.2, .7, .2, 1) .2s both; }
-.app.arrive .intro .copy > p { animation-delay: .32s; }
-.app.arrive .intro .copy > .btn { animation-delay: .44s; }
+.app.arrive .copy > * { animation: copyIn .8s cubic-bezier(.2, .7, .2, 1) .2s both; }
+.app.arrive .copy > p { animation-delay: .32s; }
+.app.arrive .copy > .btn { animation-delay: .44s; }
 @keyframes copyIn { from { opacity: 0; translate: 0 32px; } }
 .app.start .intro { transition: opacity .5s var(--ease); }
 .intro .copy { position: absolute; left: 0; right: 0; bottom: calc(51px + env(safe-area-inset-bottom)); display: flex; flex-direction: column;
                align-items: center; text-align: center; }
-.intro h1 { font-family: "Instrument Serif", Georgia, serif; font-size: min(72px, 18vw); line-height: .96; font-weight: 400; letter-spacing: -.04em;
+.copy h1 { font-family: "Instrument Serif", Georgia, serif; font-size: min(72px, 18vw); line-height: .96; font-weight: 400; letter-spacing: -.04em;
             color: var(--title-green); white-space: nowrap; }
-.intro p { margin-top: 12px; width: min(300px, calc(100% - 48px));   /* wide enough for two lines */ font-size: 16px; line-height: 18px; letter-spacing: 0; color: #6c6c6c; }
-.intro .btn { flex: none; margin-top: 32px; padding: 14px 40px; min-width: 168px; font-size: 16px; line-height: 20px; font-weight: 500;
+.copy p { margin-top: 12px; width: min(300px, calc(100% - 48px));   /* wide enough for two lines */ font-size: 16px; line-height: 18px; letter-spacing: 0; color: #6c6c6c; }
+.copy .btn { flex: none; margin-top: 32px; padding: 14px 40px; min-width: 168px; font-size: 16px; line-height: 20px; font-weight: 500;
               color: #fff; pointer-events: auto; }
 
 /* the two views: the whole timeline, or one step at a time */
@@ -449,8 +449,8 @@ p.after { margin-top: 14px; }
   .app.start .panel { width: 0; box-shadow: none; }
   .panel > .pane { min-width: 440px; }   /* the steps keep their width while the panel slides open */
   .intro .copy { bottom: 64px; }
-  .intro h1 { font-size: 96px; }
-  .intro p { width: 320px; font-size: 18px; line-height: 22px; }
+  .copy h1 { font-size: 96px; }
+  .copy p { width: 320px; font-size: 18px; line-height: 22px; }
   .fab { right: 28px; bottom: 28px; }
   .panel.stepview .fab { bottom: 96px; }
   .pane { padding: 20px 40px 32px 28px; }   /* (40 on the right, so the cards stop short of the window's edge) */
@@ -502,9 +502,9 @@ p.after { margin-top: 14px; }
     left: calc(94.25vw - 393px - 24px - 0.92 * 340dvh); -webkit-mask-image: none; mask-image: none; }
   .app.start .panel { width: 0; flex: none; }
   .intro .copy { top: 40px; bottom: 0; left: auto; width: 393px; right: max(5.75vw, env(safe-area-inset-right)); justify-content: center; }   /* (393 wide, as Figma: on a smaller phone it keeps its width and the heap gives way) */
-  .intro h1 { font-size: 72px; }
-  .intro p { width: 310px; font-size: 16px; line-height: 18px; }
-  .intro .btn { margin-top: 32px; }
+  .copy h1 { font-size: 72px; }
+  .copy p { width: 310px; font-size: 16px; line-height: 18px; }
+  .copy .btn { margin-top: 32px; }
 }
 /* ═════════ phones: the page itself scrolls ═════════
    On a phone (upright or sideways) the steps scroll the page, not a box inside it, so Safari shrinks its address bar
@@ -551,8 +551,61 @@ p.after { margin-top: 14px; }
 @media (orientation: portrait) and (min-width: 600px) {
   .intro .copy { top: 72dvh; bottom: auto; }
 }
+/* phone, upright: the starting screen is the steps screen, with the heap of tiles close up in the picture and the name,
+   a line on what this is and Get started above the steps (all closed), as in Figma (Mahjong Setup · Mobile · 1.1 Build
+   the wall). Get started or a step starts its picture; the words fold away as the steps move up */
+.lead { display: none; }
+@media (max-width: 859px) and (orientation: portrait) {
+  .app.start .visual.bare { height: calc(var(--pic) + env(safe-area-inset-top)); min-height: 0; }
+  /* the heap's lowest tiles (171dvh down the drawing) about 30 above the picture's bottom edge, as in Figma */
+  .app.start .visual.bare > svg { top: calc(var(--pic) + env(safe-area-inset-top) + 10px - 171dvh); }
+  /* no edge under the tiles: the heap runs on a little past the picture, under the name (the words drawn over it) */
+  .app.start .visual.bare { overflow: clip visible; z-index: 0; }   /* (still cut at the sides: the drawing is far wider than the screen) */
+  html:not(.native):has(.app.start), html:not(.native):has(.app.start) body { height: auto; overflow: visible; }
+  html:not(.native) .app.start { height: auto; overflow: visible; }
+  .app.start #timeline { opacity: 1; pointer-events: auto; }
+  /* the whole starting screen scrolls as one page (the picture isn't pinned until a step starts), so the name never slides under the tiles */
+  html:not(.native) .app.start .visual { position: relative; }
+  html:not(.native) .app.start .panel::before { display: none; }
+  .app.start .hrow { display: none; }
+  .lead { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .6s var(--ease), opacity .3s var(--ease); }
+  .app:not(.start) .lead { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+  .lead > .copy { min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .lead .btn { margin-top: 28px; margin-bottom: 36px; }   /* (inside, so it folds away too) */
+  /* the steps fade out after the first two (the list itself, not the screen's edge: Safari's floating bar moves that);
+     the rest come in as a step starts */
+  .app.start .tl { max-height: 250px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 100px, transparent 250px); mask-image: linear-gradient(#000 100px, transparent 250px); }
+  .app.start #timeline { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .app.arrive.start .tl { animation: copyIn .8s cubic-bezier(.2, .7, .2, 1) .56s both; }
+}
+/* desktop: the same, as in Figma (Mahjong Setup · Desktop · 2 Roll the dice) but on the steps screen's grid: the
+   steps' column (440 on the right, the margins on wide windows) holds the name, the line, Get started and the steps
+   (fading), left-aligned with the steps' numbers, the group in the middle top to bottom; the heap fills the picture
+   on its left, close up, running out past the window's left edge */
+@media (min-width: 860px) and (min-height: 521px) {
+  .app.start { padding-left: max(0px, (100% - 1440px) / 2); padding-right: max(0px, (100% - 1440px) / 2); }
+  .app.start .panel { width: 440px; }
+  .app.start .visual.bare { overflow: visible; }   /* (the panel, after it and on beige, covers any tiles running under it) */
+  .app.start .visual.bare > svg { top: -65dvh; left: calc(100% - 60px - 219dvh); width: 230dvh; height: 230dvh; }   /* (the heap a third bigger than Figma's, its middle halfway down) */
+  .app.start #timeline { opacity: 1; pointer-events: auto; }
+  .app.start .hrow { display: none; }
+  .lead { display: grid; grid-template-rows: 1fr; margin-top: auto; transition: grid-template-rows .6s var(--ease), opacity .3s var(--ease); }
+  .app:not(.start) .lead { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+  .app.start #timeline > .tl { margin-top: 0; }   /* (the words and the steps centred together) */
+  /* centred as it looks, not as a box: the list fades out after step 3, so the group sits lower, centring the title to step 3
+     (only while starting: as a step starts it glides back up with the words folding away) */
+  .lead, #timeline > .tl { position: relative; top: 0; transition: top .6s var(--ease), grid-template-rows .6s var(--ease), opacity .3s var(--ease); }
+  .app.start .lead, .app.start #timeline > .tl { top: 62px; }   /* (the title's top as far from the window's top as step 3, the last clear one, is from its bottom) */
+  .app.start #dev-open { display: none; }   /* (the hidden developer-settings spot: not in the starting screen's centring) */
+  .lead > .copy { min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding-left: var(--lead-in, 16px); }
+  .lead h1 { white-space: normal; font-size: 96px; line-height: .96; }
+  .lead p { width: 310px; font-size: 16px; line-height: 18px; }
+  .lead .btn { margin-top: 28px; margin-bottom: 72px; }
+  .app.start .tl { max-height: 250px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 100px, transparent 250px); mask-image: linear-gradient(#000 100px, transparent 250px); }
+  .app.arrive.start .tl { animation: copyIn .8s cubic-bezier(.2, .7, .2, 1) .56s both; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .app.arrive .intro .copy > * { animation: none; }
+  .app.arrive .copy > * { animation: none; }
   .wall, .stk, .vrow .full { transition: none; }
   .over .pop, .over .slide { animation: none; }
   .over .deal-arrow, .over .deal-arrow path { animation: none; stroke-dashoffset: 0; }

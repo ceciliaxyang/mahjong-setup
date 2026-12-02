@@ -76,6 +76,7 @@ function scrollToTop(el, ms = 480) {
   scrolling = requestAnimationFrame(step);
 }
 function act(name, arg) {
+  if (starting()) { if (name === 'pick') begin(arg); return; }   // (the starting screen's steps: style.css)
   if (name in HAPTIC_ACTS && !(name === 'newHand' && !state.winner)) haptic(HAPTIC_ACTS[name]);   // (not for Start the next hand while it's off)
   openTimers.forEach(clearTimeout); openTimers = []; opening = 0; cancelAnimationFrame(scrolling);
   const before = { step: state.step, dice: total(), winner: state.winner };
@@ -245,6 +246,8 @@ const handRow = () => {
     draw: 'No one won the last hand, so the dealer deals again and stays East.' }[state.prev] || '';
   return { who, more };
 };
+// still on the starting screen (no step open yet)
+const starting = () => $('.app').classList.contains('start');
 function render() {
   const { step, view } = state, st = STEPS[step];
 
@@ -254,17 +257,17 @@ function render() {
     b.setAttribute('aria-pressed', v === view);
   });
   $('.panel').classList.toggle('stepview', view === 1);
-  $('#timeline').hidden = view !== 0;
+  $('#timeline').hidden = view !== 0 && !starting();   // (the starting screen shows the steps on a phone: style.css)
   $('#detail').hidden = view !== 1;
 
   // timeline: titles only, except the selected step. The rows are built once and then only updated,
   // so the selected one can open (and the last one close) smoothly
   const tl = $('#timeline');
-  if (!tl.firstChild) tl.innerHTML = `<ol class="tl"><li class="vrow hrow" hidden><div class="hwrap"><div>
+  if (!tl.querySelector('.tl')) tl.insertAdjacentHTML('beforeend', `<ol class="tl"><li class="vrow hrow" hidden><div class="hwrap"><div>
       <button class="pick" data-act="hand"><span class="dot">${DEALER_ICON}</span><b><span class="eb"></span><span class="ttl"></span></b></button>
       <div class="full"><div><p></p></div></div></div></div></li>${STEPS.map((s, i) => `
     <li class="vrow"><button class="pick" data-act="pick" data-arg="${i}" aria-label="${i + 1}. ${s.t}"><span class="dot">${i + 1}</span><b><span class="up" aria-hidden="true">${UP_NEXT}</span><span class="ttl">${letters(s.t)}</span></b></button>
-      <div class="full"><div></div></div></li>`).join('')}</ol><button class="dev-link" id="dev-open" aria-label="Developer settings" tabindex="-1"></button>`;
+      <div class="full"><div></div></div></li>`).join('')}</ol><button class="dev-link" id="dev-open" aria-label="Developer settings" tabindex="-1"></button>`);
   // the hand's row opens and closes in (see opening): while every step is closed it keeps the last hand's words as it goes
   const hr = tl.querySelector('.hrow');
   if (opening !== 1) {
@@ -280,7 +283,7 @@ function render() {
   hr.classList.toggle('on', hOn); hr.querySelector('.full').inert = !hOn;
   hr.querySelector('.pick').setAttribute('aria-expanded', String(hOn));
   tl.querySelectorAll('.vrow:not(.hrow)').forEach((row, i) => {
-    const on = !opening && !shut && i === step, full = row.querySelector('.full');
+    const on = !starting() && !opening && !shut && i === step, full = row.querySelector('.full');
     row.classList.toggle('on', on);
     if (on) { row.setAttribute('aria-current', 'step'); full.firstChild.innerHTML = say(i, true); }
     else {
@@ -452,7 +455,14 @@ function intro() {
     }, 4800),
   ];
 }
-$('#go').addEventListener('click', () => {
+// Get started, or a step tapped on the starting screen (a phone: the steps are under the words there): the tiles
+// stop mixing and glide into that step's picture, which then plays
+$('#go').addEventListener('click', () => begin(0));
+// where the starting screen's words go: over the steps on a phone held upright and on desktop, over the tiles on a phone held sideways
+const LEAD = matchMedia('(max-width: 859px) and (orientation: portrait), (min-width: 860px) and (min-height: 521px)');
+const placeCopy = () => (LEAD.matches ? $('#lead') : $('#intro')).appendChild($('.copy'));
+placeCopy(); LEAD.addEventListener('change', placeCopy);
+function begin(first) {
   haptic(true);
   // still face up (the flip not done): let it finish, and only then the tiles move on into step 1 (afterFlip)
   const waitFlip = !REDUCED && !flipped;
@@ -461,19 +471,20 @@ $('#go').addEventListener('click', () => {
   if (mixing) mixing.stop(); mixing = null;
   svg.classList.remove('pushing'); if (!waitFlip) svg.classList.remove('faceup'); $('.app').classList.remove('arrive');
   // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
-  Object.assign(state, { step: 0, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
+  Object.assign(state, { step: first, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
   shut = false; save(); render();
   $('.app').classList.remove('start');
   // the tiles glide into the first step's heap as the picture settles, then the wall gets built
   if (waitFlip) {
-    afterFlip = () => { afterFlip = null; flipping = []; svg.classList.remove('faceup'); picture(0, 'glide'); };
+    afterFlip = () => { afterFlip = null; flipping = []; svg.classList.remove('faceup'); picture(first, 'glide'); };
     controls();   // (no play control until then)
     // (and if the flip never gets to finish, say the page was in the background, step 1 goes on regardless)
     setTimeout(() => { if (afterFlip) { const go = afterFlip; if (flipper) flipper.stop(); flipper = null; go(); } }, 4000);
   }
-  else picture(0, 'glide');
-  scroller().scrollTop = 0;
-});
+  else picture(first, 'glide');
+  render();   // (now off the starting screen: the step opens)
+  scrollToTop(scroller());
+}
 
 /* ═════════ developer settings ═════════
    Kept on this device, apart from the game: how the steps are shown, as the timeline (the default) or as cards.
