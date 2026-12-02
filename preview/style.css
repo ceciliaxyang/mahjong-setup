@@ -558,7 +558,9 @@ p.after { margin-top: 14px; }
 @media (max-width: 859px) and (orientation: portrait) {
   .app.start .visual.bare { height: calc(var(--pic) + env(safe-area-inset-top)); min-height: 0; }
   /* the heap's lowest tiles (171dvh down the drawing) about 30 above the picture's bottom edge, as in Figma */
-  .app.start .visual.bare > svg { top: calc(var(--pic) + env(safe-area-inset-top) - 30px - 171dvh); }
+  .app.start .visual.bare > svg { top: calc(var(--pic) + env(safe-area-inset-top) + 10px - 171dvh); }
+  /* no edge under the tiles: the heap runs on a little past the picture, under the name (the words drawn over it) */
+  .app.start .visual.bare { overflow: clip visible; z-index: 0; }   /* (still cut at the sides: the drawing is far wider than the screen) */
   html:not(.native):has(.app.start), html:not(.native):has(.app.start) body { height: auto; overflow: visible; }
   html:not(.native) .app.start { height: auto; overflow: visible; }
   .app.start #timeline { opacity: 1; pointer-events: auto; }
