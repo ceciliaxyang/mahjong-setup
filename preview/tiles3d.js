@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { LOOKS, tileMaterial, artMaterial, shadowOf } from './material.js?v=9';
+import { LOOKS, tileMaterial, artMaterial, shadowOf } from './material.js?v=10';
 
 const TW = 0.3, TL = 0.45, TT = 0.235, $ = (s) => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COLS = 7, ROWS = 12, FS = 4;

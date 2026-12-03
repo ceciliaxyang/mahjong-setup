@@ -15,13 +15,13 @@
 { "imports": {
   "three": "./js/lib/three.module.min.js",
   "three/addons/geometries/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js",
-  "three/addons/environments/RoomEnvironment.js": "./js/lib/RoomEnvironment.js",
   "rapier": "./js/lib/rapier.es.js"
 } }
 </script>
 <!-- (fetched alongside the page, so 3D is here sooner) -->
 <link rel="modulepreload" fetchpriority="low" href="js/lib/three.module.min.js">
 <link rel="modulepreload" fetchpriority="low" href="js/lib/rapier.es.js">
+<link rel="modulepreload" fetchpriority="low" href="preview/material.js?v=10">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f7f7f7">
 <title>An interactive guide to setting up Mahjong</title>
@@ -53,7 +53,14 @@
 <style>
 /* 3D on: the drawn tiles and dice are hidden (the words on the table stay) */
 .gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
-.gl3 #table .over > g:is([data-k^="top"], [data-k^="h0-"], [data-k^="h1-"], [data-k^="h2-"], [data-k^="h3-"], [data-k="dc0"], [data-k="dc1"], [data-k="dc2"], [data-k="dc3"], [data-k="dd0"], [data-k="dd1"], [data-k="dd2"], [data-k="dd3"], [data-k="dr0"], [data-k="dr1"], [data-k="dr2"], [data-k="dr3"], [data-k^="rep"], [data-k="d0"], [data-k="d1"], [data-k="d2"]) { visibility: hidden; }
+.gl3 #table .over > g:is([data-k^="top"], [data-k^="h0-"], [data-k^="h1-"], [data-k^="h2-"], [data-k^="h3-"], [data-k="dc0"], [data-k="dc1"], [data-k="dc2"], [data-k="dc3"], [data-k="dd0"], [data-k="dd1"], [data-k="dd2"], [data-k="dd3"], [data-k="dr0"], [data-k="dr1"], [data-k="dr2"], [data-k="dr3"], [data-k^="rep"], [data-k="flowerspot"], [data-k="d0"], [data-k="d1"], [data-k="d2"]) { visibility: hidden; }
+/* the starting screen's words and steps come in first, one after another: a quick fade and slide up */
+.app.arrive .copy > * { animation: rise .6s cubic-bezier(.2, .7, .2, 1) .02s both; }
+.app.arrive .copy > p { animation-delay: .08s; }
+.app.arrive .copy > .btn { animation-delay: .14s; }
+.app.arrive.start .tl { animation: rise .54s cubic-bezier(.2, .7, .2, 1) .2s both; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@media (prefers-reduced-motion: reduce) { .app.arrive .copy > *, .app.arrive.start .tl { animation: none; } }
 /* the tiles are never cut off by the picture's edge (on a phone only the screen's sides) */
 .visual { overflow: visible !important; }
 .gl3 .app.start .panel { background: none; }
@@ -136,6 +143,6 @@
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=4"></script>
 <script>window.OPENED = performance.now();</script>
-<script type="module" src="preview/table3d.js?v=30"></script>
+<script type="module" src="preview/table3d.js?v=32"></script>
 </body>
 </html>

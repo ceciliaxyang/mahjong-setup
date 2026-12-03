@@ -62,7 +62,7 @@ export function tileMaterial(THREE, { TW, TT, TL, sun }) {
             float w, n = mix(n0, n1, min(1.0, to / 0.09));
             vec3 c = stuff(q, n, abs(D.y) * ds / (2.0 * BOX.y) * 0.9, w);
             float a = 1.0 - exp(-thick * mix(3.2, 0.85 + (n - 0.5) * uCloud * uTex, w) * ds), rim = min(BOX.x - abs(q.x), BOX.z - abs(q.z)), lit = 0.44 + 0.34 * exp(-outside(q, L0) * 4.0) + 0.46 * exp(-rim * 26.0);
-            got += T * a * c * lit; T *= 1.0 - a;
+            got += T * a * c * lit; T *= 1.0 - a; if (T < 0.03) break;
           }
           got += T * vec3(0.90, 0.885, 0.84) * mix(vec3(0.30, 0.42, 0.35), vec3(0.84), smoothstep(-0.85, 0.1, dot(D, L0)));   // (and out the other side: the table, dark right under the tile)
           diffuseColor.rgb = mix(diffuseColor.rgb, got, smoothstep(0.0, 0.2, uTrans));

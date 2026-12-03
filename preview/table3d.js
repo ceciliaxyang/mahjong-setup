@@ -54,7 +54,9 @@ let scene3 = null, later = 0, fromStart = false;
 const WAIT = 2000, since = () => performance.now() - (window.OPENED || 0);
 if (inStart() && since() < 500) { root.classList.add('gl3'); holdDrawing(); }
 function drawnStart() { root.classList.remove('gl3'); flipped = false; SPILL.after = 0; intro(); }
-setTimeout(() => { if (!scene3 && inStart() && root.classList.contains('gl3')) drawnStart(); }, WAIT - since());
+let arrived = false;   // (3D's all downloaded, and only getting ready: worth waiting a little longer for)
+const late = () => { if (!scene3 && inStart() && root.classList.contains('gl3')) drawnStart(); };
+setTimeout(() => { if (arrived) setTimeout(late, 2500); else late(); }, WAIT - since());
 const begin2d = window.begin, picture2d = window.picture;
 // from the starting screen into step 1: the wall is built straight from where the tiles lie, once the view has drawn back
 window.picture = (i, how) => {
@@ -96,6 +98,7 @@ go3d();
 /* ── the faces: every kind of tile on one sheet, art on pure white (it's multiplied onto the tile, so only ink shows).
    The top half is for the starting screen's big tiles; the bottom half, for the steps' small ones, has no corner numbers ── */
 const COLS = 7, ROWS = 12, FS = 4;
+function imageFrom(src) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }); }
 async function faceSheet() {
   await Promise.race([document.fonts.load("700 42px 'LXGW WenKai TC'", '一二三四五六七八九萬東南西北中發梅蘭菊竹春夏秋冬'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
   const c = document.createElement('canvas'); c.width = COLS * 60 * FS; c.height = ROWS * 80 * FS;
@@ -126,9 +129,13 @@ async function faceSheet() {
 
 async function start(mine) {
   if (Q.has('slow')) await new Promise(() => {});   // (to see what a slow connection gets: 3D never arrives)
-  const [THREE, { RoundedBoxGeometry }, { RoomEnvironment }, { default: RAPIER }, { PICK, tileMaterial, artMaterial, shadowOf }, sheet] = await Promise.all([
-    import('three'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('three/addons/environments/RoomEnvironment.js'), import('rapier'), import('./material.js?v=9'), faceSheet()]);
-  await RAPIER.init();
+  // the physics, the tiles' faces and the picture are all got ready side by side
+  const physics = import('rapier').then(async ({ default: R }) => { await R.init(); return R; }), faces = faceSheet();
+  Promise.all([physics, import('three'), import('./material.js?v=10')]).then(() => { arrived = true; }, () => {});
+  for (const p of [physics, faces]) p.catch(() => {});   // (a failure's dealt with where they're waited for)
+  const [THREE, { RoundedBoxGeometry }, { PICK, tileMaterial, artMaterial, shadowOf }, room] = await Promise.all([
+    import('three'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('./material.js?v=10'), imageFrom('js/lib/room.png'),
+    new Promise((ok) => setTimeout(ok, inStart() ? 760 - since() : 0))]);   // (the words come in first: they'd stutter while the graphics chip is busy)
   if (!root.classList.contains('gl3')) await calm(mine);   // (the drawn tiles are out: not until there's a quiet moment)
   if (mine !== run) return;
   let gone = false;
@@ -141,16 +148,24 @@ async function start(mine) {
   canvas.addEventListener('webglcontextlost', () => { if (!gone) lost(); });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });   // see-through: the page's own beige is the table
   undo.push(() => renderer.dispose());
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // sharp, but never more than a few million dots to draw; and less sharp if this device can't keep up (pace)
+  let fine = 1;
+  const sharpness = (w, h) => Math.max(Math.min(devicePixelRatio, 1.4), Math.min(devicePixelRatio, 2, Math.sqrt(2.6e6 / (w * h))) * fine);
   renderer.setClearColor(0, 0);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
   const scene = new THREE.Scene();
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  {   // a soft room to reflect, worked out beforehand (js/lib/README.md)
+    const c = Object.assign(document.createElement('canvas'), { width: room.width, height: room.height }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(room, 0, 0);
+    const from = g.getImageData(0, 0, c.width, c.height).data, half = Uint16Array.from({ length: 256 }, (_, v) => THREE.DataUtils.toHalfFloat((2 ** (v / 255 * 9.8162) - 1) / 16)), to = new Uint16Array(from.length), one = THREE.DataUtils.toHalfFloat(1);
+    for (let i = 0; i < from.length; i++) to[i] = i % 4 === 3 ? one : half[from[i]];
+    const t = new THREE.DataTexture(to, c.width, c.height, THREE.RGBAFormat, THREE.HalfFloatType, THREE.CubeUVReflectionMapping);
+    t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; scene.environment = t;
+  }
   scene.environmentIntensity = 0.38;
   scene.add(new THREE.HemisphereLight('#ffffff', '#b5b0a4', 1.35));
   const sun = new THREE.DirectionalLight('#ffffff', 2.1);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.blurSamples = 12; sun.shadow.bias = -0.0004;
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 2.6; sun.shadow.blurSamples = 8; sun.shadow.bias = -0.0004;
   scene.add(sun, sun.target);
   const table3 = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ ...shadowOf(THREE, PICK), depthWrite: false }));
   table3.rotation.x = -Math.PI / 2; table3.receiveShadow = true; scene.add(table3);
@@ -176,9 +191,9 @@ async function start(mine) {
     const v = visual.getBoundingClientRect(), wide = innerWidth >= 860 && innerHeight > 520;
     const left = -Math.round(v.left), w = Math.round(wide ? v.right + 40 : innerWidth), h = Math.round(v.height + (wide ? 0 : 150));
     const tall = opening ? Math.max(h, innerHeight) : h, broad = opening ? Math.max(w, innerWidth) : w;
-    if (size !== (size = [left, broad, tall, lead].join())) {
+    if (size !== (size = [left, broad, tall, lead, fine].join())) {
       Object.assign(canvas.style, { left: `${left}px`, top: `${-lead}px`, width: `${broad}px`, height: `${tall + lead}px` });
-      renderer.setSize(broad, tall + lead, false);
+      renderer.setPixelRatio(sharpness(broad, tall + lead)); renderer.setSize(broad, tall + lead, false);
     }
     const b = svg.getBoundingClientRect(), m = /matrix\(([^,]+)/.exec(getComputedStyle(table.zoomG).transform);
     zoom = m ? +m[1] : 1;
@@ -266,7 +281,7 @@ async function start(mine) {
   bodies3.customDepthMaterial.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - smoothstep(1.2, 2.4, instanceMatrix[3].y);'); };
   bodies3.frustumCulled = false; scene.add(bodies3);
   // the art, multiplied onto the face (white leaves the tile as it is)
-  const tex = new THREE.CanvasTexture(sheet); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const tex = new THREE.CanvasTexture(document.createElement('canvas')); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const faceGeo = new THREE.PlaneGeometry(TW * 0.86, TW * 0.86 * 4 / 3); faceGeo.rotateX(-Math.PI / 2); faceGeo.translate(0, TT / 2 + 0.0012, 0);
   const kinds = []; for (let k = 0; k < 34; k++) kinds.push(k, k, k, k); for (let k = 34; k < 42; k++) kinds.push(k);
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -287,6 +302,12 @@ async function start(mine) {
   const contactGeo = new THREE.PlaneGeometry(TW * 1.24, TL * 1.18); contactGeo.rotateX(-Math.PI / 2);
   const contacts = new THREE.InstancedMesh(contactGeo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(patch), color: '#2a2216', transparent: true, depthWrite: false, toneMapped: false }), N);
   contacts.frustumCulled = false; contacts.renderOrder = -1; scene.add(contacts);
+
+  // (the tiles' material takes the graphics chip a while to get ready: done while the rest arrives)
+  const [RAPIER, sheet] = await Promise.all([physics, faces, renderer.compileAsync(scene, camera)]);
+  if (!root.classList.contains('gl3')) { await calm(mine); opening = false; near = 0; }   // (the drawn tiles came out meanwhile)
+  if (mine !== run) return;
+  tex.image = sheet; tex.needsUpdate = true; layout();
 
   /* ── the physics ── */
   const G = 62, STEP = 1 / 90;
@@ -674,6 +695,26 @@ async function start(mine) {
     return w.t < w.dur || w.s < 1 || !!w.off;
   }
 
+  /* ── the flower marking where flowers are replaced from: five plump petals round a white middle, lying on the table.
+     It goes where the drawing's flat one is, and blooms in as it does ── */
+  const bloom = new THREE.Group(); bloom.visible = false; scene.add(bloom);
+  {
+    const dome = new THREE.SphereGeometry(1, 28, 14), red = new THREE.MeshPhysicalMaterial({ color: '#b01f1d', roughness: 0.42, specularIntensity: 0.45, clearcoat: 0.25, clearcoatRoughness: 0.25 });
+    const white = new THREE.MeshPhysicalMaterial({ color: '#fbfaf5', roughness: 0.45, specularIntensity: 0.35 });
+    const add = (m, x, z, r, h, y) => { const o = new THREE.Mesh(dome, m); o.position.set(x, y, z); o.scale.set(r, h, r); o.castShadow = m === red; bloom.add(o); };
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 - Math.PI / 2; add(red, Math.cos(a) * 4.63 * S, Math.sin(a) * 4.63 * S, 4.1 * S, 0.062, 0.05); }
+    add(white, 0, 0, 3 * S, 0.05, 0.098);
+  }
+  let blown = 0;
+  function moveFlower(ms) {
+    const el = [...table.over.children].find((e) => e.dataset.k === 'flowerspot' && !e.dataset.leaving), was = blown;
+    if (el) { const a = parse(el.style.transform); bloom.position.set((a.x - C) * S, 0, (a.y - C) * S); }
+    blown = Math.min(1, Math.max(0, blown + (REDUCED ? (el ? 1 : -1) : el ? ms / 480 : -ms / 180)));
+    const t = blown - 1, k = el ? 1 + 2.4 * t * t * t + 1.4 * t * t : blown;   // (a touch past full size, then back)
+    bloom.visible = blown > 0; bloom.scale.setScalar(Math.max(0.001, k)); bloom.rotation.y = (1 - blown) * 0.9;
+    return blown !== was;
+  }
+
   /* ── the two views: from your seat, or straight down. Picked in Settings ── */
   function moveView(ms) {
     if (!drop) return false;
@@ -769,16 +810,26 @@ async function start(mine) {
     const moving = moveView(real * 1000);
     let busy = layout() || moving;
     if (mode === 'start') { if (!REDUCED) { for (acc += dt; acc >= STEP; acc -= STEP) sim(STEP); busy = true; } }
-    else { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; }
+    else { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; busy = moveFlower(real * 1000) || busy; }
     place(); words();
     if (canvas.getBoundingClientRect().bottom > 0) renderer.render(scene, camera);   // (scrolled away: nothing to draw)
     if (fps) { marks.push([now, performance.now() - t0]); while (now - marks[0][0] > 1000) marks.shift(); fps.textContent = `${marks.length} fps · ${(marks.reduce((a, m) => a + m[1], 0) / marks.length).toFixed(1)} ms`; }
+    pace(real, busy);
     // at rest: carry on a moment (the view may still be gliding), then stop until the next picture
     idle = busy ? 0 : idle + dt;
-    if (idle < 1.1) raf = requestAnimationFrame(frame); else { raf = 0; last3 = 0; if (fps) fps.textContent = 'at rest'; }
+    if (idle < 1.1) raf = requestAnimationFrame(frame); else {
+      if (fine < 1) { fine = 1; layout(); place(); renderer.render(scene, camera); }
+      raf = 0; last3 = 0; if (fps) fps.textContent = 'at rest'; }
+  }
+  // frames coming slower than about 36 a second, for a while: fewer dots while things move (and sharp again at rest)
+  let slow = 0, coarse = 1;
+  function pace(real, busy) {
+    if (!busy || real > .25 || document.hidden) return;
+    slow = Math.max(0, slow + (real > .028 ? 1 : -1));
+    if (slow > 24 && fine === 1) { slow = 0; fine = coarse = .7; }
   }
   let last3 = 0;
-  function wake() { idle = 0; if (!raf && !gone) { last3 = 0; raf = requestAnimationFrame(frame); } }
+  function wake() { idle = 0; if (!raf && !gone) { last3 = 0; fine = coarse; raf = requestAnimationFrame(frame); } }
   const sizes = new ResizeObserver(wake); sizes.observe(svg); addEventListener('resize', wake);
   undo.push(() => { sizes.disconnect(); removeEventListener('resize', wake); cancelAnimationFrame(raf); if (mode === 'start') world.free(); });
 
@@ -824,10 +875,15 @@ async function start(mine) {
     if (REDUCED) seat = home(); else drop = { t: -200, ms: 1200, from: 0, to: home() };
     for (const t of tiles) t.shown = true; sync(true);
   }
+  // the fall begins just as the first tile's about to come into view
+  if (mode === 'start' && !REDUCED) for (let n = 0; n < 50; n++) {
+    sim(STEP);
+    if (tiles.some((t) => { if (t.at < -1 || !t.shown) return false; const p = t.body.translation(), [x, y] = onScreen(p.x, p.y, p.z); return p.y < camera.position.y - .5 && y > -90 && y < innerHeight && x > -60 && x < innerWidth + 60; })) break;
+  }
   root.classList.add('gl3');
   wake();
   if (Q.has('debug')) window.__3d = { tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get view() { return view; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
-    get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveView(16); moveTiles(16); moveDice(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
+    get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveView(16); moveTiles(16); moveDice(16); moveFlower(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
 }
 
 /* A die's face: one big red pip for 1, red for 4, black for the rest, as on Chinese dice. */
