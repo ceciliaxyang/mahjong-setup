@@ -163,8 +163,13 @@ async function start() {
     const out = Math.min(box.cx - 33, Math.max(192.2 * U, box.cx - onScreen(-4.1, .45, -1.5)[0] + 32));
     for (const layer of [table.over, table.fixed]) for (const el of layer.children) {
       if (/^(top|h\d-|dc\d|dd\d|dr\d|rep\d|d\d$)/.test(el.dataset.k || '')) continue;
-      if (!seat) { el.style.translate = ''; continue; }
+      const arrow = /^dealdir/.test(el.dataset.k) ? el.firstElementChild : null;
+      if (!seat) { el.style.translate = ''; if (arrow) arrow.style.rotate = ''; continue; }
       const M = new DOMMatrix(getComputedStyle(el).transform), x = M.e, y = M.f;
+      if (arrow && Math.abs(M.b) > Math.abs(M.a)) {   // (the deal's arrow beside a side wall slants as the wall does)
+        const X = (x - C) * S * 1.3, Z = (y - C) * S, a = onScreen(X, TT * 2, Z - .6), b = onScreen(X, TT * 2, Z + .6);
+        arrow.style.rotate = `${(-Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI).toFixed(2)}deg`;
+      }
       let X, Y;
       if (layer === table.fixed) {
         const t = (y - 160) / 184.6; X = box.cx + (x - C) / 192.2 * out;   // (the side names clear of their players' tiles)
