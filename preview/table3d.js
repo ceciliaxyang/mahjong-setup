@@ -153,7 +153,10 @@ async function start(mine) {
     const y = page.scrollTop; lead = 0; delete page.scrollTo;
     visual.style.marginTop = ''; page.scrollTop = Math.max(0, y - LEAD);
   }
-  let fromAbove = false;   // (the view picked with the switch, once past the starting screen)
+  const VIEW = 'mahjong-setup:view';
+  let fromAbove = false;   // (the view picked in Settings, for once past the starting screen; kept on this device)
+  try { fromAbove = localStorage.getItem(VIEW) === 'above'; } catch (e) { /* (not kept) */ }
+  const home = () => fromAbove ? 0 : 1;
   const v3a = new THREE.Vector3(), box = { w: 0, h: 0, top: 0, k0: 1, cx: 0, cy: 0 };
   const aim = (pos, pitch) => { camera.position.copy(pos); camera.rotation.set(-pitch, 0, 0); camera.updateMatrixWorld(true); };
   const tangent = (p) => { v3a.copy(p).applyMatrix4(camera.matrixWorldInverse); return [v3a.x / -v3a.z, v3a.y / -v3a.z, -v3a.z]; };
@@ -683,7 +686,7 @@ async function start(mine) {
     return w.t < w.dur || w.s < 1 || !!w.off;
   }
 
-  /* ── the two views: from your seat, or straight down. The switch sits on Replay's line, at the other end ── */
+  /* ── the two views: from your seat, or straight down. Picked in Settings ── */
   function moveView(ms) {
     if (!drop) return false;
     drop.t += ms;
@@ -692,13 +695,29 @@ async function start(mine) {
     if (k >= 1) { drop = null; if (opening) opened(); }
     return true;
   }
-  const sw = Object.assign(document.createElement('button'), { className: 'views', type: 'button', innerHTML:
-    `<i></i><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5.4 5.5h7.2l3 7.5H2.4z"/></svg><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="1"/></svg>` });
-  sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', 'View from above'); sw.setAttribute('aria-checked', 'false');
-  document.getElementById('here').prepend(sw); undo.push(() => sw.remove());
-  sw.addEventListener('click', () => {
-    fromAbove = !fromAbove; sw.setAttribute('aria-checked', String(fromAbove));
-    const to = fromAbove ? 0 : 1;
+  const setting = Object.assign(document.createElement('div'), { className: 'setting', innerHTML:
+    `<button type="button" class="gear" aria-label="Settings" aria-expanded="false" aria-controls="set-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <div class="set-menu" id="set-menu" role="group" aria-label="Settings" hidden><b id="set-view">Table view</b><div class="seg" role="radiogroup" aria-labelledby="set-view">
+      <button type="button" role="radio" data-above="0"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5.4 5.5h7.2l3 7.5H2.4z"/></svg>Tilted</button><button type="button" role="radio" data-above="1"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="1"/></svg>From above</button></div></div>` });
+  visual.append(setting);
+  const gear = setting.querySelector('.gear'), menu = setting.querySelector('.set-menu'), views = [...menu.querySelectorAll('[data-above]')];
+  const showMenu = (on) => { menu.hidden = !on; gear.setAttribute('aria-expanded', String(on)); };
+  const marked = () => views.forEach((b) => { const on = (b.dataset.above === '1') === fromAbove; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  const outside = (e) => { if (!menu.hidden && !setting.contains(e.target)) showMenu(false); };
+  const keys = (e) => {
+    if (menu.hidden) return;
+    if (e.key === 'Escape') { showMenu(false); gear.focus(); }
+    else if (/^Arrow/.test(e.key) && menu.contains(e.target)) { e.preventDefault(); e.stopPropagation(); setView(!fromAbove); views.find((b) => b.tabIndex === 0).focus(); }
+  };
+  marked(); gear.addEventListener('click', () => showMenu(menu.hidden));
+  menu.addEventListener('click', (e) => { const b = e.target.closest('[data-above]'); if (b) setView(b.dataset.above === '1'); });
+  document.addEventListener('pointerdown', outside); document.addEventListener('keydown', keys, true);
+  undo.push(() => { setting.remove(); document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', keys, true); });
+  function setView(above) {
+    if (above === fromAbove) return;
+    fromAbove = above; marked();
+    try { localStorage.setItem(VIEW, above ? 'above' : 'tilted'); } catch (e) { /* (not kept) */ }
+    const to = home();
     if (opening) opened();
     if (REDUCED) { seat = to; drop = null; } else drop = { t: 0, ms: 900, from: seat, to };
     for (const t of tiles) if (t.hand) {   // (the hands lie down or stand up on the way)
@@ -708,7 +727,7 @@ async function start(mine) {
       else t.fly = { t: -150, dur: 600, p0: t.pos.clone(), q0: t.rot.clone(), s0: t.size, p1, q1, s1: t.size, hop: 0 };
     }
     wake();
-  });
+  }
 
   /* ── drawing: only while something moves ── */
   const ease = (k) => k < .5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2;
@@ -781,7 +800,7 @@ async function start(mine) {
     place();
     for (const t of tiles) if (!t.shown) { t.shown = true; t.pos.copy(t.slot).add(tmpV.set(0, 2.2, -1.5)); t.rot.copy(flat(t)); }
     const thrown = phase === 'throw'; mode = 'steps'; 
-    if (REDUCED) { seat = 1; opened(); } else drop = { t: -350, ms: 1900, from: 0, to: 1 };   // (the view draws back first, then down to your seat)
+    if (REDUCED) { seat = home(); opened(); } else drop = { t: -350, ms: 1900, from: 0, to: home() };   // (the view draws back first, then down to your seat)
     svg.classList.add('pushing');
     // (the heap's drawn in a little as the view draws back, leaving room round it for the walls. Any still being thrown in
     // or turned over go to the place they were bound for)
@@ -813,7 +832,7 @@ async function start(mine) {
   } };
   if (mode === 'start' && REDUCED) for (const t of tiles) { t.shown = t.down = true; t.body.setTranslation(t.slot); t.body.setRotation(flat(t)); }
   if (mode === 'steps') {   // (a step was opened before 3D was ready: it takes over where the drawing is, then comes down to your seat)
-    if (REDUCED) seat = 1; else drop = { t: -200, ms: 1200, from: 0, to: 1 };
+    if (REDUCED) seat = home(); else drop = { t: -200, ms: 1200, from: 0, to: home() };
     for (const t of tiles) t.shown = true; sync(true);
   }
   root.classList.add('gl3');
