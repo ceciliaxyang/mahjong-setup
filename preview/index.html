@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<!-- TEST PAGE: the starting screen in 3D (preview/start3d.js over the real page). Not linked from anywhere, not in the app. -->
+<!-- TEST PAGE: the whole of Mahjong Setup in 3D (preview/table3d.js over the real page). Not linked from anywhere, not in the app. -->
 <base href="../">
 <meta name="robots" content="noindex">
 <script>
@@ -46,6 +46,11 @@
 <!-- the starting screen's title and the step titles: Instrument Serif, as in Figma, and the counts and caption on the table -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
 <link rel="stylesheet" href="css/style.css?v=3">
+<style>
+/* 3D on: the drawn tiles and dice are hidden (the words on the table stay) */
+.gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
+.gl3 #table .over > g:is([data-k^="top"], [data-k^="h0-"], [data-k^="h1-"], [data-k^="h2-"], [data-k^="h3-"], [data-k="dc0"], [data-k="dc1"], [data-k="dc2"], [data-k="dc3"], [data-k="dd0"], [data-k="dd1"], [data-k="dd2"], [data-k="dd3"], [data-k="dr0"], [data-k="dr1"], [data-k="dr2"], [data-k="dr3"], [data-k^="rep"], [data-k="d0"], [data-k="d1"], [data-k="d2"]) { visibility: hidden; }
+</style>
 </head>
 <body>
 <main class="app start arrive">
@@ -100,6 +105,6 @@
 <script src="js/anim.js"></script>
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=4"></script>
-<script type="module" src="preview/start3d.js?v=4"></script>
+<script type="module" src="preview/table3d.js?v=3"></script>
 </body>
 </html>

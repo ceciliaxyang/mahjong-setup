@@ -1,0 +1,530 @@
+/* TEST: the whole of Mahjong Setup in 3D (Three.js + Rapier), laid over the real page.
+   The page's own table (js/table.js) still works out every picture, and still draws the words on it: names, counts,
+   captions. Its tiles and dice are hidden, and 144 solid tiles stand in for them: after each picture is drawn, every
+   tile finds where it now belongs (want) and is carried there, in the drawing's own time (sync). A tile dealt from the
+   wall is the same tile that lands in a hand.
+   The starting screen (thrown in, turned over, mixed) and the dice are real physics; the steps are choreographed.
+   If 3D can't load, the drawn page plays as it always does. ?fps shows the frame rate. */
+/* global table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
+
+const Q = new URLSearchParams(location.search);
+const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
+const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
+const visual = document.querySelector('.visual'), root = document.documentElement;
+const inStart = () => document.querySelector('.app').classList.contains('start');
+
+/* ── hold the drawn heap: still, face down, out of sight ── */
+function holdDrawing() {
+  flipping.forEach(clearTimeout); flipping = [];
+  if (flipper) flipper.stop(); flipper = null;
+  svg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  svg.classList.remove('faceup'); svg.classList.add('snap');
+  table.render(1, 1, state.dice, { seed: MIXES[0], layers: true, up: false, spread: SPREAD });
+  svg.getBoundingClientRect();
+  flipped = true;   // (nothing for Get started to wait for)
+  setTimeout(() => svg.classList.remove('snap'), 50);
+}
+
+let scene3 = null, later = 0, fromStart = false;
+root.classList.add('gl3');
+if (inStart()) holdDrawing();
+const begin2d = window.begin, picture2d = window.picture;
+// from the starting screen into step 1: the wall is built straight from where the tiles lie, once the view has drawn back
+window.picture = (i, how) => {
+  clearTimeout(later);
+  const first = fromStart && i === 0 && scene3; fromStart = false;
+  if (!first || REDUCED) return picture2d(i, how);
+  later = setTimeout(() => picture2d(0, 'heap'), 800);
+};
+window.begin = (i) => { if (scene3) scene3.leaveStart(); fromStart = true; begin2d(i); };
+start().catch((e) => {
+  console.error(e);
+  document.querySelector('#gl3d')?.remove(); root.classList.remove('gl3');
+  if (inStart()) { flipped = false; intro(); }
+});
+
+/* ── the faces: every kind of tile on one sheet, art on pure white (it's multiplied onto the tile, so only ink shows).
+   The top half is for the starting screen's big tiles; the bottom half, for the steps' small ones, has no corner numbers ── */
+const COLS = 7, ROWS = 12, FS = 4;
+async function faceSheet() {
+  await Promise.race([document.fonts.load("700 42px 'LXGW WenKai TC'", '一二三四五六七八九萬東南西北中發梅蘭菊竹春夏秋冬'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+  const c = document.createElement('canvas'); c.width = COLS * 60 * FS; c.height = ROWS * 80 * FS;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  await Promise.all([...Array(84).keys()].map(async (k) => {
+    const el = new DOMParser().parseFromString(faceSvg(k % 42, k >= 42).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '), 'image/svg+xml').documentElement;
+    const ox = (k % COLS) * 60 * FS, oy = Math.floor(k / COLS) * 80 * FS;
+    // the characters are drawn by the canvas, which can use the page's fonts (an svg drawn as a picture can't)
+    const texts = [...el.querySelectorAll('text')].map((t) => {
+      const a = (n, d) => t.getAttribute(n) || d;
+      const r = { x: +a('x', 0), y: +a('y', 0), size: +a('font-size', 12), weight: a('font-weight', 400), fam: a('font-family', 'serif').replace(/-apple-system,?/g, ''), fill: a('fill', '#111'), anchor: a('text-anchor', 'start'), s: t.textContent };
+      t.remove(); return r;
+    });
+    el.setAttribute('width', 60 * FS); el.setAttribute('height', 80 * FS);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }));
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    URL.revokeObjectURL(url);
+    g.drawImage(img, ox, oy);
+    for (const t of texts) {
+      g.font = `${t.weight} ${t.size * FS}px ${t.fam}`; g.fillStyle = t.fill;
+      g.textAlign = t.anchor === 'middle' ? 'center' : t.anchor === 'end' ? 'right' : 'left';
+      g.fillText(t.s, ox + t.x * FS, oy + t.y * FS);
+    }
+  }));
+  return c;
+}
+
+async function start() {
+  const [THREE, { RoundedBoxGeometry }, { RoomEnvironment }, { default: RAPIER }, sheet] = await Promise.all([
+    import('three'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('three/addons/environments/RoomEnvironment.js'), import('rapier'), faceSheet()]);
+  await RAPIER.init();
+
+  /* ── the picture ── */
+  const canvas = document.createElement('canvas'); canvas.id = 'gl3d'; canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:absolute;pointer-events:none;max-width:none';
+  svg.before(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });   // see-through: the page's own beige is the table
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setClearColor(0, 0);
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+  const scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.38;
+  scene.add(new THREE.HemisphereLight('#ffffff', '#b5b0a4', 1.35));
+  const sun = new THREE.DirectionalLight('#ffffff', 2.1);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.blurSamples = 12; sun.shadow.bias = -0.0004;
+  scene.add(sun, sun.target);
+  const table3 = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ color: '#3a3020', opacity: 0.2, depthWrite: false }));
+  table3.rotation.x = -Math.PI / 2; table3.receiveShadow = true; scene.add(table3);
+
+  /* the camera looks straight down, so the tiles' tops keep the drawing's shapes and places; it stands off towards the
+     bottom right, so their sides show below and to the right, as in the drawing (but with real perspective) */
+  const camera = new THREE.PerspectiveCamera(); camera.rotation.x = -Math.PI / 2;
+  let size = '', shape = '', zoom = 1, view = { top: 0 };
+  function layout() {
+    const v = visual.getBoundingClientRect(), wide = innerWidth >= 860 && innerHeight > 520;
+    const left = -Math.round(v.left), w = Math.round(wide ? v.right + 40 : innerWidth), h = Math.round(v.height + (wide ? 0 : 150));
+    if (size !== (size = [left, w, h].join())) {
+      Object.assign(canvas.style, { left: `${left}px`, top: '0px', width: `${w}px`, height: `${h}px` });
+      renderer.setSize(w, h, false);
+    }
+    const b = svg.getBoundingClientRect(), m = /matrix\(([^,]+)/.exec(getComputedStyle(table.zoomG).transform);
+    zoom = m ? +m[1] : 1;
+    const k = Math.min(b.width, b.height) / 368 * zoom / S, mx = b.left + b.width / 2, my = b.top + b.height / 2;
+    const now = [k, mx - v.left, my - v.top, w, h].map((n) => n.toFixed(2)).join();
+    if (shape === now || !k) return false;
+    shape = now;
+    const x0 = -mx / k, x1 = (w - mx) / k, z0 = (v.top - my) / k, z1 = (v.top + h - my) / k, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const H = Math.max(x1 - x0, z1 - z0) * 1.5, ex = cx + H * 0.22, ez = cz + H * 0.5, n = H * 0.2, f = n / H;
+    camera.position.set(ex, H + TT, ez); camera.near = n; camera.far = H * 2;
+    camera.projectionMatrix.makePerspective((x0 - ex) * f, (x1 - ex) * f, (ez - z0) * f, (ez - z1) * f, n, H * 2);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    const r = Math.min(8, Math.hypot(x1 - x0, z1 - z0) / 2 + 0.6), sc = sun.shadow.camera;
+    const tx = r < 8 ? cx : 0, tz = r < 8 ? cz : 0;
+    sun.target.position.set(tx, 0, tz); sun.position.set(tx - 2.6, 9, tz - 3.4);
+    Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 24 }); sc.updateProjectionMatrix();
+    view = { top: z0 };
+    return true;
+  }
+  layout();
+
+  /* ── the tiles ── resin: milky white face, a band of brighter green, a deep green back (Mahjong Coach's 3D test) */
+  const ps = table.pieces(MIXES[0], SPREAD), N = ps.length;
+  const mat = new THREE.MeshPhysicalMaterial({ color: '#f4f6f1', roughness: 0.5, specularIntensity: 0.3, clearcoat: 0.08, clearcoatRoughness: 0.3 });
+  {
+    const v3 = (hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;\nattribute float tone;\nvarying float vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y; vTone = tone;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;\nvarying float vTone;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float tt = (vY + ${(TT / 2).toFixed(4)}) / ${TT.toFixed(4)};
+          float white = smoothstep(0.50, 0.58, tt), lit = smoothstep(0.34, 0.44, tt);
+          vec3 green = mix(mix(${v3('#0a5a3c')}, ${v3('#2b9c6a')}, lit), ${v3('#6fc9a0')}, max(0.0, vTone) * 0.5);
+          diffuseColor.rgb = mix(mix(green, diffuseColor.rgb, white), ${v3('#e4e6dd')}, max(0.0, -vTone) * 0.72);`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance += ${v3('#3fbb86')} * lit * (1.0 - white) * 0.16;`);
+    };
+  }
+  const bodyGeo = new RoundedBoxGeometry(TW, TT, TL, 3, 0.022), tones = new THREE.InstancedBufferAttribute(new Float32Array(N), 1);
+  bodyGeo.setAttribute('tone', tones);
+  const bodies3 = new THREE.InstancedMesh(bodyGeo, mat, N);
+  bodies3.castShadow = true;   // (shadows fall on the table only: on the tiles' own sides they came out speckled)
+  bodies3.frustumCulled = false; scene.add(bodies3);
+  // the art, multiplied onto the face (white leaves the tile as it is)
+  const tex = new THREE.CanvasTexture(sheet); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const faceGeo = new THREE.PlaneGeometry(TW * 0.86, TW * 0.86 * 4 / 3); faceGeo.rotateX(-Math.PI / 2); faceGeo.translate(0, TT / 2 + 0.0012, 0);
+  const kinds = []; for (let k = 0; k < 34; k++) kinds.push(k, k, k, k); for (let k = 34; k < 42; k++) kinds.push(k);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+  faceGeo.setAttribute('cell', new THREE.InstancedBufferAttribute(new Float32Array(ps.flatMap((_, i) => [kinds[i] % COLS, ROWS - 1 - Math.floor(kinds[i] / COLS)])), 2));
+  const faceMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true, blending: THREE.MultiplyBlending, depthWrite: false });
+  faceMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 cell;')
+      .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = (uv + cell) / vec2(${COLS}.0, ${ROWS}.0);`);
+    // (drawn small, the art is read a little sharper and its ink a little stronger)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= pow(texture2D(map, vMapUv, -0.8).rgb, vec3(1.35));');
+  };
+  const cells = faceGeo.getAttribute('cell');
+  const setKind = (i, k) => { cells.setXY(i, k % COLS, ROWS - 1 - Math.floor(k / COLS)); cells.needsUpdate = true; };
+  const faces3 = new THREE.InstancedMesh(faceGeo, faceMat, N); faces3.frustumCulled = false; faces3.renderOrder = 2; scene.add(faces3);
+  // a soft dark patch right under each tile, so it sits on the table (fades as it lifts)
+  const patch = document.createElement('canvas'); patch.width = patch.height = 96;
+  { const g = patch.getContext('2d'), im = g.createImageData(96, 96);
+    for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) {
+      const u = Math.abs((x + .5) / 48 - 1), v = Math.abs((y + .5) / 48 - 1), d = (u ** 5 + v ** 5) ** .2, t = Math.min(1, Math.max(0, (d - .72) / .28));
+      im.data.set([255, 255, 255, 150 * (1 - t * t * (3 - 2 * t))], (y * 96 + x) * 4);
+    }
+    g.putImageData(im, 0, 0); }
+  const contactGeo = new THREE.PlaneGeometry(TW * 1.24, TL * 1.18); contactGeo.rotateX(-Math.PI / 2);
+  const contacts = new THREE.InstancedMesh(contactGeo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(patch), color: '#2a2216', transparent: true, depthWrite: false, toneMapped: false }), N);
+  contacts.frustumCulled = false; contacts.renderOrder = -1; scene.add(contacts);
+
+  /* ── the physics ── */
+  const G = 62, STEP = 1 / 90;
+  const world = new RAPIER.World({ x: 0, y: -G, z: 0 }); world.timestep = STEP;
+  world.createCollider(RAPIER.ColliderDesc.cuboid(40, 1, 40).setTranslation(0, -1, 0).setFriction(0.7));
+  const yaw = (p) => -(p.rot + (p.hw > p.hh ? 90 : 0)) * Math.PI / 180;
+  const UP = new THREE.Vector3(0, 1, 0), LONG = new THREE.Vector3(0, 0, 1);
+  const tiles = ps.map((p, i) => {
+    const slot = new THREE.Vector3((p.x - C) * S, TT / 2, (p.y - C) * S), q = new THREE.Quaternion().setFromAxisAngle(UP, yaw(p));
+    const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(slot.x, -5, slot.z).setRotation(q).setCcdEnabled(true));
+    const col = world.createCollider(RAPIER.ColliderDesc.cuboid(TW / 2, TT / 2, TL / 2).setFriction(0.35).setRestitution(0.08), body);
+    col.setEnabled(false);
+    return { key: `${p.kind === 'stack' ? 'b' : 't'}${Math.floor((p.n % 72) / 18)}-${p.n % 18}`, i, p, slot, size: 1, tone: 0, toneTo: 0, goal: null, fly: null, q, body, col, pos: slot.clone(), rot: q.clone(), shown: false, down: false, anim: null };
+  });
+  const flat = (t) => t.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(LONG, Math.PI));   // lying face down in its slot
+
+  // thrown in from the top: every tile on the same arc, so they can't meet on the way; they land, skid and settle
+  const FLY = 0.32, H0 = 1.1, VZ = 2.6, VY = G * FLY / 2 - H0 / FLY, SKID = 0.12;
+  function throwIn(t) {
+    t.shown = true; t.col.setEnabled(true);
+    t.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+    t.body.setTranslation({ x: t.slot.x, y: TT / 2 + H0, z: t.slot.z - VZ * FLY - SKID }, true);
+    t.body.setLinvel({ x: 0, y: VY, z: VZ }, true);
+    t.body.setRotation(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.1 + rnd() * .1, 0, (rnd() - .5) * .12)).multiply(t.q), true);
+    t.body.setAngvel({ x: .1 + rnd() * .3, y: (rnd() - .5) * 1.4, z: (rnd() - .5) * .3 }, true);
+  }
+  // turned over: lifted a little, rolled about its long side, set down face down in its place
+  function turnOver(t, ms, hop) {
+    const p = t.body.translation(), r = t.body.rotation();
+    t.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+    const from = new THREE.Quaternion(r.x, r.y, r.z, r.w), to = flat(t);
+    t.anim = { t: 0, ms, hop, from: new THREE.Vector3(p.x, p.y, p.z), q0: from, dq: from.clone().invert().multiply(to), half: t.down ? 0 : Math.PI, to };
+    t.shown = true; t.down = true;
+  }
+  const smooth = (x) => x * x * x * (x * (x * 6 - 15) + 10), tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3();
+  function stepAnim(t, dt) {
+    const a = t.anim; a.t = Math.min(a.ms, a.t + dt * 1000);
+    const k = a.t / a.ms, e = smooth(k);
+    if (a.half) {   // from how it lies now to lying straight, while rolling half a turn (so it never takes the short way round)
+      tmpQ.copy(a.q0).slerp(t.q, e).multiply(new THREE.Quaternion().setFromAxisAngle(LONG, a.half * e));
+    } else tmpQ.copy(a.q0).slerp(a.to, e);
+    tmpV.copy(a.from).lerp(t.slot, e); tmpV.y += a.hop * 4 * k * (1 - k);
+    t.body.setNextKinematicTranslation(tmpV); t.body.setNextKinematicRotation(tmpQ);
+    if (k >= 1) t.anim = null;
+  }
+
+  /* hands mixing: each presses on a few neighbouring tiles and shoves them a short way, turning them a little; tiles in
+     the way are pushed along. Every tile stays flat on the table, so none can climb over another. */
+  let pushes = [], nextPush = 0;
+  const X = tiles.map((t) => t.slot.x), Z = tiles.map((t) => t.slot.z), R = (a) => (Math.max(...a) - Math.min(...a)) / 2, M = (a) => (Math.max(...a) + Math.min(...a)) / 2;
+  const heap = { x: M(X), z: M(Z), rx: R(X) + TL * .6, rz: R(Z) + TL * .6 };
+  function startMixing() {
+    for (const t of tiles) {
+      t.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+      t.body.setTranslation(t.slot, true); t.body.setRotation(flat(t), true);
+      t.body.setEnabledTranslations(true, false, true, true); t.body.setEnabledRotations(false, true, false, true);
+      t.body.setLinearDamping(7); t.body.setAngularDamping(7); t.body.setLinvel({ x: 0, y: 0, z: 0 }, true); t.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      t.col.setFriction(0.15);
+    }
+    // a rim just past the heap's edge, so it keeps its size
+    for (let a = 0; a < 40; a++) {
+      const th = a / 40 * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
+      world.createCollider(RAPIER.ColliderDesc.cuboid(0.5, 1, 0.1).setFriction(0).setTranslation(heap.x + c * (heap.rx + .1), 0, heap.z + s * (heap.rz + .1))
+        .setRotation(new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(c / heap.rx, s / heap.rz))));
+    }
+    nextPush = time;
+  }
+  function newPush() {
+    // somewhere you can see
+    const seen = tiles.filter((t) => t.pos.z > view.top - .3 && Math.abs(t.pos.x - camera.position.x) < 6);
+    const t = seen[Math.floor(Math.random() * seen.length)]; if (!t) return;
+    if (pushes.some((p) => Math.hypot(p.x - t.pos.x, p.z - t.pos.z) < 1.4)) return;
+    const inx = (heap.x - t.pos.x) / heap.rx, inz = (heap.z - t.pos.z) / heap.rz, edge = Math.hypot(inx, inz);
+    const a = Math.random() * Math.PI * 2 , b = Math.max(0, edge - .55) * 3;
+    let dx = Math.cos(a) + inx * b, dz = Math.sin(a) + inz * b; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const group = tiles.filter((o) => Math.hypot(o.pos.x - t.pos.x, o.pos.z - t.pos.z) < .62);
+    pushes.push({ x: t.pos.x, z: t.pos.z, dx, dz, group, t: 0, dur: .9 + Math.random() * .5, v: .75 + Math.random() * .4, w: (Math.random() - .5) * 1.1 });
+  }
+  function stepPushes(dt) {
+    if (time > nextPush) { if (pushes.length < 3) newPush(); nextPush = time + .35 + Math.random() * .5; }
+    for (const p of pushes) {
+      p.t += dt; const s = Math.sin(Math.min(1, p.t / p.dur) * Math.PI) ** 2, v = p.v * s;
+      p.x += p.dx * v * dt; p.z += p.dz * v * dt;
+      for (const t of p.group) {
+        const q = t.body.translation(), rx = q.x - p.x, rz = q.z - p.z;
+        t.body.setLinvel({ x: p.dx * v + p.w * s * rz, y: 0, z: p.dz * v - p.w * s * rx }, true);
+        t.body.setAngvel({ x: 0, y: p.w * s, z: 0 }, true);
+      }
+    }
+    pushes = pushes.filter((p) => p.t < p.dur);
+  }
+
+  /* ── the run of it ── */
+  const order = [...tiles].sort((a, b) => (b.slot.z + rnd() * 5) - (a.slot.z + rnd() * 5));   // the furthest down the screen first, loosely
+  order.forEach((t, j) => { t.at = .15 + Math.pow(j / N, .85) * 1.35; t.turn = 2.75 + rnd() * 1.15; });
+  const MIX = 4.75;
+  let time = 0, phase = 'throw', acc = 0, raf = 0;
+  function sim(dt) {
+    time += dt;
+    if (phase === 'throw') for (const t of tiles) {
+      if (!t.shown && time >= t.at) throwIn(t);
+      else if (t.shown && !t.down && time >= t.turn) turnOver(t, 520, .3);
+    }
+    if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); }
+    for (const t of tiles) if (t.anim) stepAnim(t, dt);
+    if (phase === 'mix') stepPushes(dt);
+    world.step();
+  }
+
+  /* ═════════ the steps ═════════ */
+  const { E, T, stackRect } = TABLE.parts;
+  const NUMS = '([-\\d.e+]+)', TF = new RegExp(`translate\\(${NUMS}px, ${NUMS}px\\)(?: rotate\\(${NUMS}deg\\))?(?: scale\\(${NUMS}\\))?`);
+  const parse = (t) => { const m = TF.exec(t || ''); return m ? { x: +m[1], y: +m[2], r: +(m[3] || 0), s: +(m[4] || 1) } : { x: 0, y: 0, r: 0, s: 1 }; };
+  const proto = { render: table.render, movePiece: table.movePiece };
+  let last = [1, 1, state.dice, {}], mode = inStart() ? 'start' : 'steps';
+
+  // where every tile belongs in the picture the drawing has just been given: name → place
+  function want() {
+    const W = new Map(), [step, sub] = last, tops = new Map(), rest = [];
+    for (const el of table.over.children) {
+      if (el.dataset.leaving) continue;
+      const k = el.dataset.k || '', m = /^top(\d)-(\d+)$/.exec(k);
+      if (m) tops.set(`t${m[1]}-${m[2]}`, el);
+      else if (/^(h\d-\d+|dc\d|dd\d|dr\d|rep\d)$/.test(k)) rest.push([k, el]);
+    }
+    const placed = step >= 3 || (step === 2 && sub === 2);
+    for (let s = 0; s < 4; s++) for (let i = 0; i < 18; i++) {
+      const g = table.stacks[s][i], [x, y, w, h] = stackRect(s, i), a = parse(g.style.transform), turn = s % 2 ? 90 : 0;
+      const top = tops.get(`t${s}-${i}`), [, pale, , lite] = (g.dataset.r || '').split('|'), tone = pale === 'true' ? -1 : lite === 'true' ? 1 : 0;
+      if (g.style.opacity === '' || +g.style.opacity > 0.1) {
+        const at = { x: x + w / 2 + a.x + E[0] * T, y: y + h / 2 + a.y + E[1] * T, yaw: -(a.r + turn), tone, el: g };
+        W.set(`b${s}-${i}`, { ...at, z: 0 });
+        if (!top && !g.classList.contains('single')) W.set(`t${s}-${i}`, { ...at, z: 1 });
+      }
+      if (top) {
+        const b = parse(top.style.transform), o = placed ? T : 0;
+        W.set(`t${s}-${i}`, { x: b.x + E[0] * o, y: b.y + E[1] * o, yaw: -(b.r + turn), z: placed ? 1 : 0, tone, el: top, loose: !placed });
+      }
+    }
+    // a heap with no room to spare (from the second hand on): tiles pulled in lie on top of the ones there
+    if (table.laterHand && step === 2 && sub <= 1) {
+      const L = [...W.values()].filter((p) => p.loose);
+      L.forEach((p, i) => { if (L.some((q, j) => j < i && !q.z && Math.hypot(p.x - q.x, p.y - q.y) < 10)) p.z = 1; });
+    }
+    for (const [k, el] of rest) {
+      const a = parse(el.style.transform), art = el.querySelector('[data-art]'), side = /^\D+([13])/.test(k) && !/^rep/.test(k);
+      W.set(k, { x: a.x, y: a.y, z: 0, size: a.s, up: !!art, kind: art ? +art.dataset.art : null, tone: 0, el,
+        yaw: art ? -(a.r + +art.dataset.turn) : -(a.r + (side ? 90 : 0)), from: el.dataset.from ? parse(el.dataset.from) : null });
+    }
+    return W;
+  }
+
+  const HALF = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI), FLIP = new THREE.Quaternion().setFromAxisAngle(LONG, Math.PI);
+  // send a tile to its place, in the time the drawing gives that move
+  function send(t, g, now) {
+    const to = new THREE.Vector3((g.x - C) * S, TT / 2 + g.z * (TT + 0.002) + (g.size > 1.2 ? 0.7 : 0), (g.y - C) * S);
+    const q = new THREE.Quaternion().setFromAxisAngle(UP, g.yaw * Math.PI / 180);
+    if (!g.up) { q.multiply(FLIP); if (Math.abs(q.dot(t.rot)) < Math.abs(q.clone().multiply(HALF).dot(t.rot))) q.multiply(HALF); }   // (a back looks the same either way round: the nearer)
+    t.toneTo = g.tone; t.up = !!g.up;
+    if (g.kind !== null && g.kind !== undefined) setKind(t.i, g.kind + 42);
+    const size = g.size || 1, d = Math.hypot(to.x - t.pos.x, to.z - t.pos.z) / S, turned = Math.abs(q.dot(t.rot));
+    if (now) { t.fly = null; t.pos.copy(to); t.rot.copy(q); t.size = size; return; }
+    if (d < 0.3 && Math.abs(to.y - t.pos.y) < 0.01 && turned > 0.9999 && Math.abs(size - t.size) < 0.01) { t.fly = null; t.pos.copy(to); t.rot.copy(q); return; }
+    const tm = g.el && g.el._nat && g.el._nat.effect ? g.el._nat.effect.getTiming() : null;
+    const dur = tm ? +tm.duration : Math.min(820, 320 + d * 1.7), delay = tm ? +tm.delay : ((t.i * 37) % 100) * 1.2;
+    // slid along the table (the walls pushed in, the split, a nudge along a row), or picked up and carried
+    const slides = last[0] === 3 || (d < 24 && Math.abs(to.y - t.pos.y) < 0.05 && turned > 0.8);
+    const hop = slides ? 0 : Math.min(0.95, 0.3 + d * 0.0035) + ((t.i * 53) % 10) * 0.012 + (turned < 0.5 ? 0.12 : 0);
+    t.fly = { t: -delay, dur: Math.max(120, dur), p0: t.pos.clone(), q0: t.rot.clone(), s0: t.size, p1: to, q1: q, s1: size, hop };
+  }
+  function sync(now = false) {
+    if (mode !== 'steps') return;
+    const W = want(), free = [], have = new Set();
+    for (const t of tiles) { if (W.has(t.key) && !have.has(t.key)) have.add(t.key); else free.push(t); }
+    // a place nobody has yet (a tile dealt, drawn or thrown away) goes to the tile that's just lost its own, nearest where it comes from
+    for (const [k, g] of W) {
+      if (have.has(k)) continue;
+      const o = g.from || g, ox = (o.x - C) * S, oz = (o.y - C) * S;
+      let best = -1, bd = Infinity;
+      free.forEach((t, i) => { const d = Math.hypot(t.pos.x - ox, t.pos.z - oz) - t.pos.y * 0.2; if (d < bd) { bd = d; best = i; } });   // (the upper tile of a stack first)
+      if (best < 0) continue;
+      free.splice(best, 1)[0].key = k;
+    }
+    const gone = new Set(free);
+    for (const t of tiles) { t.shown = !gone.has(t); if (t.shown) send(t, W.get(t.key), now); else t.fly = null; }
+    throwDice(); wake();
+  }
+  table.render = function (...a) { proto.render.apply(this, a); last = a; sync(); };
+  // the next hand's mixing (js/shuffle.js) moves the loose tiles itself: the 3D ones go where it says
+  table.movePiece = function (p, at = p) {
+    p.drawn = at.rot;   // (its drawn sides aren't seen: no need to redraw them)
+    proto.movePiece.call(this, p, at);
+    if (mode !== 'steps') return;
+    const t = tiles.find((o) => o.key === `${p.kind === 'stack' ? 'b' : 't'}${Math.floor((p.n % 72) / 18)}-${p.n % 18}`); if (!t) return;
+    send(t, { x: at.x, y: at.y, z: 0, yaw: -(at.rot + (p.hw > p.hh ? 90 : 0)), tone: 0 }, true); wake();
+  };
+
+  /* ── the dice: a real throw from the dealer's seat, worked out ahead and played back. A cube looks the same turned a
+     quarter, so each die's numbers are turned to show the roll once it lands ── */
+  const DS = 0.5, AX6 = { 1: [1, 0, 0], 6: [-1, 0, 0], 2: [0, 1, 0], 5: [0, -1, 0], 3: [0, 0, 1], 4: [0, 0, -1] };
+  const dieGeo = new RoundedBoxGeometry(DS, DS, DS, 4, 0.07);
+  const dieMats = [1, 6, 2, 5, 3, 4].map((n) => { const x = new THREE.CanvasTexture(dieFace(n)); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4;
+    return new THREE.MeshPhysicalMaterial({ map: x, roughness: 0.4, specularIntensity: 0.4 }); });
+  const dice3 = [0, 1, 2].map(() => { const m = new THREE.Mesh(dieGeo, dieMats); m.castShadow = true; m.visible = false; scene.add(m); return m; });
+  const rolls = new Map();
+  function roll(D) {
+    if (rolls.has(D)) return rolls.get(D);
+    let best = null;
+    for (let tryN = 0; tryN < 30; tryN++) {
+      const w = new RAPIER.World({ x: 0, y: -G, z: 0 }); w.timestep = 1 / 120;
+      w.createCollider(RAPIER.ColliderDesc.cuboid(20, 1, 20).setTranslation(0, -1, 0).setFriction(0.8).setRestitution(0.3));
+      const a = D * Math.PI / 2, put = (x, z) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];   // (turned round to the dealer's seat)
+      const bs = [0, 1, 2].map((k) => {
+        const [x, z] = put((k - 1) * 0.62 + (Math.random() - .5) * 0.1, 3.5 + Math.random() * 0.3), [vx, vz] = put((1 - k) * 0.5 + (Math.random() - .5) * 1.2, -5.2 - Math.random() * 1.6);
+        const b = w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, 1.3 + k * 0.12, z).setLinvel(vx, 3 + Math.random() * 1.5, vz)
+          .setAngvel({ x: -8 - Math.random() * 10, y: (Math.random() - .5) * 10, z: (Math.random() - .5) * 14 }).setRotation(new THREE.Quaternion().random()).setCcdEnabled(true));
+        w.createCollider(RAPIER.ColliderDesc.roundCuboid(DS / 2 - .05, DS / 2 - .05, DS / 2 - .05, .05).setFriction(0.6).setRestitution(0.28), b);
+        return b;
+      });
+      const rec = []; let still = 0;
+      for (let n = 0; n < 260 && still < 6; n++) {
+        w.step();
+        rec.push(bs.map((b) => { const p = b.translation(), q = b.rotation(); return [p.x, p.y, p.z, q.x, q.y, q.z, q.w]; }));
+        still = bs.every((b) => { const v = b.linvel(), r = b.angvel(); return Math.hypot(v.x, v.y, v.z) < .06 && Math.hypot(r.x, r.y, r.z) < .12; }) ? still + 1 : 0;
+      }
+      w.free();
+      const end = rec[rec.length - 1];
+      // the whole throw is moved along so the dice end up in the middle, just above their total; they should lie flat and
+      // fairly close together
+      const mx = (end[0][0] + end[1][0] + end[2][0]) / 3, mz = (end[0][2] + end[1][2] + end[2][2]) / 3 + 0.3;
+      for (const r of rec) for (const p of r) { p[0] -= mx; p[2] -= mz; }
+      const off = end.reduce((m, p) => m + Math.max(0, Math.abs(p[0]) - 1.2) + Math.max(0, Math.abs(p[2] + 0.3) - 0.55) + (Math.abs(p[1] - DS / 2) > .03 ? 9 : 0), 0) + (still < 6 ? 9 : 0);
+      if (!best || off < best.off) best = { off, rec };
+      if (!off) break;
+    }
+    // how each die lies at the end: which number its own cube has on top
+    best.top = best.rec[best.rec.length - 1].map((p) => { const q = new THREE.Quaternion(p[3], p[4], p[5], p[6]); let n = 1, m = -2;
+      for (const k in AX6) { const y = new THREE.Vector3(...AX6[k]).applyQuaternion(q).y; if (y > m) { m = y; n = +k; } } return n; });
+    rolls.set(D, best); return best;
+  }
+  let throwing = null;   // { t, dur, r }
+  function throwDice() {
+    const [step, sub, , o] = last, on = step === 4 && sub === 0 && !o.wait && !o.pick;
+    if (!on) { if (throwing) throwing.off = true; if (step === 4 && o.wait) setTimeout(() => roll(table.dealer || 0), 500); return; }   // (the throw's worked out while everyone waits for it)
+    if (o.tumble) { if (!throwing || throwing.off) { throwing = { t: 0, dur: 1180, r: roll(table.dealer || 0) }; rolls.delete(table.dealer || 0); } }
+    else if (!throwing || throwing.off) throwing = { t: 1e4, dur: 1180, r: roll(table.dealer || 0) };
+    throwing.dice = [...state.dice];
+  }
+  function moveDice(ms) {
+    const w = throwing; if (!w) return false;
+    w.t += ms;
+    const rec = w.r.rec, f = Math.min(1, w.t / w.dur) * (rec.length - 1), i = Math.floor(f), j = Math.min(i + 1, rec.length - 1), u = f - i;
+    w.s = Math.max(0, Math.min(1, (w.s ?? 0) + (w.off ? -ms / 180 : ms / 120)));
+    dice3.forEach((m, k) => {
+      const a = rec[i][k], b = rec[j][k];
+      m.position.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u);
+      m.quaternion.set(a[3], a[4], a[5], a[6]).slerp(tmpQ.set(b[3], b[4], b[5], b[6]), u)
+        .multiply(tmpQ.setFromUnitVectors(tmpV.set(...AX6[w.dice[k]]), new THREE.Vector3(...AX6[w.r.top[k]])));
+      m.visible = w.s > 0; m.scale.setScalar(Math.max(0.001, w.s));
+    });
+    if (w.off && !w.s) throwing = null;
+    return w.t < w.dur || w.s < 1 || !!w.off;
+  }
+
+  /* ── drawing: only while something moves ── */
+  const ease = (k) => k < .5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2;
+  function moveTiles(ms) {
+    let busy = false;
+    for (const t of tiles) {
+      if (t.tone !== t.toneTo) { const d = t.toneTo - t.tone, s = ms / 350; t.tone = Math.abs(d) <= s ? t.toneTo : t.tone + Math.sign(d) * s; busy = true; }
+      const f = t.fly; if (!f) continue;
+      busy = true; f.t += ms; if (f.t <= 0) continue;
+      const k = Math.min(1, f.t / f.dur), e = ease(k), up = Math.sin(Math.PI * Math.min(1, k)) ** 0.75;
+      t.pos.copy(f.p0).lerp(f.p1, e); t.pos.y = Math.max(t.pos.y, f.hop ? TT / 2 : 0) + f.hop * up;
+      t.rot.copy(f.q0).slerp(f.q1, f.hop ? ease(Math.min(1, Math.max(0, (k - .12) / .72))) : e);
+      t.size = f.s0 + (f.s1 - f.s0) * e;
+      if (k >= 1) { t.pos.copy(f.p1); t.rot.copy(f.q1); t.size = f.s1; t.fly = null; }
+    }
+    return busy;
+  }
+  const M4 = new THREE.Matrix4(), sc = new THREE.Vector3(), ax = new THREE.Vector3();
+  function place() {
+    for (const t of tiles) {
+      if (mode === 'start') { const p = t.body.translation(), q = t.body.rotation(); t.pos.set(p.x, p.y, p.z); t.rot.set(q.x, q.y, q.z, q.w); }
+      M4.compose(t.pos, t.rot, t.shown ? sc.setScalar(t.size) : sc.setScalar(0));
+      bodies3.setMatrixAt(t.i, M4); faces3.setMatrixAt(t.i, M4); tones.setX(t.i, t.tone);
+      ax.copy(LONG).applyQuaternion(t.rot);
+      const k = t.shown ? Math.max(0, 1 - (t.pos.y - TT / 2) / .16) : 0;   // (shrinks away under the tile as it lifts)
+      tmpQ.setFromAxisAngle(UP, Math.atan2(ax.x, ax.z));
+      M4.compose(tmpV.set(t.pos.x, .002, t.pos.z), tmpQ, sc.set(k, 1, k)); contacts.setMatrixAt(t.i, M4);
+    }
+    tones.needsUpdate = bodies3.instanceMatrix.needsUpdate = faces3.instanceMatrix.needsUpdate = contacts.instanceMatrix.needsUpdate = true;
+  }
+  const fps = Q.has('fps') && document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;top:60px;left:8px;z-index:99;padding:4px 8px;border-radius:10px;background:#222c;color:#fff;font:600 12px system-ui' }));
+  const marks = [];
+  let idle = 0;
+  function frame(now) {
+    const real = last3 ? Math.min(1, (now - last3) / 1000) : STEP, dt = Math.min(.05, real); last3 = now;   // (the steps keep to the clock, so they stay with their words even if frames drop)
+    const t0 = performance.now();
+    let busy = layout();
+    if (mode === 'start') { if (!REDUCED) { for (acc += dt; acc >= STEP; acc -= STEP) sim(STEP); busy = true; } }
+    else { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; }
+    place();
+    if (canvas.getBoundingClientRect().bottom > 0) renderer.render(scene, camera);   // (scrolled away: nothing to draw)
+    if (fps) { marks.push([now, performance.now() - t0]); while (now - marks[0][0] > 1000) marks.shift(); fps.textContent = `${marks.length} fps · ${(marks.reduce((a, m) => a + m[1], 0) / marks.length).toFixed(1)} ms`; }
+    // at rest: carry on a moment (the view may still be gliding), then stop until the next picture
+    idle = busy ? 0 : idle + dt;
+    if (idle < 1.1) raf = requestAnimationFrame(frame); else { raf = 0; last3 = 0; if (fps) fps.textContent = 'at rest'; }
+  }
+  let last3 = 0;
+  function wake() { idle = 0; if (!raf) { last3 = 0; raf = requestAnimationFrame(frame); } }
+  new ResizeObserver(wake).observe(svg); addEventListener('resize', wake);
+
+  /* ── leaving the starting screen: the tiles stay exactly as they are (some maybe still in the air), and the drawing is
+     told where each one lies, so the first step carries on from there ── */
+  scene3 = { leaveStart() {
+    if (mode !== 'start') return;
+    place();
+    for (const t of tiles) if (!t.shown) { t.shown = true; t.pos.copy(t.slot).add(tmpV.set(0, 2.2, -1.5)); t.rot.copy(flat(t)); }
+    mode = 'steps'; pushes = [];
+    svg.classList.add('pushing');
+    for (const [i, p] of table.pieces(MIXES[0], SPREAD).entries()) {
+      const t = tiles[i]; ax.copy(LONG).applyQuaternion(t.rot);
+      let rot = -Math.atan2(ax.x, ax.z) * 180 / Math.PI - (p.hw > p.hh ? 90 : 0);
+      rot += Math.round((p.rot - rot) / 180) * 180;
+      p.x = t.pos.x / S + C; p.y = t.pos.z / S + C; p.rot = p.drawn = rot;
+      proto.movePiece.call(table, p);
+    }
+    for (const t of tiles) if (!t.down) { t.down = true; send(t, { x: t.pos.x / S + C, y: t.pos.z / S + C, z: 0, yaw: -(t.p.rot + (t.p.hw > t.p.hh ? 90 : 0)), tone: 0 }); if (t.fly) t.fly.hop = Math.max(.35, t.fly.hop); }   // (still face up: over it goes)
+    setTimeout(() => { world.free(); roll(0); }, 1500);
+    wake();
+  } };
+  if (mode === 'start' && REDUCED) for (const t of tiles) { t.shown = t.down = true; t.body.setTranslation(t.slot); t.body.setRotation(flat(t)); }
+  if (mode === 'steps') { for (const t of tiles) t.shown = true; sync(true); }   // (a step was opened before 3D was ready)
+  wake();
+  if (Q.has('debug')) window.__3d = { tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
+    run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveTiles(16); moveDice(16); } } layout(); place(); renderer.render(scene, camera); } };
+}
+
+/* A die's face: one big red pip for 1, red for 4, black for the rest, as on Chinese dice. */
+function dieFace(n) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#fbf9f4'; g.fillRect(0, 0, 256, 256);
+  const P = { 1: [[128, 128]], 2: [[72, 72], [184, 184]], 3: [[64, 64], [128, 128], [192, 192]], 4: [[76, 76], [180, 76], [76, 180], [180, 180]],
+    5: [[68, 68], [188, 68], [128, 128], [68, 188], [188, 188]], 6: [[76, 60], [180, 60], [76, 128], [180, 128], [76, 196], [180, 196]] }[n];
+  g.fillStyle = n === 1 || n === 4 ? '#c8141c' : '#141414';
+  for (const [x, y] of P) { g.beginPath(); g.arc(x, y, n === 1 ? 42 : 24, 0, Math.PI * 2); g.fill(); }
+  return c;
+}
