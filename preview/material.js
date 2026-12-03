@@ -1,14 +1,19 @@
-/* TEST: what the 3D tiles are made of. One material with settings, so looks can be tried out (preview/tiles.html).
+/* TEST: what the 3D tiles are made of. One material with settings, so looks can be tried out (preview/tiles.html);
+   the 3D test page uses the one picked there (PICK).
    Light goes into the tile: each point on the surface looks a little way in, through milky white to the green underneath,
-   and near the edges out the other side. trans 0 is the solid look the 3D test page has. */
+   and near the edges out the other side. trans 0 is solid, as they were at first. */
 export const LOOKS = {
   now:   { name: 'Now',            face: '#f4f6f1', deep: '#0a5a3c', back: '#2b9c6a', trans: 0,   texture: 0,   shine: .3,  carve: 0, warm: .5,   cloud: 0,  grain: 0, frost: 0,  pearl: 0 },
-  resin: { name: 'Milky resin',    face: '#fdfdf8', deep: '#07603f', back: '#27a871', trans: .74, texture: .62, shine: .57, carve: .6, warm: .72, cloud: .5, grain: 0, frost: 0,  pearl: 0 },
+  resin: { name: 'Milky resin',    face: '#fdfdf8', deep: '#07603f', back: '#27a871', trans: .32, texture: .62, shine: .57, carve: .6, warm: .47, cloud: .5, grain: 0, frost: 0,  pearl: 0 },
   jade:  { name: 'Jade',           face: '#f0f6e9', deep: '#0d6040', back: '#4fb588', trans: .66, texture: .7, shine: .75, carve: .6, warm: .5,  cloud: 1,  grain: 0, frost: 0,  pearl: 0 },
   glass: { name: 'Frosted glass',  face: '#f7fbf8', deep: '#0c7a52', back: '#3cc48a', trans: .86, texture: .5,  shine: .35, carve: .35, warm: .5, cloud: .2, grain: 0, frost: 1,  pearl: 0 },
   bone:  { name: 'Bone & bamboo',  face: '#f7f0de', deep: '#9a6730', back: '#d0a060', trans: .16, texture: .8,  shine: .25, carve: .9, warm: .5,  cloud: .2, grain: 1, frost: 0,  pearl: 0 },
   pearl: { name: 'Mother of pearl', face: '#f8f5f1', deep: '#0a5a3c', back: '#2b9c6a', trans: .34, texture: .7,  shine: .85, carve: .5, warm: .5,  cloud: .5, grain: 0, frost: 0,  pearl: 1 },
 };
+
+export const PICK = LOOKS.resin;
+// the tiles' shadow: lighter, the more light gets through them
+export const shadowOf = (THREE, o) => ({ opacity: .2 - o.trans * .07, color: new THREE.Color('#3a3020').lerp(new THREE.Color(o.deep), o.trans * .5 * (1 - o.warm) * 1.2) });
 
 export function tileMaterial(THREE, { TW, TT, TL, sun }) {
   const U = { uFace: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uBack: { value: new THREE.Color() }, uSun: { value: sun.clone().normalize() },
@@ -17,10 +22,10 @@ export function tileMaterial(THREE, { TW, TT, TL, sun }) {
   const f = (n) => n.toFixed(4);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
-    const vary = 'varying vec3 vP;\nvarying vec3 vN;\nvarying vec3 vLook;\nvarying vec3 vLit;\nvarying float vSeed;\nvarying float vUp;\n';
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${vary}uniform vec3 uSun;`)
+    const vary = 'varying vec3 vP;\nvarying vec3 vN;\nvarying vec3 vLook;\nvarying vec3 vLit;\nvarying float vSeed;\nvarying float vUp;\nvarying float vTone;\n';
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${vary}attribute float tone;\nuniform vec3 uSun;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vP = position; vN = normal; vSeed = float(gl_InstanceID);
+        vP = position; vN = normal; vSeed = float(gl_InstanceID); vTone = tone;
         { mat3 R = mat3(normalize(instanceMatrix[0].xyz), normalize(instanceMatrix[1].xyz), normalize(instanceMatrix[2].xyz));
           vLook = (cameraPosition - (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz) * R; vLit = uSun * R;
           vUp = smoothstep(0.3, 0.8, (R * normal).y) * (1.0 - smoothstep(0.25, 0.8, normal.y)); }`);
@@ -76,6 +81,8 @@ export function tileMaterial(THREE, { TW, TT, TL, sun }) {
           vec3 hue = 0.5 + 0.5 * cos(6.2832 * (a + vec3(0.0, 0.33, 0.67)));
           diffuseColor.rgb *= mix(vec3(1.0), 0.84 + 0.22 * hue, uPearl * uTex * isFace * 0.62);
         }
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.159, 0.584, 0.352), max(0.0, vTone) * 0.5 * (1.0 - isFace));   // (a tile picked out, or faded)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.775, 0.791, 0.723), max(0.0, -vTone) * 0.72);
         // warmer (less green, then cream) or cooler (blue-white): mostly the white part, the back only a little
         { vec3 tint = uWarm > 0.0 ? mix(vec3(1.0), vec3(1.15, 0.945, 0.885), uWarm) : mix(vec3(1.0), vec3(0.93, 0.965, 1.07), -uWarm); diffuseColor.rgb *= mix(vec3(1.0), tint, mix(0.3, 1.0, isFace)); }
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.655, 0.638, 0.655), isFace * vUp * (1.0 - 0.45 * uTrans));   // (a standing tile's top edge, a shade darker than its face)`)

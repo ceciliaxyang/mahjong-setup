@@ -126,8 +126,8 @@ async function faceSheet() {
 
 async function start(mine) {
   if (Q.has('slow')) await new Promise(() => {});   // (to see what a slow connection gets: 3D never arrives)
-  const [THREE, { RoundedBoxGeometry }, { RoomEnvironment }, { default: RAPIER }, sheet] = await Promise.all([
-    import('three'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('three/addons/environments/RoomEnvironment.js'), import('rapier'), faceSheet()]);
+  const [THREE, { RoundedBoxGeometry }, { RoomEnvironment }, { default: RAPIER }, { PICK, tileMaterial, artMaterial, shadowOf }, sheet] = await Promise.all([
+    import('three'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('three/addons/environments/RoomEnvironment.js'), import('rapier'), import('./material.js?v=9'), faceSheet()]);
   await RAPIER.init();
   if (!root.classList.contains('gl3')) await calm(mine);   // (the drawn tiles are out: not until there's a quiet moment)
   if (mine !== run) return;
@@ -152,7 +152,7 @@ async function start(mine) {
   const sun = new THREE.DirectionalLight('#ffffff', 2.1);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.blurSamples = 12; sun.shadow.bias = -0.0004;
   scene.add(sun, sun.target);
-  const table3 = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ color: '#3a3020', opacity: 0.2, depthWrite: false }));
+  const table3 = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ ...shadowOf(THREE, PICK), depthWrite: false }));
   table3.rotation.x = -Math.PI / 2; table3.receiveShadow = true; scene.add(table3);
 
   /* The camera has two places, and drops from one to the other (seat: 0 to 1).
@@ -213,7 +213,7 @@ async function start(mine) {
     const r = Math.min(8, Math.hypot(x1 - x0, z1 - z0) / 2 + 0.6), sc = sun.shadow.camera;
     const tx = r < 8 ? cx : 0, tz = r < 8 ? cz : 0;
     // (the light comes round to your side as you sit down, so the tiles facing you aren't in shade)
-    sun.target.position.set(tx, 0, tz); sun.position.set(tx - mixN(2.6, 3.6, seat), 9, tz + mixN(-3.4, 3, seat));
+    sun.target.position.set(tx, 0, tz); sun.position.set(tx - mixN(3.2, 3.6, seat), 9, tz + mixN(0.6, 3, seat));   // (never opposite you: it'd glare off the tiles' backs)
     Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 24 }); sc.updateProjectionMatrix();
     view = { x0, x1, z0: z0 - lead / k, z1 };
     return true;
@@ -253,27 +253,10 @@ async function start(mine) {
     }
   }
 
-  /* ── the tiles ── resin: milky white face, a band of brighter green, a deep green back (Mahjong Coach's 3D test) */
+  /* ── the tiles ── milky resin (preview/material.js: what they're made of, picked on preview/tiles.html) */
   // (all 144, from where they lie in the starting screen's heap. Opened in the middle of a step, they're placed by the picture)
   const ps = inStart() ? table.pieces(MIXES[0], SPREAD) : Array.from({ length: 144 }, (_, i) => ({ kind: i < 72 ? 'stack' : 'top', n: i, x: 170, y: 170, rot: 0, hw: 5, hh: 7.5 })), N = ps.length;
-  const EDGE = { value: 1 };
-  const mat = new THREE.MeshPhysicalMaterial({ color: '#f4f6f1', roughness: 0.5, specularIntensity: 0.3, clearcoat: 0.08, clearcoatRoughness: 0.3 });
-  {
-    const v3 = (hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
-    mat.onBeforeCompile = (sh) => {
-      sh.uniforms.edge = EDGE;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;\nvarying float vUp;\nattribute float tone;\nvarying float vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y; vUp = smoothstep(0.3, 0.8, (mat3(instanceMatrix) * normal).y / max(0.001, length(instanceMatrix[1].xyz))) * (1.0 - smoothstep(0.25, 0.8, normal.y)); vTone = tone;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;\nvarying float vUp;\nuniform float edge;\nvarying float vTone;')
-        .replace('#include <color_fragment>', `#include <color_fragment>
-          float tt = (vY + ${(TT / 2).toFixed(4)}) / ${TT.toFixed(4)};
-          float white = smoothstep(0.50, 0.58, tt), lit = smoothstep(0.34, 0.44, tt);
-          vec3 green = mix(mix(${v3('#0a5a3c')}, ${v3('#2b9c6a')}, lit), ${v3('#6fc9a0')}, max(0.0, vTone) * 0.5);
-          diffuseColor.rgb = mix(mix(green, diffuseColor.rgb, white), ${v3('#e4e6dd')}, max(0.0, -vTone) * 0.72);
-          diffuseColor.rgb *= mix(vec3(1.0), ${v3('#d3d1d3')}, edge * white * vUp);   // (a standing tile's top edge is a shade darker than its face, so the two read apart)`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance += ${v3('#3fbb86')} * lit * (1.0 - white) * 0.16;`);
-    };
-  }
+  const stuff = tileMaterial(THREE, { TW, TT, TL, sun: new THREE.Vector3(0, 1, 0) }), mat = stuff.mat; stuff.set(PICK);
   const bodyGeo = new RoundedBoxGeometry(TW, TT, TL, 3, 0.022), tones = new THREE.InstancedBufferAttribute(new Float32Array(N), 1);
   bodyGeo.setAttribute('tone', tones);
   const bodies3 = new THREE.InstancedMesh(bodyGeo, mat, N);
@@ -289,13 +272,7 @@ async function start(mine) {
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
   faceGeo.setAttribute('cell', new THREE.InstancedBufferAttribute(new Float32Array(ps.flatMap((_, i) => [kinds[i] % COLS, ROWS - 1 - Math.floor(kinds[i] / COLS)])), 2));
-  const faceMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true, blending: THREE.MultiplyBlending, depthWrite: false });
-  faceMat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 cell;')
-      .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = (uv + cell) / vec2(${COLS}.0, ${ROWS}.0);`);
-    // (drawn small, the art is read a little sharper and its ink a little stronger)
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= pow(texture2D(map, vMapUv, -0.8).rgb, vec3(1.35));');
-  };
+  const faceMat = artMaterial(THREE, { tex, COLS, ROWS, U: stuff.U });
   const cells = faceGeo.getAttribute('cell');
   const setKind = (i, k) => { cells.setXY(i, k % COLS, ROWS - 1 - Math.floor(k / COLS)); cells.needsUpdate = true; };
   const faces3 = new THREE.InstancedMesh(faceGeo, faceMat, N); faces3.frustumCulled = false; faces3.renderOrder = 2; scene.add(faces3);
@@ -766,6 +743,7 @@ async function start(mine) {
   }
   const M4 = new THREE.Matrix4(), sc = new THREE.Vector3(), ax = new THREE.Vector3();
   function place() {
+    stuff.U.uSun.value.copy(sun.position).sub(sun.target.position).normalize();   // (the light moves as the view does)
     for (const t of tiles) {
       if (mode === 'start') { const p = t.body.translation(), q = t.body.rotation(); t.pos.set(p.x, p.y, p.z); t.rot.set(q.x, q.y, q.z, q.w); }
       M4.compose(t.pos, t.rot, t.shown ? sc.setScalar(t.size) : sc.setScalar(0));
@@ -848,7 +826,7 @@ async function start(mine) {
   }
   root.classList.add('gl3');
   wake();
-  if (Q.has('debug')) window.__3d = { EDGE, tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get view() { return view; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
+  if (Q.has('debug')) window.__3d = { tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get view() { return view; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
     get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveView(16); moveTiles(16); moveDice(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
 }
 

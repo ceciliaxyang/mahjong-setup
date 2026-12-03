@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { LOOKS, tileMaterial, artMaterial } from './material.js?v=8';
+import { LOOKS, tileMaterial, artMaterial, shadowOf } from './material.js?v=9';
 
 const TW = 0.3, TL = 0.45, TT = 0.235, $ = (s) => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COLS = 7, ROWS = 12, FS = 4;
@@ -108,7 +108,7 @@ const chips = $('#looks');
 chips.innerHTML = Object.entries(LOOKS).map(([k, l]) => `<button type="button" role="radio" data-look="${k}">${l.name}</button>`).join('');
 function show() {
   const look = { ...LOOKS[pick], ...set }; stuff.set(look);
-  floor.material.opacity = .2 - look.trans * .07; floor.material.color.set('#3a3020').lerp(new THREE.Color(look.deep), look.trans * .5 * (1 - look.warm) * 1.2);
+  { const f = shadowOf(THREE, look); floor.material.opacity = f.opacity; floor.material.color.copy(f.color); }
   for (const b of chips.children) { const on = b.dataset.look === pick; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
   for (const d of DIALS) { const i = $(`#${d}`); i.value = Math.round(look[d] * 100); i.style.setProperty('--v', `${i.value}%`); }
   history.replaceState(null, '', `${location.pathname}${location.search}#${[pick, ...DIALS.map((d) => Math.round(look[d] * 100))].join('-')}`);
