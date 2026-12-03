@@ -723,19 +723,31 @@ async function start(mine) {
     return w.t < w.dur || w.s < 1 || !!w.off;
   }
 
-  /* ── the flower marking where flowers are replaced from: a plum blossom (preview/bloom.js) that comes up as a bud where
-     the drawing's flat flower is, and opens, petal by petal ── */
-  const bloom = makeFlower(THREE, 'plum'); bloom.group.visible = false; scene.add(bloom.group);
-  const BLOOM = 1700; let blown = 0, here = 0;   // (how far open, and how much it's there)
+  /* ── the flower marking where flowers are replaced from: a plum blossom (preview/bloom.js). It comes down from above the
+     screen the way blossoms fall, swaying, tipping into each sway and turning, and opens on the way down; it lands where
+     the drawing's flat flower is ── */
+  const bloom = makeFlower(THREE, 'plum'), BIG = 0.33; bloom.group.visible = false; bloom.group.rotation.order = 'XZY'; scene.add(bloom.group);   // (it turns about its own stalk, then tips)
+  const FALL = 2300, BLOOM = 1700; let fell = 0, here = 0, sky = 0;   // (how long it's been falling, how much it's there, how high it starts)
   function moveFlower(ms) {
     const el = [...table.over.children].find((e) => e.dataset.k === 'flowerspot' && !e.dataset.leaving);
     if (!el && !here) return false;
-    const was = blown + here;
-    if (el) { const a = parse(el.style.transform); bloom.group.position.set((a.x - C) * S, 0, (a.y - C) * S); if (!here) blown = 0; }
+    const was = fell + here, g = bloom.group;
+    if (el) {
+      const a = parse(el.style.transform), x = (a.x - C) * S, z = (a.y - C) * S;
+      if (!here) {   // (from just out of sight, if that's not too near the camera)
+        fell = 0; const top = Math.min(6.8, camera.position.y * .66);
+        for (sky = 2.5; sky < top && onScreen(x, sky, z)[1] > box.top - 60; sky += .2);
+      }
+      fell = REDUCED ? FALL : Math.min(FALL, fell + ms);
+      const up = 1 - fell / FALL, t = fell / 1000, sway = Math.min(1, up * 2.2), h = sky * Math.pow(up, 1.12);
+      const lean = Math.min(.6, Math.asin(Math.min(1, h / BIG))) * sway;   // (never so far that a petal goes through the table)
+      g.position.set(x + (Math.sin(t * 4.6) * .42 - up * .5) * sway, h, z + Math.cos(t * 3.7) * .22 * sway);
+      g.rotation.set(Math.sin(t * 3.7 + .6) * lean * .6, up * up * Math.PI * 4, -Math.cos(t * 4.6) * lean);
+      bloom.open(Math.min(1, fell / BLOOM));
+    }
     here = el ? Math.min(1, here + (REDUCED ? 1 : ms / 200)) : Math.max(0, here - (REDUCED ? 1 : ms / 220));
-    if (el && blown < 1) { blown = REDUCED ? 1 : Math.min(1, blown + ms / BLOOM); bloom.open(blown); bloom.group.rotation.y = (1 + Math.cos(blown * Math.PI)) * Math.PI; }   // (one turn as it opens, the way its petals unwrap: fastest as they spread, then slowing to a stop)
-    bloom.group.visible = here > 0; bloom.group.scale.setScalar(Math.max(0.001, here) * 0.33);
-    return blown + here !== was;
+    g.visible = here > 0; g.scale.setScalar(Math.max(0.001, here) * BIG);
+    return fell + here !== was;
   }
 
   /* ── the two views: from your seat, or straight down. Picked in Settings ── */
