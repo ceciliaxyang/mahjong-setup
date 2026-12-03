@@ -3,7 +3,7 @@
    Light goes into the tile: each point on the surface looks a little way in, through milky white to the green underneath,
    and near the edges out the other side. trans 0 is solid, as they were at first. */
 export const LOOKS = {
-  now:   { name: 'Now',            face: '#f4f6f1', deep: '#0a5a3c', back: '#2b9c6a', trans: 0,   texture: 0,   shine: .3,  carve: 0, warm: .5,   cloud: 0,  grain: 0, frost: 0,  pearl: 0 },
+  now:   { name: 'Original',       face: '#f4f6f1', deep: '#0a5a3c', back: '#2b9c6a', trans: 0,   texture: 0,   shine: .3,  carve: 0, warm: .5,   cloud: 0,  grain: 0, frost: 0,  pearl: 0 },
   resin: { name: 'Milky resin',    face: '#fdfdf8', deep: '#07603f', back: '#27a871', trans: .32, texture: .62, shine: .57, carve: .6, warm: .47, cloud: .5, grain: 0, frost: 0,  pearl: 0 },
   jade:  { name: 'Jade',           face: '#f0f6e9', deep: '#0d6040', back: '#4fb588', trans: .66, texture: .7, shine: .75, carve: .6, warm: .5,  cloud: 1,  grain: 0, frost: 0,  pearl: 0 },
   glass: { name: 'Frosted glass',  face: '#f7fbf8', deep: '#0c7a52', back: '#3cc48a', trans: .86, texture: .5,  shine: .35, carve: .35, warm: .5, cloud: .2, grain: 0, frost: 1,  pearl: 0 },
