@@ -2,17 +2,17 @@
    Light goes into the tile: each point on the surface looks a little way in, through milky white to the green underneath,
    and near the edges out the other side. trans 0 is the solid look the 3D test page has. */
 export const LOOKS = {
-  now:   { name: 'Now',            face: '#f4f6f1', deep: '#0a5a3c', back: '#2b9c6a', trans: 0,   texture: 0,   shine: .3,  carve: 0,   cloud: 0,  grain: 0, frost: 0,  pearl: 0 },
-  resin: { name: 'Milky resin',    face: '#fdfdf8', deep: '#07603f', back: '#27a871', trans: .7,  texture: .25, shine: .7,  carve: .5,  cloud: .5, grain: 0, frost: 0,  pearl: 0 },
-  jade:  { name: 'Jade',           face: '#f0f6e9', deep: '#0d6040', back: '#4fb588', trans: .66, texture: .7, shine: .75, carve: .6,  cloud: 1,  grain: 0, frost: 0,  pearl: 0 },
-  glass: { name: 'Frosted glass',  face: '#f7fbf8', deep: '#0c7a52', back: '#3cc48a', trans: .86, texture: .5,  shine: .35, carve: .35, cloud: .2, grain: 0, frost: 1,  pearl: 0 },
-  bone:  { name: 'Bone & bamboo',  face: '#f7f0de', deep: '#9a6730', back: '#d0a060', trans: .16, texture: .8,  shine: .25, carve: .9,  cloud: .2, grain: 1, frost: 0,  pearl: 0 },
-  pearl: { name: 'Mother of pearl', face: '#f8f5f1', deep: '#0a5a3c', back: '#2b9c6a', trans: .34, texture: .7,  shine: .85, carve: .5,  cloud: .5, grain: 0, frost: 0,  pearl: 1 },
+  now:   { name: 'Now',            face: '#f4f6f1', deep: '#0a5a3c', back: '#2b9c6a', trans: 0,   texture: 0,   shine: .3,  carve: 0, warm: .5,   cloud: 0,  grain: 0, frost: 0,  pearl: 0 },
+  resin: { name: 'Milky resin',    face: '#fdfdf8', deep: '#07603f', back: '#27a871', trans: .74, texture: .62, shine: .57, carve: .6, warm: .72, cloud: .5, grain: 0, frost: 0,  pearl: 0 },
+  jade:  { name: 'Jade',           face: '#f0f6e9', deep: '#0d6040', back: '#4fb588', trans: .66, texture: .7, shine: .75, carve: .6, warm: .5,  cloud: 1,  grain: 0, frost: 0,  pearl: 0 },
+  glass: { name: 'Frosted glass',  face: '#f7fbf8', deep: '#0c7a52', back: '#3cc48a', trans: .86, texture: .5,  shine: .35, carve: .35, warm: .5, cloud: .2, grain: 0, frost: 1,  pearl: 0 },
+  bone:  { name: 'Bone & bamboo',  face: '#f7f0de', deep: '#9a6730', back: '#d0a060', trans: .16, texture: .8,  shine: .25, carve: .9, warm: .5,  cloud: .2, grain: 1, frost: 0,  pearl: 0 },
+  pearl: { name: 'Mother of pearl', face: '#f8f5f1', deep: '#0a5a3c', back: '#2b9c6a', trans: .34, texture: .7,  shine: .85, carve: .5, warm: .5,  cloud: .5, grain: 0, frost: 0,  pearl: 1 },
 };
 
 export function tileMaterial(THREE, { TW, TT, TL, sun }) {
   const U = { uFace: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uBack: { value: new THREE.Color() }, uSun: { value: sun.clone().normalize() },
-    uTrans: { value: 0 }, uTex: { value: 0 }, uCloud: { value: 0 }, uGrain: { value: 0 }, uFrost: { value: 0 }, uPearl: { value: 0 }, uCarve: { value: 0 } };
+    uTrans: { value: 0 }, uTex: { value: 0 }, uCloud: { value: 0 }, uGrain: { value: 0 }, uFrost: { value: 0 }, uPearl: { value: 0 }, uCarve: { value: 0 }, uWarm: { value: 0 } };
   const mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', clearcoatRoughness: 0.2 });
   const f = (n) => n.toFixed(4);
   mat.onBeforeCompile = (sh) => {
@@ -26,7 +26,7 @@ export function tileMaterial(THREE, { TW, TT, TL, sun }) {
           vUp = smoothstep(0.3, 0.8, (R * normal).y) * (1.0 - smoothstep(0.25, 0.8, normal.y)); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       ${vary}
-      uniform vec3 uFace, uDeep, uBack; uniform float uTrans, uTex, uCloud, uGrain, uFrost, uPearl;
+      uniform vec3 uFace, uDeep, uBack; uniform float uTrans, uTex, uCloud, uGrain, uFrost, uPearl, uWarm;
       const vec3 BOX = vec3(${f(TW / 2)}, ${f(TT / 2)}, ${f(TL / 2)});
       float h31(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
       float noise3(vec3 p) { vec3 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
@@ -76,6 +76,8 @@ export function tileMaterial(THREE, { TW, TT, TL, sun }) {
           vec3 hue = 0.5 + 0.5 * cos(6.2832 * (a + vec3(0.0, 0.33, 0.67)));
           diffuseColor.rgb *= mix(vec3(1.0), 0.84 + 0.22 * hue, uPearl * uTex * isFace * 0.62);
         }
+        // warmer (less green, then cream) or cooler (blue-white): mostly the white part, the back only a little
+        { vec3 tint = uWarm > 0.0 ? mix(vec3(1.0), vec3(1.15, 0.945, 0.885), uWarm) : mix(vec3(1.0), vec3(0.93, 0.965, 1.07), -uWarm); diffuseColor.rgb *= mix(vec3(1.0), tint, mix(0.3, 1.0, isFace)); }
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.655, 0.638, 0.655), isFace * vUp * (1.0 - 0.45 * uTrans));   // (a standing tile's top edge, a shade darker than its face)`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor + uTex * (uFrost * 0.35 * (noise3(vP * 90.0 + vSeed) - 0.3) + uGrain * 0.25 * (noise3(vec3(vP.x * 60.0, vP.y * 60.0, vP.z * 4.0)) - 0.5)), 0.05, 1.0);`)
@@ -90,7 +92,7 @@ export function tileMaterial(THREE, { TW, TT, TL, sun }) {
   };
   return { mat, U, set(o) {
     U.uFace.value.set(o.face); U.uDeep.value.set(o.deep); U.uBack.value.set(o.back);
-    U.uTrans.value = o.trans; U.uTex.value = o.texture; U.uCloud.value = o.cloud; U.uGrain.value = o.grain; U.uFrost.value = o.frost; U.uPearl.value = o.pearl; U.uCarve.value = o.carve;
+    U.uTrans.value = o.trans; U.uTex.value = o.texture; U.uCloud.value = o.cloud; U.uGrain.value = o.grain; U.uFrost.value = o.frost; U.uPearl.value = o.pearl; U.uCarve.value = o.carve; U.uWarm.value = o.warm * 2 - 1;
     mat.roughness = .68 - o.shine * .5; mat.specularIntensity = .18 + o.shine * .5; mat.clearcoat = Math.max(0, o.shine - .2) * .9; mat.clearcoatRoughness = .32 - o.shine * .22;
   } };
 }

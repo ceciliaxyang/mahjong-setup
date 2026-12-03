@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { LOOKS, tileMaterial, artMaterial } from './material.js?v=6';
+import { LOOKS, tileMaterial, artMaterial } from './material.js?v=8';
 
 const TW = 0.3, TL = 0.45, TT = 0.235, $ = (s) => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COLS = 7, ROWS = 12, FS = 4;
@@ -102,13 +102,13 @@ new ResizeObserver(ask).observe(stage);
 if (!REDUCED) (function sway(now = 0) { requestAnimationFrame(sway); if (held || document.hidden) return; turn.sway = Math.sin(now / 1900) * .16; draw(); })();
 
 /* ── the controls. The look is kept in the link, so a link shows the same tiles ── */
-const DIALS = ['trans', 'texture', 'shine', 'carve'];
+const DIALS = ['trans', 'texture', 'shine', 'carve', 'warm'];
 let pick = 'resin', set = {};
 const chips = $('#looks');
 chips.innerHTML = Object.entries(LOOKS).map(([k, l]) => `<button type="button" role="radio" data-look="${k}">${l.name}</button>`).join('');
 function show() {
   const look = { ...LOOKS[pick], ...set }; stuff.set(look);
-  floor.material.opacity = .2 - look.trans * .07; floor.material.color.set('#3a3020').lerp(new THREE.Color(look.deep), look.trans * .5);
+  floor.material.opacity = .2 - look.trans * .07; floor.material.color.set('#3a3020').lerp(new THREE.Color(look.deep), look.trans * .5 * (1 - look.warm) * 1.2);
   for (const b of chips.children) { const on = b.dataset.look === pick; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
   for (const d of DIALS) { const i = $(`#${d}`); i.value = Math.round(look[d] * 100); i.style.setProperty('--v', `${i.value}%`); }
   history.replaceState(null, '', `${location.pathname}${location.search}#${[pick, ...DIALS.map((d) => Math.round(look[d] * 100))].join('-')}`);
@@ -118,6 +118,6 @@ chips.addEventListener('click', (e) => { const b = e.target.closest('[data-look]
 chips.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const all = [...chips.children], n = all[(all.findIndex((b) => b.dataset.look === pick) + d + all.length) % all.length]; n.click(); n.focus(); });
 for (const d of DIALS) $(`#${d}`).addEventListener('input', (e) => { set[d] = e.target.value / 100; show(); });
 for (const b of document.querySelectorAll('[data-far]')) b.addEventListener('click', () => { far = b.dataset.far === '1'; turn.yaw = 0; turn.pitch = far ? .82 : .95; document.querySelectorAll('[data-far]').forEach((o) => o.setAttribute('aria-checked', String(o === b))); ask(); });
-{ const [k, ...v] = location.hash.slice(1).split('-'); if (LOOKS[k]) { pick = k; if (v.length === 4) DIALS.forEach((d, i) => { const n = +v[i]; if (n >= 0 && n <= 100) set[d] = n / 100; }); } }
+{ const [k, ...v] = location.hash.slice(1).split('-'); if (LOOKS[k]) { pick = k; if (v.length >= 4) DIALS.forEach((d, i) => { const n = i in v ? +v[i] : -1; if (n >= 0 && n <= 100) set[d] = n / 100; }); } }
 show();
 if (new URLSearchParams(location.search).has('debug')) window.__m = { draw, show, turn, LOOKS, go(k, f) { pick = k; set = {}; far = !!f; turn.yaw = 0; turn.sway = 0; turn.pitch = far ? .82 : .95; show(); draw(); }, set(o) { Object.assign(set, o); show(); draw(); }, renderer };
