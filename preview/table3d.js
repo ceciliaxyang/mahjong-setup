@@ -166,9 +166,9 @@ async function start() {
   function words() {
     if (!seat && !words.moved) return;
     words.moved = seat > 0;
-    const far = onScreen(0, .45, -4)[1], near = onScreen(0, 0, 4)[1], side = onScreen(0, 0, -2.5)[1], U = box.k0;
+    const far = onScreen(0, .45, -4)[1], near = onScreen(0, 0, 4)[1], U = box.k0, side = (far + near) / 2 - 24 * U;   // (the side players' names: halfway down the table, over any tiles there)
     const top = Math.max(box.cy + (-24.5 - C) * U, far - 52 * U), low = Math.min(box.cy + (344.6 - C) * U, near + 34 * U);
-    const out = Math.min(box.cx - 33, Math.max(192.2 * U, box.cx - onScreen(-4.1, .45, -1.5)[0] + 32));
+    const out = Math.min(box.cx - 33, Math.max(192.2 * U, box.cx - onScreen(-4.1, .45, 1.2)[0] + 18));   // (clear of their tiles where there's room)
     for (const layer of [table.over, table.fixed]) for (const el of layer.children) {
       if (/^(top|h\d-|dc\d|dd\d|dr\d|rep\d|d\d$)/.test(el.dataset.k || '')) continue;
       const arrow = /^dealdir/.test(el.dataset.k) ? el.firstElementChild : null;
