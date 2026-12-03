@@ -5,7 +5,7 @@
    wall is the same tile that lands in a hand.
    The starting screen (spilled from overhead, turned over, mixed) and the dice are real physics; the steps are choreographed.
    If 3D can't load, takes too long, or stops, the drawn page plays as it always does (toDrawing). ?fps shows the frame rate; ?slow acts like a slow connection. */
-/* global table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
+/* global playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
@@ -47,6 +47,29 @@ function leadOut() {
   visual.style.marginTop = ''; page.scrollTop = Math.max(0, y - LEAD);
 }
 leadIn();
+
+/* ── Settings: the gear and its card. Whether you play with flowers, and, when there's 3D, how you see the table ── */
+const settings = (() => {
+  const box = Object.assign(document.createElement('div'), { className: 'setting', innerHTML:
+    `<button type="button" class="gear" aria-label="Settings" aria-expanded="false" aria-controls="set-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <div class="set-menu" id="set-menu" role="group" aria-label="Settings" hidden>
+      <div class="set-view" hidden><b id="set-view">Table view</b><div class="seg" role="radiogroup" aria-labelledby="set-view"><button type="button" role="radio" data-above="0"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5.4 5.5h7.2l3 7.5H2.4z"/></svg>Tilted</button><button type="button" role="radio" data-above="1"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="1"/></svg>Bird’s eye</button></div></div>
+      <button type="button" class="set-flowers" role="switch"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M7.50395 15.0529L7.51145 15.0519C7.52309 15.174 7.57959 15.2873 7.67002 15.3701C7.76045 15.4529 7.87837 15.4991 8.00095 15.4999C8.12342 15.4999 8.24162 15.455 8.33314 15.3736C8.42466 15.2922 8.48312 15.1801 8.49745 15.0584L8.49945 15.0264C8.69795 13.2899 10.1725 11.9999 11.9755 11.9999C12.714 11.9999 13.4155 12.2284 14.002 12.6459L14.001 11.4824C13.3733 11.1645 12.6795 10.9992 11.976 10.9999C10.576 10.9999 9.32695 11.6159 8.50095 12.5999V10.4499C9.64195 10.2179 10.501 9.20945 10.501 7.99995C11.164 7.99995 11.7999 7.73655 12.2687 7.26771C12.7376 6.79887 13.001 6.16299 13.001 5.49995C13.001 4.8369 12.7376 4.20102 12.2687 3.73218C11.7999 3.26334 11.164 2.99995 10.501 2.99995C10.5001 2.34686 10.2437 1.72004 9.78667 1.25354C9.32961 0.787054 8.70815 0.517939 8.05522 0.503764C7.40229 0.489588 6.76973 0.731477 6.29285 1.17769C5.81598 1.6239 5.53264 2.23901 5.50345 2.89145L5.50095 2.99995C4.84787 3.00079 4.22104 3.25716 3.75455 3.71422C3.28806 4.17129 3.01895 4.79275 3.00477 5.44568C2.9906 6.09861 3.23248 6.73117 3.6787 7.20804C4.12491 7.68492 4.74002 7.96826 5.39245 7.99745L5.50095 7.99995C5.50093 8.57625 5.69997 9.13487 6.06441 9.58131C6.42885 10.0277 6.93631 10.3346 7.50095 10.4499V12.6174C6.66595 11.6244 5.39745 10.9999 3.98695 10.9999C3.28745 10.9999 2.61195 11.1599 2.00295 11.4599L2.00195 12.6169C2.58535 12.2139 3.27789 11.9987 3.98695 11.9999C5.80845 11.9999 7.31845 13.3114 7.50395 15.0529ZM9.50095 5.49995C9.50095 5.89777 9.34292 6.2793 9.06161 6.56061C8.78031 6.84191 8.39878 6.99995 8.00095 6.99995C7.60313 6.99995 7.2216 6.84191 6.94029 6.56061C6.65899 6.2793 6.50095 5.89777 6.50095 5.49995C6.50095 5.10212 6.65899 4.72059 6.94029 4.43929C7.2216 4.15798 7.60313 3.99995 8.00095 3.99995C8.39878 3.99995 8.78031 4.15798 9.06161 4.43929C9.34292 4.72059 9.50095 5.10212 9.50095 5.49995Z" fill="currentColor"/></svg><b>Flowers</b><i class="switch" aria-hidden="true"></i></button></div>` });
+  visual.append(box);
+  const gear = box.querySelector('.gear'), menu = box.querySelector('.set-menu'), view = box.querySelector('.set-view'), flowers = box.querySelector('.set-flowers');
+  const me = { view, above: null }, open = (on) => { menu.hidden = !on; gear.setAttribute('aria-expanded', String(on)); };
+  const lit = () => flowers.setAttribute('aria-checked', String(!window.NO_FLOWERS));
+  lit(); gear.addEventListener('click', () => open(menu.hidden));
+  flowers.addEventListener('click', () => { playFlowers(!!window.NO_FLOWERS); lit(); });
+  view.addEventListener('click', (e) => { const b = e.target.closest('[data-above]'); if (b && me.above) me.above(b.dataset.above === '1'); });
+  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !box.contains(e.target)) open(false); });
+  document.addEventListener('keydown', (e) => {
+    if (menu.hidden) return;
+    if (e.key === 'Escape') { open(false); gear.focus(); }
+    else if (/^Arrow/.test(e.key) && view.contains(e.target) && me.above) { e.preventDefault(); e.stopPropagation(); me.above(null); view.querySelector('[tabindex="0"]').focus(); }
+  }, true);
+  return me;
+})();
 
 let scene3 = null, later = 0, fromStart = false;
 // the starting screen waits a moment for 3D, with the drawn tiles out of sight. If it isn't here in time they come in instead,
@@ -604,7 +627,12 @@ async function start(mine) {
       free.splice(best, 1)[0].key = k;
     }
     const gone = new Set(free);
-    for (const t of tiles) { t.shown = !gone.has(t); if (t.shown) send(t, W.get(t.key), now); else t.fly = null; }
+    for (const t of tiles) {
+      if (!gone.has(t)) { t.shown = true; t.away = false; send(t, W.get(t.key), now); continue; }
+      // (not in this game: the flowers, when playing without them. They shrink away, and grow back if they're wanted)
+      if (now || !t.shown) { t.fly = null; t.shown = false; t.size = 0.001; }
+      else if (!t.away) { t.away = true; t.fly = { t: -(t.i % 8) * 20, dur: 260, p0: t.pos.clone(), q0: t.rot.clone(), s0: t.size, p1: t.pos.clone(), q1: t.rot.clone(), s1: 0.001, hop: 0 }; }
+    }
     throwDice(); words(); wake();
   }
   // the players' names can lie over tiles, so each has a copy of itself behind it, in the page's colour and a little thicker
@@ -724,24 +752,10 @@ async function start(mine) {
     if (k >= 1) { drop = null; if (opening) opened(); }
     return true;
   }
-  const setting = Object.assign(document.createElement('div'), { className: 'setting', innerHTML:
-    `<button type="button" class="gear" aria-label="Settings" aria-expanded="false" aria-controls="set-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <div class="set-menu" id="set-menu" role="group" aria-label="Settings" hidden><b id="set-view">Table view</b><div class="seg" role="radiogroup" aria-labelledby="set-view">
-      <button type="button" role="radio" data-above="0"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5.4 5.5h7.2l3 7.5H2.4z"/></svg>Tilted</button><button type="button" role="radio" data-above="1"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="1"/></svg>Bird’s eye</button></div></div>` });
-  visual.append(setting);
-  const gear = setting.querySelector('.gear'), menu = setting.querySelector('.set-menu'), views = [...menu.querySelectorAll('[data-above]')];
-  const showMenu = (on) => { menu.hidden = !on; gear.setAttribute('aria-expanded', String(on)); };
+  settings.view.hidden = false; undo.push(() => { settings.view.hidden = true; settings.above = null; });
+  const views = [...settings.view.querySelectorAll('[data-above]')];
   const marked = () => views.forEach((b) => { const on = (b.dataset.above === '1') === fromAbove; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
-  const outside = (e) => { if (!menu.hidden && !setting.contains(e.target)) showMenu(false); };
-  const keys = (e) => {
-    if (menu.hidden) return;
-    if (e.key === 'Escape') { showMenu(false); gear.focus(); }
-    else if (/^Arrow/.test(e.key) && menu.contains(e.target)) { e.preventDefault(); e.stopPropagation(); setView(!fromAbove); views.find((b) => b.tabIndex === 0).focus(); }
-  };
-  marked(); gear.addEventListener('click', () => showMenu(menu.hidden));
-  menu.addEventListener('click', (e) => { const b = e.target.closest('[data-above]'); if (b) setView(b.dataset.above === '1'); });
-  document.addEventListener('pointerdown', outside); document.addEventListener('keydown', keys, true);
-  undo.push(() => { setting.remove(); document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', keys, true); });
+  marked(); settings.above = (to) => setView(to === null ? !fromAbove : to);
   function setView(above) {
     if (above === fromAbove) return;
     fromAbove = above; marked();
@@ -778,7 +792,7 @@ async function start(mine) {
       t.pos.y = Math.max(t.pos.y, f.hop ? TT / 2 : 0) + f.hop * up;
       t.rot.copy(f.q0).slerp(f.q1, e);
       t.size = f.s0 + (f.s1 - f.s0) * e;
-      if (k >= 1) { t.pos.copy(f.p1); t.rot.copy(f.q1); t.size = f.s1; t.fly = null; }
+      if (k >= 1) { t.pos.copy(f.p1); t.rot.copy(f.q1); t.size = f.s1; t.fly = null; if (t.away) t.shown = false; }
     }
     return busy;
   }

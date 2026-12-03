@@ -32,7 +32,7 @@ const resuming = (() => { try { const s = JSON.parse(localStorage.getItem(KEY));
 const total = () => state.dice[0] + state.dice[1] + state.dice[2];
 const diceFor = t => { const a = Math.min(6, t - 2), b = Math.min(6, t - a - 1); return [a, b, t - a - b]; };
 const breakSeat = () => (total() - 1) % 4;
-const last = STEPS.length - 1;
+let last = STEPS.length - 1;   // (one fewer without flowers: js/flowers.js)
 const WINNERS = [['you', 'Dealer'], ['other', 'Someone else'], ['draw', 'No one']];
 
 // shut: the open step was tapped again and closed (the picture stays on it); any other move opens a step again
@@ -145,6 +145,7 @@ function picture(i, how) {
   document.querySelectorAll('#timeline .vrow.wave').forEach(r => r.classList.remove('wave'));   // (the up-next wave waits for this picture to end: nudge)
   stopReshuffle();
   table.dealer = state.dealerSeat; table.laterHand = state.hand > 1;   // from the second hand on, the seats are known from the start
+  table.noFlowers = !!window.NO_FLOWERS;   // (js/flowers.js)
   clearTimeout(fading); fading = null;
   if (player) player.pause();
   if (!how) how = shown === null ? 'fade' : 'glide';   // any step, in order or not: the tiles glide from the last picture into this step's start, then it plays

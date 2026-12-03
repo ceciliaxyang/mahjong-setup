@@ -759,7 +759,7 @@ const TABLE = (() => {
         x = C + (x - C) * spread; y = C + (y - C) * spread;
         out.push({ kind: 'top', n: 72 + s * 18 + i, el: this.over.querySelector(`[data-k="top${s}-${i}"]`), x, y, rot: r, hw: w / 2, hh: h / 2, rect: [0, 0, w, h], drawn: r });
       }
-      return out.filter(p => p.el);
+      return out.filter(p => p.el && !(this.noFlowers && p.n % 18 === 0));   // (without flowers, the first stack of each wall isn't there)
     }
     /* The starting screen's spill (app.js): each tile slides the same distance (D) the same way (dir) over the same time,
        each setting off at its own moment, and no two ever overlap on the way. Two tiles can only meet if one is behind
@@ -919,13 +919,19 @@ const TABLE = (() => {
       // sits at D (this.dealer), and everything that starts from the dealer (the dice, the count, the deal, turns)
       // starts there; "relative" seats count round from the dealer: 0 the dealer, 1 on their right, and so on.
       const D = this.dealer || 0, phys = rel => (rel + D) % 4;
-      const total = dice[0] + dice[1] + dice[2], bs = phys((total - 1) % 4), bi = 18 - total;
+      // Playing without flowers (noFlowers) there are 8 fewer tiles: each wall is 17 stacks long, the stack at its free
+      // left end (index 0) left out. LO: the first stack there is
+      const LO = this.noFlowers ? 1 : 0, LONGEST = 18 - LO;
+      // cs: the wall the count lands on · bs, bi: the stack just right of the split (on that wall, unless a count of 18
+      // runs past a 17-long wall: then it carries on round the corner, on to the next one)
+      const total = dice[0] + dice[1] + dice[2], cs = phys((total - 1) % 4), round = total > LONGEST, bs = round ? (cs + 3) % 4 : cs, bi = round ? 18 + LONGEST - total : 18 - total;
+      const counted = (s, i, n) => s === cs ? 18 - i <= n : round && s === bs && LONGEST + 18 - i <= n;   // (one of the first n stacks from the right end)
       // seen straight down while the tiles are loose; tipped toward you (sides showing) once the rows are built
       this.svg.classList.toggle('flat', step <= 1 || (step === 2 && sub === 0));
 
       // stacks dealt so far, counted clockwise from the split; seq[n] is the n-th stack taken
       const seq = [];
-      for (let n = 0, s = bs, i = bi - 1; n < 32; n++, i--) { if (i < 0) { s = (s + 3) % 4; i = 17; } seq.push([s, i]); }
+      for (let n = 0, s = bs, i = bi - 1; n < 32; n++, i--) { if (i < LO) { s = (s + 3) % 4; i = 17; } seq.push([s, i]); }
       // tiles dealt so far (53 in all: 14 + 13 × 3): every two empties a stack, and an odd one leaves half a stack
       const hands = o.hands ?? (step === 6 ? [[4, 0, 0, 0], [12, 12, 12, 12], [14, 13, 13, 13]][sub] : [14, 13, 13, 13]);
       // once play starts, each turn draws one more tile from the same place, carrying on clockwise
@@ -946,15 +952,15 @@ const TABLE = (() => {
             // top lands on its own spot in the pile)
             shift = [lx - cx - E[0] * T, ly - cy - E[1] * T]; r = lr;
           }
-          const pale = ((step === 4 && sub === 2) || step === 5) && s !== bs;   // only the wall to break stays strong
+          const pale = ((step === 4 && sub === 2) || step === 5) && s !== cs && !(step === 5 && round && s === bs);   // only the wall to break stays strong
           // the short piece right of the split: each stack turns the lighter green as it's counted, and stays so while the
           // wall breaks (only in that step)
-          if (step === 5 && s === bs && i >= bi && (sub > 0 || i >= 18 - (o.lit ?? total))) lite = true;
+          if (step === 5 && counted(s, i, sub > 0 ? total : Math.min(total, o.lit ?? total))) lite = true;
           if (((step === 5 && sub === 1) || step >= 6) && s === bs && i < bi) shift = TO_LEFT_END[s];
-          if (dealt.has(s + ':' + i)) op = 0;   // taken: gone from the wall, no ghost
+          if (dealt.has(s + ':' + i) || i < LO) op = 0;   // taken: gone from the wall, no ghost
           // replacements come from the end of the wall: the stack just right of the split
           // (one flower: one replacement, the top tile of that stack, so it's left one high)
-          const replaced = step === 7 && sub >= 1 && s === bs && i === bi;
+          const replaced = step === 7 && sub >= 1 && s === bs && i === bi && !this.noFlowers;
           const g = this.stacks[s][i], top = g.querySelector('.face');
           // one tile high: loose in the middle, a first row with its second layer still to come, or a half-taken stack
           const single = replaced || loosePhase || (!!o.layers && step === 2 && sub === 1) || half === s + ':' + i;
@@ -996,6 +1002,7 @@ const TABLE = (() => {
         // pile instead (a tile higher, drawn last), as a real heap piles up. Its spot is kept, so it still moves on from there.
         const crowd = this.laterHand && step === 2 && sub <= 1, EDGE = [IN + BACK[3][0] + 3, IN2 + BACK[1][0] - 3], later = [];   // (inside the walls' inner edges, with a little gap)
         for (const [s, i] of WALL_ORDER) {
+          if (i < LO) continue;
           const [, , w, h] = stackRect(s, i), [cx, cy] = centre(s, i);
           let x, y, r = 0, placed = false;
           // the top layer: the rest of the full pile, then (once the first layer has gone to the walls) a smaller pile
@@ -1056,7 +1063,7 @@ const TABLE = (() => {
           // who's lit (one at a time): rolling the dice, the dealer; finding and breaking the wall, the wall's player
           // (once the count lands there); dealing, whoever is taking tiles; swapping flowers, nobody; in play, whoever's
           // turn it is; otherwise the dealer
-          const hot = turn !== null ? s === turn : step === 4 ? (sub === 0 ? dealer && !opt.wait : sub === 2 && s === bs) : step === 5 ? s === bs : step === 6 ? taker !== null && s === phys(taker) : step === 7 ? false : dealer;
+          const hot = turn !== null ? s === turn : step === 4 ? (sub === 0 ? dealer && !opt.wait : sub === 2 && s === cs) : step === 5 ? s === cs : step === 6 ? taker !== null && s === phys(taker) : step === 7 ? false : dealer;
           o += seatLabel(s, wind, dealer, hot, seatAt(s, step >= 6), step === 6 ? (dealer ? 14 : 13) : 0, turn !== null && s === turn && opt.play !== 6);   // the hand each ends with, from the start; in play, the pulse round whoever's turn it is, until the last discard (so it doesn't go on forever)
         });
       }
@@ -1094,7 +1101,7 @@ const TABLE = (() => {
         const both = step === 3 || sub >= 2, y = 297 + BACK[0][1];   // (under the bottom wall where it sits back while it's built, and it stays there as the walls push in)
         const serif = 'font-family="Instrument Serif, Georgia, serif" font-size="16.4" letter-spacing="-.23" fill="#222"';
         const A = 46.7 * TXT, B = 45.3 * TXT, GAP = 2.3 * TXT, left = C - (A + (both ? GAP + B : 0)) / 2;
-        o += K('cap:across', left + A / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>18 across</text>`);
+        o += K('cap:across', left + A / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>${LONGEST} across</text>`);
         if (both) o += K('cap:layers', left + A + GAP + B / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>× 2 high</text>`);
       }
       // counting round the table, from the dealer: each player's number shows the latest count to reach them
@@ -1104,15 +1111,15 @@ const TABLE = (() => {
         for (let n = 1; n <= upTo; n++) last[(n - 1) % 4] = n;
         last.forEach((n, rel) => {
           if (!n) return;
-          const s = phys(rel), now = rel === at, col = done && s === bs ? 'var(--red)' : now ? 'var(--text)' : 'var(--faint)';
+          const s = phys(rel), now = rel === at, col = done && s === cs ? 'var(--red)' : now ? 'var(--text)' : 'var(--faint)';
           const [x, y] = pos[s];
           o += K(`c${s}:${n}`, x, y, text(0, 0, n, `${NUM} fill="${col}"`), { from: [x, y + 12], fade: true, exit: [x, y - 12] });
         });
       }
       // counting stacks from the right end of the broken wall: the number travels along with the count
       if (step === 5 && sub <= 1) {   // (the last number stays while the wall splits, and fades out on to the deal)
-        const lit = opt.lit ?? total, [cx, cy] = centre(bs, 18 - lit);   // (counted stacks turn the lighter green, above)
-        const [ix, iy] = [[0, -19], [-15, 0], [0, 28], [21, 0]][bs];   // (just clear of the stack and the sides it shows, which run down and right)
+        const lit = opt.lit ?? total, over = lit > LONGEST, ls = over ? bs : cs, [cx, cy] = centre(ls, over ? 18 + LONGEST - lit : 18 - lit);   // (counted stacks turn the lighter green, above)
+        const [ix, iy] = [[0, -19], [-15, 0], [0, 28], [21, 0]][ls];   // (just clear of the stack and the sides it shows, which run down and right)
         // a plain number, like the counts round the table (Find the wall), ticking over as the count goes along: dark
         // while counting, red once it reaches the dice total, where the wall breaks
         o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, `${NUM} fill="${lit >= total ? 'var(--red)' : 'var(--text)'}"`), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
@@ -1140,20 +1147,24 @@ const TABLE = (() => {
             // step 7: the last tile of their full hand (14 for the dealer, 13 otherwise) is a flower, set aside at the
             // right and replaced from the end of the wall; then, if they're the dealer, their last tile goes out as the
             // first discard
-            const NF = FLOWERS.length, fullHand = rel === 0 ? 14 : 13, keep = fullHand - NF, flowering = step === 7, dealerDiscards = discarding && rel === 0;
+            const NF = this.noFlowers ? 0 : FLOWERS.length, fullHand = rel === 0 ? 14 : 13, keep = fullHand - NF, flowering = step === 7, dealerDiscards = discarding && rel === 0;
             const inRow = flowering ? (sub >= 1 ? fullHand - (dealerDiscards ? 1 : 0) : keep) : cnt;
-            const x0 = C - ((inRow + (flowering ? NF : 0)) * (tw + 1) + (flowering ? 6 : 0)) / 2 + tw / 2;
+            const x0 = C - ((inRow + (flowering ? NF : 0)) * (tw + 1) + (flowering && NF ? 6 : 0)) / 2 + tw / 2;
             // (so they're already in hand when the flowers step sets them aside, at the right of the row)
             // while swapping flowers, the flower set aside shows bigger, so it's easy to see (back to its size after)
             const big = flowering && sub < 2 && !opt.settled ? 2.3 : 1;
             // while it's big it floats: tipped a little and lifted, with a softer shadow further off (style.css: .float), as if held
             // up over the tiles; back down, it goes straight back to its place in the row
             for (let j = 0; j < cnt; j++) {
+              if (!NF && dealerDiscards && j === fullHand - 1) {   // (no flower to swap: the dealer's last tile itself is their first discard)
+                o += K('rep0', ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: [x0 + j * (tw + 1), row] });
+                continue;
+              }
               const flower = j >= keep, at = flowering && flower ? x0 + (inRow + j - keep) * (tw + 1) + 6 + (big > 1 ? 8 : 0) : x0 + j * (tw + 1);
               const float = flowering && flower && big > 1;
               o += K(`h0-${j}`, at, row - (float ? 9 : 0), face(-tw / 2, -th / 2, tw, th, flower ? FLOWERS[j - keep] : HAND[j]), { from: fromStack(rel, j), sc: flowering && flower ? big : 1, r: float ? -9 : 0, lift: float });
             }
-            if (flowering && sub >= 1) FLOWERS.forEach((_, f) => {
+            if (flowering && sub >= 1 && NF) FLOWERS.forEach((_, f) => {
               const j = keep + f;
               o += dealerDiscards && f === NF - 1 ? K(`rep${f}`, ...DISCARD_AT[0], face(-tw / 2, -th / 2, tw, th, HAND[13]))
                 : K(`rep${f}`, x0 + j * (tw + 1), row, face(-tw / 2, -th / 2, tw, th, HAND[j]), { from: centre(bs, bi) });
@@ -1203,7 +1214,7 @@ const TABLE = (() => {
       }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)
-      if (step === 7 && (opt.flowers || sub >= 1) && opt.nextHand === undefined) {   // (not once the hand is over)
+      if (step === 7 && (opt.flowers || sub >= 1) && opt.nextHand === undefined && !this.noFlowers) {   // (not once the hand is over)
         const [cx, cy] = centre(bs, bi), cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
         const k = (T + G) / 2, side = bs % 2 ? [E[0] * k, 0] : [0, E[1] * k];   // centred on the wall's green as it looks (its top and the green of its sides, which show down and to the right), across the wall
         o += K('flowerspot', cx + cw[0] * 17.3 + side[0], cy + cw[1] * 17.3 + side[1], `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)
