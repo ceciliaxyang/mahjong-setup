@@ -39,7 +39,7 @@ window.picture = (i, how) => {
 window.begin = (i) => { if (scene3) scene3.leaveStart(); fromStart = true; begin2d(i); };
 start().catch((e) => {
   console.error(e);
-  document.querySelector('#gl3d')?.remove(); root.classList.remove('gl3');
+  document.querySelector('#gl3d')?.remove(); document.querySelector('.views')?.remove(); root.classList.remove('gl3');
   if (inStart()) { flipped = false; intro(); }
 });
 
@@ -105,6 +105,7 @@ async function start() {
      Either way the middle of the table is pinned to a spot on the screen, and everything's drawn round that. */
   const camera = new THREE.PerspectiveCamera(), ANCHOR = new THREE.Vector3(0, TT, 0), DOWN = Math.PI / 2, SEAT = { pitch: 0.82, far: 13.5 };
   let size = '', shape = '', zoom = 1, seat = 0, drop = null, view = { top: 0 };
+  let fromAbove = false;   // (the view picked with the switch, once past the starting screen)
   const v3a = new THREE.Vector3(), box = { w: 0, h: 0, top: 0, k0: 1, cx: 0, cy: 0 };
   const aim = (pos, pitch) => { camera.position.copy(pos); camera.rotation.set(-pitch, 0, 0); camera.updateMatrixWorld(true); };
   const tangent = (p) => { v3a.copy(p).applyMatrix4(camera.matrixWorldInverse); return [v3a.x / -v3a.z, v3a.y / -v3a.z, -v3a.z]; };
@@ -383,15 +384,19 @@ async function start() {
   }
 
   const HALF = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI), FLIP = new THREE.Quaternion().setFromAxisAngle(LONG, Math.PI);
+  // how a tile in a hand stands: facing its player, yours leaning back a little so they're easy to read. From above they
+  // lie flat instead (only their edges would show): the ones with a face drawn face up, the others on their faces
+  function pose(g, to, q) {
+    const big = g.size > 1.2, lean = fromAbove ? (g.up ? 0 : Math.PI) : big ? 0.7 : g.stand ? Math.PI / 2 : 1.2;
+    q.setFromAxisAngle(UP, [0, 1, 2, -1][g.stand] * Math.PI / 2).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), lean));
+    to.y = (TL / 2 * Math.sin(lean) + TT / 2 * Math.abs(Math.cos(lean))) * (g.size || 1) + 0.002 + (big && fromAbove ? 0.7 : 0);
+  }
   // send a tile to its place, in the time the drawing gives that move
   function send(t, g, now) {
     const to = new THREE.Vector3((g.x - C) * S, TT / 2 + g.z * (TT + 0.002) + (g.size > 1.2 ? 0.7 : 0), (g.y - C) * S);
     const q = new THREE.Quaternion().setFromAxisAngle(UP, g.yaw * Math.PI / 180);
-    if (g.stand !== null && g.stand !== undefined) {
-      const lean = g.size > 1.2 ? 0.7 : g.stand ? Math.PI / 2 : 1.2;   // (yours lean back a little, so they're easy to read)
-      q.setFromAxisAngle(UP, [0, 1, 2, -1][g.stand] * Math.PI / 2).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), lean));
-      to.y = (TL / 2 * Math.sin(lean) + TT / 2 * Math.cos(lean)) * (g.size || 1) + 0.002;
-    } else if (!g.up) { q.multiply(FLIP); if (Math.abs(q.dot(t.rot)) < Math.abs(q.clone().multiply(HALF).dot(t.rot))) q.multiply(HALF); }   // (a back looks the same either way round: the nearer)
+    t.hand = null;
+    if (g.stand !== null && g.stand !== undefined) { t.hand = g; pose(g, to, q); } else if (!g.up) { q.multiply(FLIP); if (Math.abs(q.dot(t.rot)) < Math.abs(q.clone().multiply(HALF).dot(t.rot))) q.multiply(HALF); }   // (a back looks the same either way round: the nearer)
     t.toneTo = g.tone; t.up = !!g.up;
     if (g.kind !== null && g.kind !== undefined) setKind(t.i, g.kind + 42);
     const size = g.size || 1, d = Math.hypot(to.x - t.pos.x, to.z - t.pos.z) / S, turned = Math.abs(q.dot(t.rot));
@@ -498,6 +503,31 @@ async function start() {
     return w.t < w.dur || w.s < 1 || !!w.off;
   }
 
+  /* ── the two views: from your seat, or straight down. The switch sits on Replay's line, at the other end ── */
+  function moveView(ms) {
+    if (!drop) return false;
+    drop.t += ms;
+    const k = Math.min(1, Math.max(0, drop.t / drop.ms));
+    seat = mixN(drop.from, drop.to, smooth(k)); if (k >= 1) drop = null;
+    return true;
+  }
+  const sw = Object.assign(document.createElement('button'), { className: 'views', type: 'button', innerHTML:
+    `<i></i><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5.4 5.5h7.2l3 7.5H2.4z"/></svg><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="1"/></svg>` });
+  sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', 'View from above'); sw.setAttribute('aria-checked', 'false');
+  document.getElementById('here').prepend(sw);
+  sw.addEventListener('click', () => {
+    fromAbove = !fromAbove; sw.setAttribute('aria-checked', String(fromAbove));
+    const to = fromAbove ? 0 : 1;
+    if (REDUCED) { seat = to; drop = null; } else drop = { t: 0, ms: 900, from: seat, to };
+    for (const t of tiles) if (t.hand) {   // (the hands lie down or stand up on the way)
+      const p1 = t.fly ? t.fly.p1 : t.pos.clone(), q1 = new THREE.Quaternion(); pose(t.hand, p1, q1);
+      if (t.fly) t.fly.q1 = q1;
+      else if (REDUCED) { t.pos.copy(p1); t.rot.copy(q1); }
+      else t.fly = { t: -150, dur: 600, p0: t.pos.clone(), q0: t.rot.clone(), s0: t.size, p1, q1, s1: t.size, hop: 0 };
+    }
+    wake();
+  });
+
   /* ── drawing: only while something moves ── */
   const ease = (k) => k < .5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2;
   function moveTiles(ms) {
@@ -534,8 +564,8 @@ async function start() {
   function frame(now) {
     const real = last3 ? Math.min(1, (now - last3) / 1000) : STEP, dt = Math.min(.05, real); last3 = now;   // (the steps keep to the clock, so they stay with their words even if frames drop)
     const t0 = performance.now();
-    if (drop) { drop.t += real * 1000; const k = Math.min(1, Math.max(0, drop.t / drop.ms)); seat = smooth(k); if (k >= 1) drop = null; }
-    let busy = layout() || !!drop;
+    const moving = moveView(real * 1000);
+    let busy = layout() || moving;
     if (mode === 'start') { if (!REDUCED) { for (acc += dt; acc >= STEP; acc -= STEP) sim(STEP); busy = true; } }
     else { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; }
     place(); words();
@@ -556,7 +586,7 @@ async function start() {
     place();
     for (const t of tiles) if (!t.shown) { t.shown = true; t.pos.copy(t.slot).add(tmpV.set(0, 2.2, -1.5)); t.rot.copy(flat(t)); }
     mode = 'steps'; pushes = [];
-    if (REDUCED) seat = 1; else drop = { t: -350, ms: 1900 };   // (the view draws back first, then down to your seat)
+    if (REDUCED) seat = 1; else drop = { t: -350, ms: 1900, from: 0, to: 1 };   // (the view draws back first, then down to your seat)
     svg.classList.add('pushing');
     for (const [i, p] of table.pieces(MIXES[0], SPREAD).entries()) {
       const t = tiles[i]; ax.copy(LONG).applyQuaternion(t.rot);
@@ -573,7 +603,7 @@ async function start() {
   if (mode === 'steps') { seat = 1; for (const t of tiles) t.shown = true; sync(true); }   // (a step was opened before 3D was ready)
   wake();
   if (Q.has('debug')) window.__3d = { tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
-    get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveTiles(16); moveDice(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
+    get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveView(16); moveTiles(16); moveDice(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
 }
 
 /* A die's face: one big red pip for 1, red for 4, black for the rest, as on Chinese dice. */
