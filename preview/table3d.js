@@ -3,7 +3,7 @@
    captions. Its tiles and dice are hidden, and 144 solid tiles stand in for them: after each picture is drawn, every
    tile finds where it now belongs (want) and is carried there, in the drawing's own time (sync). A tile dealt from the
    wall is the same tile that lands in a hand.
-   The starting screen (spilled in, turned over, mixed) and the dice are real physics; the steps are choreographed.
+   The starting screen (spilled from overhead, turned over, mixed) and the dice are real physics; the steps are choreographed.
    If 3D can't load, the drawn page plays as it always does. ?fps shows the frame rate. */
 /* global table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
@@ -105,6 +105,7 @@ async function start() {
      Either way the middle of the table is pinned to a spot on the screen, and everything's drawn round that. */
   const camera = new THREE.PerspectiveCamera(), ANCHOR = new THREE.Vector3(0, TT, 0), DOWN = Math.PI / 2, SEAT = { pitch: 0.82, far: 13.5 };
   let size = '', shape = '', zoom = 1, seat = 0, drop = null, view = { x0: 0, x1: 0, z0: 0, z1: 0 };
+  let spilling = inStart() && !REDUCED;   // (the picture fills the screen while tiles are coming down)
   let back = 0, seen = null;   // (the starting screen: close up as the tiles come in and turn over, 0, then drawn back to see them mixed, 1; seen: what shows once it has)
   let fromAbove = false;   // (the view picked with the switch, once past the starting screen)
   const v3a = new THREE.Vector3(), box = { w: 0, h: 0, top: 0, k0: 1, cx: 0, cy: 0 };
@@ -114,9 +115,10 @@ async function start() {
   function layout() {
     const v = visual.getBoundingClientRect(), wide = innerWidth >= 860 && innerHeight > 520;
     const left = -Math.round(v.left), w = Math.round(wide ? v.right + 40 : innerWidth), h = Math.round(v.height + (wide ? 0 : 150));
-    if (size !== (size = [left, w, h].join())) {
-      Object.assign(canvas.style, { left: `${left}px`, top: '0px', width: `${w}px`, height: `${h}px` });
-      renderer.setSize(w, h, false);
+    const tall = spilling ? Math.max(h, innerHeight) : h;
+    if (size !== (size = [left, w, tall].join())) {
+      Object.assign(canvas.style, { left: `${left}px`, top: '0px', width: `${w}px`, height: `${tall}px` });
+      renderer.setSize(w, tall, false);
     }
     const b = svg.getBoundingClientRect(), m = /matrix\(([^,]+)/.exec(getComputedStyle(table.zoomG).transform);
     zoom = m ? +m[1] : 1;
@@ -128,10 +130,10 @@ async function start() {
     };
     if (k) { const [K, x, y] = drawn(1); seen = { x0: -x / K, x1: (w - x) / K, z0: -y / K, z1: (h - y) / K }; }
     if (back && k) [k, mx, my] = drawn(back);
-    const now = [k, mx, my, w, h, seat].map((n) => n.toFixed(4)).join();
+    const now = [k, mx, my, w, h, tall, seat].map((n) => n.toFixed(4)).join();
     if (shape === now || !k) return false;
     shape = now;
-    Object.assign(box, { w, h, top: v.top, k0, cx: mx, cy: my + v.top });
+    Object.assign(box, { w, h: tall, top: v.top, k0, cx: mx, cy: my + v.top });
     // above: how the drawing lies on the screen
     const x0 = -mx / k, x1 = (w - mx) / k, z0 = -my / k, z1 = (h - my) / k, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = Math.max(x1 - x0, z1 - z0) * 1.5;
     const above = new THREE.Vector3(cx + H * 0.22, H + TT, cz + H * 0.5);
@@ -147,8 +149,8 @@ async function start() {
       pos = above.lerp(low, seat); pitch = mixN(DOWN, SEAT.pitch, seat); f = Math.exp(mixN(Math.log(f), Math.log(fs), seat)); ax = mixN(mx, sx, seat); ay = mixN(my, sy, seat);
     }
     aim(pos, pitch);
-    const A = tangent(ANCHOR), n = 1;
-    camera.projectionMatrix.makePerspective((A[0] - ax / f) * n, (A[0] + (w - ax) / f) * n, (A[1] + ay / f) * n, (A[1] - (h - ay) / f) * n, n, 60);
+    const A = tangent(ANCHOR), n = 0.3;
+    camera.projectionMatrix.makePerspective((A[0] - ax / f) * n, (A[0] + (w - ax) / f) * n, (A[1] + ay / f) * n, (A[1] - (tall - ay) / f) * n, n, 60);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     const r = Math.min(8, Math.hypot(x1 - x0, z1 - z0) / 2 + 0.6), sc = sun.shadow.camera;
     const tx = r < 8 ? cx : 0, tz = r < 8 ? cz : 0;
@@ -215,6 +217,9 @@ async function start() {
   bodyGeo.setAttribute('tone', tones);
   const bodies3 = new THREE.InstancedMesh(bodyGeo, mat, N);
   bodies3.castShadow = true;   // (shadows fall on the table only: on the tiles' own sides they came out speckled)
+  // (a tile high up has no shadow yet: it grows in as the tile comes down)
+  bodies3.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  bodies3.customDepthMaterial.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - smoothstep(1.2, 2.4, instanceMatrix[3].y);'); };
   bodies3.frustumCulled = false; scene.add(bodies3);
   // the art, multiplied onto the face (white leaves the tile as it is)
   const tex = new THREE.CanvasTexture(sheet); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -260,38 +265,30 @@ async function start() {
   });
   const flat = (t) => t.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(LONG, Math.PI));   // lying face down in its slot
 
-  /* spilled in from past the top of the screen: a stream of tiles, the furthest down first, falling onto the table and
-     sliding to a stop, spreading out as they slow. They push each other aside flat on the table (so none can end up inside
-     another); the fall is added on top, when they're drawn. No bounce: they land sliding */
-  const SPILL = 1.6, FALL = 0.62, DROP = 1.5, SLIDE = 13;
-  const spillAt = (t, u, out) => { const r = (1 - Math.min(1, Math.max(0, u))) ** 2.3; return out.set(heap.x + (t.slot.x - heap.x) * (1 - .3 * r), TT / 2, t.slot.z - SLIDE * r); };
-  function spillIn(t) {
-    t.shown = true; t.col.setEnabled(true);
-    t.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
-    t.body.setTranslation(spillAt(t, (time - t.at) / SPILL, tmpV), true);
-    t.body.setRotation(tmpQ.setFromAxisAngle(UP, t.spin).multiply(t.q), true);
-    t.body.setEnabledTranslations(true, false, true, true); t.body.setEnabledRotations(false, true, false, true);
-  }
+  /* spilled from directly overhead: each tile comes past you, huge, from just behind the camera, and gets smaller as it
+     drops to the table. They fall side by side, the middle ones first, so the pile spreads outwards and none can end up inside
+     another. No bounce: they land sliding the last little way in, and stop */
+  const FALL = 0.74, SETTLE = 0.34, TOP = 0.94, SLIP = 0.14, under = new THREE.Vector3(), over = new THREE.Vector3();
   function stepSpill(t) {
-    const u = (time - t.at) / SPILL, p = t.body.translation(), r = t.body.rotation();
-    const a = spillAt(t, u, tmpV), x = a.x, z = a.z, b = spillAt(t, u + STEP / SPILL, tmpV);
-    t.body.setLinvel({ x: (b.x - x) / STEP + (x - p.x) * 9, y: 0, z: (b.z - z) / STEP + (z - p.z) * 9 }, true);
-    tmpQ.copy(t.q).invert().premultiply(tmpQ2.set(r.x, r.y, r.z, r.w));
-    let off = 2 * Math.atan2(tmpQ.y, tmpQ.w); off -= Math.round(off / (2 * Math.PI)) * 2 * Math.PI;
-    t.body.setAngvel({ x: 0, y: -off * 5, z: 0 }, true);
-    const k = Math.min(1, Math.max(0, u) / FALL);
-    t.lift = DROP * (1 - k * k); t.tip = 1 - k;
+    const u = (time - t.at) / FALL;
+    t.shown = u > 0; if (!t.shown) return;
+    const h = TOP * Math.max(0, 1 - (.45 * u + .55 * u * u)), left = (1 - Math.min(1, Math.max(0, (u - 1) * FALL / SETTLE))) ** 2;   // (how high, 0 to nearly at the camera; what's left of the slide)
+    over.copy(camera.position).sub(under).multiplyScalar(h);
+    const out = h * .6 + SLIP * left;
+    tmpV.set(t.slot.x + over.x + t.way[0] * out, TT / 2 + over.y, t.slot.z + over.z + t.way[1] * out);
+    tmpQ.setFromAxisAngle(UP, t.spin * h + t.spin * .16 * left).multiply(t.q).multiply(tmpQ2.setFromEuler(tmpE.set(t.tilt[0] * h, 0, t.tilt[1] * h)));
+    t.body.setTranslation(tmpV, true); t.body.setRotation(tmpQ, true);
   }
   // turned over: lifted a little, rolled about its long side, set down face down in its place
   function turnOver(t, ms, hop) {
     const p = t.body.translation(), r = t.body.rotation();
-    t.body.setEnabledTranslations(true, true, true, true); t.body.setEnabledRotations(true, true, true, true);
-    t.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true); t.lift = t.tip = 0;
+    t.col.setEnabled(true);
+    t.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
     const from = new THREE.Quaternion(r.x, r.y, r.z, r.w);
     t.anim = { t: 0, ms, hop, from: new THREE.Vector3(p.x, p.y, p.z), q0: from };
     t.shown = true; t.down = true;
   }
-  const smooth = (x) => x * x * x * (x * (x * 6 - 15) + 10), tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion(), tmpV = new THREE.Vector3();
+  const smooth = (x) => x * x * x * (x * (x * 6 - 15) + 10), tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3();
   function stepAnim(t, dt) {
     const a = t.anim; a.t = Math.min(a.ms, a.t + dt * 1000);
     const k = a.t / a.ms, e = smooth(Math.min(1, Math.max(0, (k - .14) / .72)));   // (up first, over, then down)
@@ -356,9 +353,19 @@ async function start() {
   }
 
   /* ── the run of it ── */
-  // spilled (the furthest down first), then turned over a patch at a time, each patch just behind the last, then mixed
+  // spilled, then turned over a patch at a time, each patch just behind the last, then mixed
   const TURN = 2.1, GROUPS = 5, LAG = 0.08, FLIP_MS = 720;
-  for (const t of tiles) { t.at = -.25 + (heap.z + heap.rz - t.slot.z) / (heap.rz * 2) * .85 + rnd() * .05; t.spin = (rnd() - .5) * 2.4; t.tilt = [(rnd() - .5) * 1.3, (rnd() - .5) * 1]; t.lift = t.tip = 0; }
+  {
+    // (the middle of the tiles that can be seen, and how far off the furthest of those is)
+    const x0 = Math.max(view.x0, heap.x - heap.rx), x1 = Math.min(view.x1, heap.x + heap.rx), z0 = Math.max(view.z0, heap.z - heap.rz), z1 = Math.min(view.z1, heap.z + heap.rz);
+    under.set((x0 + x1) / 2, TT / 2, (z0 + z1) / 2);
+    const far = Math.hypot(x1 - x0, z1 - z0) / 2;
+    for (const t of tiles) {
+      const dx = t.slot.x - under.x, dz = t.slot.z - under.z, d = Math.hypot(dx, dz) || 1;
+      t.way = [dx / d, dz / d]; t.at = -.3 + Math.min(1, d / far) * .6 + rnd() * .55;
+      t.spin = (rnd() - .5) * 3.4; t.tilt = [(rnd() - .5) * 2.6, (rnd() - .5) * 2.6];
+    }
+  }
   {
     // the patches: about as many tiles as two hands would take, in no special order
     const mid = [];
@@ -377,9 +384,8 @@ async function start() {
   const drawBack = () => { back = smooth(Math.min(1, Math.max(0, (time - MIX + .35) / 2))); };   // (as the mixing starts)
   let time = 0, phase = 'throw', acc = 0, raf = 0;
   function sim(dt) {
-    time += dt;
+    time += dt; spilling = time < TURN;
     if (phase === 'throw') for (const t of tiles) {
-      if (!t.shown) spillIn(t);
       if (!t.down) { if (time >= t.turn) turnOver(t, FLIP_MS, t.hop); else stepSpill(t); }
     }
     if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); }
@@ -643,10 +649,10 @@ async function start() {
     }
     return busy;
   }
-  const tmpE = new THREE.Euler(), M4 = new THREE.Matrix4(), sc = new THREE.Vector3(), ax = new THREE.Vector3();
+  const M4 = new THREE.Matrix4(), sc = new THREE.Vector3(), ax = new THREE.Vector3();
   function place() {
     for (const t of tiles) {
-      if (mode === 'start') { const p = t.body.translation(), q = t.body.rotation(); t.pos.set(p.x, p.y, p.z); t.rot.set(q.x, q.y, q.z, q.w); if (t.lift) t.pos.y += t.lift; if (t.tip) t.rot.multiply(tmpQ.setFromEuler(tmpE.set(t.tilt[0] * t.tip, 0, t.tilt[1] * t.tip))); }
+      if (mode === 'start') { const p = t.body.translation(), q = t.body.rotation(); t.pos.set(p.x, p.y, p.z); t.rot.set(q.x, q.y, q.z, q.w); }
       M4.compose(t.pos, t.rot, t.shown ? sc.setScalar(t.size) : sc.setScalar(0));
       bodies3.setMatrixAt(t.i, M4); faces3.setMatrixAt(t.i, M4); tones.setX(t.i, t.tone);
       ax.copy(LONG).applyQuaternion(t.rot);
@@ -685,7 +691,7 @@ async function start() {
     if (mode !== 'start') return;
     place();
     for (const t of tiles) if (!t.shown) { t.shown = true; t.pos.copy(t.slot).add(tmpV.set(0, 2.2, -1.5)); t.rot.copy(flat(t)); }
-    const thrown = phase === 'throw'; mode = 'steps';
+    const thrown = phase === 'throw'; mode = 'steps'; spilling = false;
     if (REDUCED) { seat = 1; back = 0; } else drop = { t: -350, ms: 1900, from: 0, to: 1, back };   // (the view draws back first, then down to your seat)
     svg.classList.add('pushing');
     // (the heap's drawn in a little as the view draws back, leaving room round it for the walls. Any still being thrown in
