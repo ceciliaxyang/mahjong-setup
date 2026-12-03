@@ -185,17 +185,20 @@ async function start() {
 
   /* ── the tiles ── resin: milky white face, a band of brighter green, a deep green back (Mahjong Coach's 3D test) */
   const ps = table.pieces(MIXES[0], SPREAD), N = ps.length;
+  const EDGE = { value: 1 };
   const mat = new THREE.MeshPhysicalMaterial({ color: '#f4f6f1', roughness: 0.5, specularIntensity: 0.3, clearcoat: 0.08, clearcoatRoughness: 0.3 });
   {
     const v3 = (hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
     mat.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;\nattribute float tone;\nvarying float vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y; vTone = tone;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;\nvarying float vTone;')
+      sh.uniforms.edge = EDGE;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;\nvarying float vUp;\nattribute float tone;\nvarying float vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y; vUp = smoothstep(0.3, 0.8, (mat3(instanceMatrix) * normal).y / max(0.001, length(instanceMatrix[1].xyz))) * (1.0 - smoothstep(0.25, 0.8, normal.y)); vTone = tone;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;\nvarying float vUp;\nuniform float edge;\nvarying float vTone;')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float tt = (vY + ${(TT / 2).toFixed(4)}) / ${TT.toFixed(4)};
           float white = smoothstep(0.50, 0.58, tt), lit = smoothstep(0.34, 0.44, tt);
           vec3 green = mix(mix(${v3('#0a5a3c')}, ${v3('#2b9c6a')}, lit), ${v3('#6fc9a0')}, max(0.0, vTone) * 0.5);
-          diffuseColor.rgb = mix(mix(green, diffuseColor.rgb, white), ${v3('#e4e6dd')}, max(0.0, -vTone) * 0.72);`)
+          diffuseColor.rgb = mix(mix(green, diffuseColor.rgb, white), ${v3('#e4e6dd')}, max(0.0, -vTone) * 0.72);
+          diffuseColor.rgb *= mix(vec3(1.0), ${v3('#d3d1d3')}, edge * white * vUp);   // (a standing tile's top edge is a shade darker than its face, so the two read apart)`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           totalEmissiveRadiance += ${v3('#3fbb86')} * lit * (1.0 - white) * 0.16;`);
     };
@@ -616,7 +619,7 @@ async function start() {
   if (mode === 'start' && REDUCED) for (const t of tiles) { t.shown = t.down = true; t.body.setTranslation(t.slot); t.body.setRotation(flat(t)); }
   if (mode === 'steps') { seat = 1; for (const t of tiles) t.shown = true; sync(true); }   // (a step was opened before 3D was ready)
   wake();
-  if (Q.has('debug')) window.__3d = { tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
+  if (Q.has('debug')) window.__3d = { EDGE, tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
     get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveView(16); moveTiles(16); moveDice(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
 }
 
