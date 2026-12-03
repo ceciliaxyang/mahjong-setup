@@ -25,9 +25,36 @@ function holdDrawing() {
   setTimeout(() => svg.classList.remove('snap'), 50);
 }
 
+/* Safari on an iPhone cuts the page off in a straight line under the clock, unless it's scrolled. So there's a little more
+   picture above the top, and the starting screen opens scrolled just past it. Gone once the table's in view. (3D or drawn) */
+const page = document.scrollingElement, LEAD = 72;
+let lead = 0;
+function leadIn() {
+  if (!inStart() || !(/iPhone/.test(navigator.userAgent) || Q.has('lead')) || root.classList.contains('native') || navigator.standalone || innerWidth > innerHeight) return;
+  lead = LEAD; history.scrollRestoration = 'manual';
+  const y = page.scrollTop, toTop = window.scrollToTop; let timer = 0, held = false;
+  visual.style.marginTop = `${LEAD}px`; page.scrollTop = y + LEAD;
+  page.scrollTo = (o) => Element.prototype.scrollTo.call(page, { ...o, top: Math.max(lead, o.top) });   // (the page's own "back to the top" stops there)
+  window.scrollToTop = (el, ms) => { if (lead && el === page) page.scrollTo({ top: 0, behavior: 'smooth' }); else toTop(el, ms); };
+  const back = () => { clearTimeout(timer); if (lead) timer = setTimeout(() => { if (lead && !held && page.scrollTop < lead - 1) page.scrollTo({ top: 0, behavior: 'smooth' }); }, 140); };
+  addEventListener('scroll', back, { passive: true });
+  addEventListener('touchstart', () => { held = true; }, { passive: true });
+  for (const e of ['touchend', 'touchcancel']) addEventListener(e, () => { held = false; back(); }, { passive: true });
+}
+function leadOut() {
+  if (!lead) return;
+  const y = page.scrollTop; lead = 0; delete page.scrollTo;
+  visual.style.marginTop = ''; page.scrollTop = Math.max(0, y - LEAD);
+}
+leadIn();
+
 let scene3 = null, later = 0, fromStart = false;
-root.classList.add('gl3');
-if (inStart()) holdDrawing();
+// the starting screen waits a moment for 3D, with the drawn tiles out of sight. If it isn't here in time they come in instead,
+// and stay: 3D joins in once a step has played (calm). The same if this very script came late and they're already coming in
+const WAIT = 2000, since = () => performance.now() - (window.OPENED || 0);
+if (inStart() && since() < 500) { root.classList.add('gl3'); holdDrawing(); }
+function drawnStart() { root.classList.remove('gl3'); flipped = false; SPILL.after = 0; intro(); }
+setTimeout(() => { if (!scene3 && inStart() && root.classList.contains('gl3')) drawnStart(); }, WAIT - since());
 const begin2d = window.begin, picture2d = window.picture;
 // from the starting screen into step 1: the wall is built straight from where the tiles lie, once the view has drawn back
 window.picture = (i, how) => {
@@ -36,10 +63,9 @@ window.picture = (i, how) => {
   if (!first || REDUCED) return picture2d(i, how);
   later = setTimeout(() => picture2d(0, 'heap'), 1700);
 };
-window.begin = (i) => { if (scene3) scene3.leaveStart(); else root.classList.remove('gl3'); fromStart = true; begin2d(i); };   // (3D not here yet: the drawn tiles, until it is)
+window.begin = (i) => { if (scene3) scene3.leaveStart(); else { root.classList.remove('gl3'); setTimeout(() => { if (!scene3) leadOut(); }, 1200); } fromStart = true; begin2d(i); };   // (3D not here yet: the drawn tiles, until it is)
 
 /* back to the drawn tiles, whatever 3D was doing. The drawing has kept up all along, so a step carries on where it is */
-const SLOW = 5000;
 let tries = 0, run = 0, drawn = null;
 // (the picture now showing, whoever draws it)
 { const render = table.render; table.render = function (...a) { drawn = a; return render.apply(this, a); }; }
@@ -47,21 +73,25 @@ const undo = [];   // (what 3D has changed on the page, to put back)
 function toDrawing() {
   run++; scene3 = null;
   for (const f of undo.splice(0).reverse()) try { f(); } catch (e) { console.error(e); }
-  root.classList.remove('gl3');
-  if (inStart()) { flipped = false; intro(); }
+  if (inStart() && root.classList.contains('gl3')) drawnStart(); else root.classList.remove('gl3');
 }
+// a step whose picture has finished playing: 3D can take over without anything jumping
+const calm = (mine) => new Promise((ok) => { const look = () => {
+  if (mine !== run) return;
+  const still = !inStart() && !afterFlip && !document.hidden && (document.querySelector('#pp').classList.contains('word') || document.querySelector('#here').classList.contains('still'));
+  if (still) ok(); else setTimeout(look, 300);
+}; look(); });
 function go3d() {
   const mine = ++run; tries++;
   start(mine).catch((e) => { console.error(e); if (mine === run) toDrawing(); });
   return mine;
 }
-// an iPhone can take 3D away to save memory: the drawn tiles take over, and 3D is tried again once in a step and in view
+// an iPhone can take 3D away to save memory: the drawn tiles take over, and 3D is tried again (twice at most)
 function lost() {
   toDrawing();
-  const again = () => { if (tries > 2 || scene3) return; if (inStart() || document.hidden) setTimeout(again, 1500); else go3d(); };
-  setTimeout(again, 1500);
+  if (tries < 3) setTimeout(go3d, 1500);
 }
-{ const first = go3d(); setTimeout(() => { if (first === run && !scene3) toDrawing(); }, SLOW); }
+go3d();
 
 /* ── the faces: every kind of tile on one sheet, art on pure white (it's multiplied onto the tile, so only ink shows).
    The top half is for the starting screen's big tiles; the bottom half, for the steps' small ones, has no corner numbers ── */
@@ -99,7 +129,8 @@ async function start(mine) {
   const [THREE, { RoundedBoxGeometry }, { RoomEnvironment }, { default: RAPIER }, sheet] = await Promise.all([
     import('three'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('three/addons/environments/RoomEnvironment.js'), import('rapier'), faceSheet()]);
   await RAPIER.init();
-  if (mine !== run) return;   // (too late: the drawn tiles have taken over)
+  if (!root.classList.contains('gl3')) await calm(mine);   // (the drawn tiles are out: not until there's a quiet moment)
+  if (mine !== run) return;
   let gone = false;
 
   /* ── the picture ── */
@@ -132,28 +163,7 @@ async function start(mine) {
   const camera = new THREE.PerspectiveCamera(), ANCHOR = new THREE.Vector3(0, TT, 0), DOWN = Math.PI / 2, SEAT = { pitch: 0.82, far: 13.5 };
   let size = '', shape = '', zoom = 1, seat = 0, drop = null, view = { x0: 0, x1: 0, z0: 0, z1: 0 };
   let opening = inStart(), near = opening ? 1 : 0;   // (the starting screen, until the view's come down to the table: closer in, and the picture fills the screen so no tile is cut off)
-  /* Safari on an iPhone cuts the page off in a straight line under the clock, unless it's scrolled. So there's a little more
-     picture above the top, and the starting screen opens scrolled just past it. Gone once the table's in view */
-  const page = document.scrollingElement, LEAD = 72;
-  let lead = 0;
-  function leadIn() {
-    if (!opening || !(/iPhone/.test(navigator.userAgent) || Q.has('lead')) || root.classList.contains('native') || navigator.standalone || innerWidth > innerHeight) return;
-    lead = LEAD; history.scrollRestoration = 'manual';
-    const y = page.scrollTop, toTop = window.scrollToTop; let timer = 0, held = false;
-    visual.style.marginTop = `${LEAD}px`; page.scrollTop = y + LEAD;
-    page.scrollTo = (o) => Element.prototype.scrollTo.call(page, { ...o, top: Math.max(lead, o.top) });   // (the page's own "back to the top" stops there)
-    window.scrollToTop = (el, ms) => { if (lead && el === page) page.scrollTo({ top: 0, behavior: 'smooth' }); else toTop(el, ms); };
-    const back = () => { clearTimeout(timer); if (lead) timer = setTimeout(() => { if (lead && !held && page.scrollTop < lead - 1) page.scrollTo({ top: 0, behavior: 'smooth' }); }, 140); };
-    addEventListener('scroll', back, { passive: true });
-    addEventListener('touchstart', () => { held = true; }, { passive: true });
-    for (const e of ['touchend', 'touchcancel']) addEventListener(e, () => { held = false; back(); }, { passive: true });
-  }
-  function opened() {
-    opening = false; near = 0;
-    if (!lead) return;
-    const y = page.scrollTop; lead = 0; delete page.scrollTo;
-    visual.style.marginTop = ''; page.scrollTop = Math.max(0, y - LEAD);
-  }
+  function opened() { opening = false; near = 0; leadOut(); }
   const VIEW = 'mahjong-setup:view';
   let fromAbove = false;   // (the view picked in Settings, for once past the starting screen; kept on this device)
   try { fromAbove = localStorage.getItem(VIEW) === 'above'; } catch (e) { /* (not kept) */ }
@@ -208,8 +218,8 @@ async function start(mine) {
     view = { x0, x1, z0: z0 - lead / k, z1 };
     return true;
   }
-  undo.push(() => { if (opening) opened(); });
-  leadIn(); layout();
+  undo.push(() => { if (!inStart()) leadOut(); });
+  layout();
 
   /* the words on the table (drawn by the page, flat) go where their spot on the table now appears; the players' names
      stay round the edge, close to the table */

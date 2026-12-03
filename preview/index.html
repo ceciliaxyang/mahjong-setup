@@ -19,6 +19,9 @@
   "rapier": "./js/lib/rapier.es.js"
 } }
 </script>
+<!-- (fetched alongside the page, so 3D is here sooner) -->
+<link rel="modulepreload" fetchpriority="low" href="js/lib/three.module.min.js">
+<link rel="modulepreload" fetchpriority="low" href="js/lib/rapier.es.js">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f7f7f7">
 <title>An interactive guide to setting up Mahjong</title>
@@ -52,9 +55,9 @@
 .gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
 .gl3 #table .over > g:is([data-k^="top"], [data-k^="h0-"], [data-k^="h1-"], [data-k^="h2-"], [data-k^="h3-"], [data-k="dc0"], [data-k="dc1"], [data-k="dc2"], [data-k="dc3"], [data-k="dd0"], [data-k="dd1"], [data-k="dd2"], [data-k="dd3"], [data-k="dr0"], [data-k="dr1"], [data-k="dr2"], [data-k="dr3"], [data-k^="rep"], [data-k="d0"], [data-k="d1"], [data-k="d2"]) { visibility: hidden; }
 /* the tiles are never cut off by the picture's edge (on a phone only the screen's sides) */
-.gl3 .visual { overflow: visible !important; }
+.visual { overflow: visible !important; }
 .gl3 .app.start .panel { background: none; }
-@media (max-width: 859px) { .gl3 .visual { overflow: clip visible !important; } }
+@media (max-width: 859px) { .visual { overflow: clip visible !important; } }
 /* the players' names can lie over tiles: the page's colour shows round the words, and the circles aren't see-through */
 .gl3 #table .fixed .edge, .gl3 #table .fixed .edge tspan { fill: var(--bg); stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
 .gl3 #table .fixed .lbl circle[fill^="rgba(223"] { fill: #ebe9e4; }
@@ -132,6 +135,7 @@
 <script src="js/anim.js"></script>
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=4"></script>
-<script type="module" src="preview/table3d.js?v=28"></script>
+<script>window.OPENED = performance.now();</script>
+<script type="module" src="preview/table3d.js?v=29"></script>
 </body>
 </html>
