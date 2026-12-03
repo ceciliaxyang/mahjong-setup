@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- TEST PAGE: flowers to choose from. Not linked from anywhere. -->
+<base href="../">
+<meta name="robots" content="noindex">
+<script type="importmap">
+{ "imports": {
+  "three": "./js/lib/three.module.min.js",
+  "three/addons/geometries/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js",
+  "three/addons/environments/RoomEnvironment.js": "./js/lib/RoomEnvironment.js"
+} }
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Flowers</title>
+<style>
+:root { --bg: #f4f2ec; --text: #222; --muted: #6c6c6c; --ease: cubic-bezier(.2, .8, .2, 1); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { font: 500 14px/18px "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+main { height: 100dvh; display: flex; flex-direction: column; }
+#stage { position: relative; flex: 1; min-height: 0; }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+#stage > button { position: absolute; left: 0; top: 0; height: 32px; padding: 0 10px; margin-left: -80px; width: 160px; }
+#again { display: block; height: 40px; padding: 0 18px; margin: 0 auto calc(20px + env(safe-area-inset-bottom)); border-radius: 20px; background: var(--text); color: #fff; }
+.seg { position: absolute; z-index: 1; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; padding: 3px; border-radius: 20px; background: #e8e6e0; }
+.seg button { height: 34px; padding: 0 14px; border-radius: 17px; color: var(--muted); }
+.seg button[aria-checked="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+</style>
+</head>
+<body>
+<main>
+  <section id="stage" aria-label="Flowers">
+    <canvas id="scene" aria-label="Five flowers opening. Tap one to see it open again"></canvas>
+    <div class="seg" role="radiogroup" aria-label="View"><button type="button" role="radio" data-far="0" aria-checked="true">Close up</button><button type="button" role="radio" data-far="1" aria-checked="false">On the table</button></div>
+  </section>
+  <button type="button" id="again">Unfurl again</button>
+</main>
+<script type="module" src="preview/flowers3d.js?v=4"></script>
+</body>
+</html>
