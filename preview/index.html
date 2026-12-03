@@ -51,7 +51,7 @@
 .gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
 .gl3 #table .over > g:is([data-k^="top"], [data-k^="h0-"], [data-k^="h1-"], [data-k^="h2-"], [data-k^="h3-"], [data-k="dc0"], [data-k="dc1"], [data-k="dc2"], [data-k="dc3"], [data-k="dd0"], [data-k="dd1"], [data-k="dd2"], [data-k="dd3"], [data-k="dr0"], [data-k="dr1"], [data-k="dr2"], [data-k="dr3"], [data-k^="rep"], [data-k="d0"], [data-k="d1"], [data-k="d2"]) { visibility: hidden; }
 /* the players' names can lie over tiles: the page's colour shows round the words, and the circles aren't see-through */
-.gl3 #table .fixed .lbl text:not(:nth-of-type(1)) { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+.gl3 #table .fixed .edge, .gl3 #table .fixed .edge tspan { fill: var(--bg); stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
 .gl3 #table .fixed .lbl circle[fill^="rgba(223"] { fill: #ebe9e4; }
 /* the camera switch: from your seat, or from above. It stays when a picture has nothing to replay */
 .views { position: relative; flex: none; width: 68px; height: 32px; padding: 2px; border-radius: 16px; display: flex; align-items: center; background: rgba(0, 0, 0, .06); color: #6c6c6c; pointer-events: auto; }
@@ -119,6 +119,6 @@
 <script src="js/anim.js"></script>
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=4"></script>
-<script type="module" src="preview/table3d.js?v=19"></script>
+<script type="module" src="preview/table3d.js?v=20"></script>
 </body>
 </html>

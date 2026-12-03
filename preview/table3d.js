@@ -545,6 +545,12 @@ async function start() {
     for (const t of tiles) { t.shown = !gone.has(t); if (t.shown) send(t, W.get(t.key), now); else t.fly = null; }
     throwDice(); words(); wake();
   }
+  // the players' names can lie over tiles, so each has a copy of itself behind it, in the page's colour and a little thicker
+  // (its own layer: Safari edges a word letter by letter, each letter's edge covering the one before)
+  const place2d = table.place;
+  table.place = function (markup, ...a) {
+    return place2d.call(this, markup.replace(/<g data-k="seat:[\s\S]*?<\/g><\/g>/g, (g) => g.replace('<circle', g.match(/<text[\s\S]*?<\/text>/g).slice(1).map((t) => t.replace('<text', '<text class="edge"')).join('') + '<circle')), ...a);
+  };
   table.render = function (...a) { proto.render.apply(this, a); last = a; sync(); };
   // the next hand's mixing (js/shuffle.js) moves the loose tiles itself: the 3D ones go where it says
   table.movePiece = function (p, at = p) {
