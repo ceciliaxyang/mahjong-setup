@@ -58,13 +58,15 @@
 /* the players' names can lie over tiles: the page's colour shows round the words, and the circles aren't see-through */
 .gl3 #table .fixed .edge, .gl3 #table .fixed .edge tspan { fill: var(--bg); stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
 .gl3 #table .fixed .lbl circle[fill^="rgba(223"] { fill: #ebe9e4; }
-/* Settings: just the gear, top right (level with West's circle on a phone), and a small card under it */
-.setting { position: absolute; z-index: 20; top: calc(17px + env(safe-area-inset-top)); right: 5px; transition: opacity .3s var(--ease), visibility .3s; }
+/* Settings: a gear that matches the pause button (its size, colours and right edge), top right, level with West's circle on a phone; and a small card under it */
+.setting { position: absolute; z-index: 20; top: calc(22px + env(safe-area-inset-top)); right: 19px; transition: opacity .3s var(--ease), visibility .3s; }
 .app.start .setting { opacity: 0; visibility: hidden; }
-.gear { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); background: none; border: 0; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.gear svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gear { position: relative; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; color: var(--text); background: rgba(0, 0, 0, .06); border: 0; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gear::before { content: ""; position: absolute; inset: -6px; }   /* (easier to tap) */
+.gear:hover { background: rgba(0, 0, 0, .1); }
+.gear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .gear:focus-visible, .seg button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-.set-menu { position: absolute; top: 46px; right: 11px; width: 268px; padding: 16px; border-radius: 24px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .06);
+.set-menu { position: absolute; top: 40px; right: 0; width: 268px; padding: 16px; border-radius: 24px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .06);
   transform-origin: calc(100% - 16px) 0; animation: set-in .2s var(--ease); }
 .set-menu[hidden] { display: none; }
 @keyframes set-in { from { opacity: 0; transform: scale(.94) translateY(-4px); } }
@@ -73,7 +75,7 @@
 .seg button { flex: 1 1 auto; height: 34px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 17px; background: none; font: inherit; font-size: 14px; line-height: 18px; font-weight: 500; white-space: nowrap; color: #6c6c6c; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
 .seg button[aria-checked="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
 .seg svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
-@media (min-width: 860px) and (min-height: 521px) { .setting { position: fixed; top: 20px; right: 20px; } }
+@media (min-width: 860px) and (min-height: 521px) { .setting { position: fixed; top: 24px; right: 24px; } }
 @media (prefers-reduced-motion: reduce) { .set-menu { animation: none; } }
 </style>
 </head>
