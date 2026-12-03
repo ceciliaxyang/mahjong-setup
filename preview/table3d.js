@@ -104,7 +104,8 @@ async function start() {
      Your seat: it looks across the table from your side, far enough back to take in everyone's tiles.
      Either way the middle of the table is pinned to a spot on the screen, and everything's drawn round that. */
   const camera = new THREE.PerspectiveCamera(), ANCHOR = new THREE.Vector3(0, TT, 0), DOWN = Math.PI / 2, SEAT = { pitch: 0.82, far: 13.5 };
-  let size = '', shape = '', zoom = 1, seat = 0, drop = null, view = { top: 0 };
+  let size = '', shape = '', zoom = 1, seat = 0, drop = null, view = { x0: 0, x1: 0, z0: 0, z1: 0 };
+  let back = 0;   // (the starting screen: close up as the tiles come in, 0, then drawn back to see them mixed, 1)
   let fromAbove = false;   // (the view picked with the switch, once past the starting screen)
   const v3a = new THREE.Vector3(), box = { w: 0, h: 0, top: 0, k0: 1, cx: 0, cy: 0 };
   const aim = (pos, pitch) => { camera.position.copy(pos); camera.rotation.set(-pitch, 0, 0); camera.updateMatrixWorld(true); };
@@ -119,7 +120,12 @@ async function start() {
     }
     const b = svg.getBoundingClientRect(), m = /matrix\(([^,]+)/.exec(getComputedStyle(table.zoomG).transform);
     zoom = m ? +m[1] : 1;
-    const k0 = Math.min(b.width, b.height) / 368, k = k0 * zoom / S, mx = b.left + b.width / 2, my = b.top + b.height / 2 - v.top;
+    const k0 = Math.min(b.width, b.height) / 368;
+    let k = k0 * zoom / S, mx = b.left + b.width / 2, my = b.top + b.height / 2 - v.top;
+    if (back && k) {   // drawn back from the edge of the heap nearest the words, so it stays clear of them
+      const side = innerWidth > innerHeight, q = mixN(1, side ? 0.8 : 0.62, back), X = side ? mx + 4.9 * k : mx, Y = side ? my : my + 4.9 * k;
+      k *= q; mx = X + (mx - X) * q; my = Y + (my - Y) * q;
+    }
     const now = [k, mx, my, w, h, seat].map((n) => n.toFixed(4)).join();
     if (shape === now || !k) return false;
     shape = now;
@@ -147,7 +153,7 @@ async function start() {
     // (the light comes round to your side as you sit down, so the tiles facing you aren't in shade)
     sun.target.position.set(tx, 0, tz); sun.position.set(tx - mixN(2.6, 3.6, seat), 9, tz + mixN(-3.4, 3, seat));
     Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 24 }); sc.updateProjectionMatrix();
-    view = { top: z0 };
+    view = { x0, x1, z0, z1 };
     return true;
   }
   layout();
@@ -282,9 +288,10 @@ async function start() {
     if (k >= 1) t.anim = null;
   }
 
-  /* hands mixing: each presses on a few neighbouring tiles and shoves them a short way, turning them a little; tiles in
-     the way are pushed along. Every tile stays flat on the table, so none can climb over another. */
-  let pushes = [], nextPush = 0;
+  /* hands mixing: palms pressed on the tiles where you can see them, sweeping round in wide circles, the way people do. The
+     tiles under a palm go with it, the ones in the way are pushed along. Every tile stays flat on the table, so none can
+     climb over another. */
+  let hands = [];
   const X = tiles.map((t) => t.slot.x), Z = tiles.map((t) => t.slot.z), R = (a) => (Math.max(...a) - Math.min(...a)) / 2, M = (a) => (Math.max(...a) + Math.min(...a)) / 2;
   const heap = { x: M(X), z: M(Z), rx: R(X) + TL * .6, rz: R(Z) + TL * .6 };
   function startMixing() {
@@ -301,31 +308,38 @@ async function start() {
       world.createCollider(RAPIER.ColliderDesc.cuboid(0.5, 1, 0.1).setFriction(0).setTranslation(heap.x + c * (heap.rx + .1), 0, heap.z + s * (heap.rz + .1))
         .setRotation(new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(c / heap.rx, s / heap.rz))));
     }
-    nextPush = time;
   }
-  function newPush() {
-    // somewhere you can see
-    const seen = tiles.filter((t) => t.pos.z > view.top - .3 && Math.abs(t.pos.x - camera.position.x) < 6);
-    const t = seen[Math.floor(Math.random() * seen.length)]; if (!t) return;
-    if (pushes.some((p) => Math.hypot(p.x - t.pos.x, p.z - t.pos.z) < 1.4)) return;
-    const inx = (heap.x - t.pos.x) / heap.rx, inz = (heap.z - t.pos.z) / heap.rz, edge = Math.hypot(inx, inz);
-    const a = Math.random() * Math.PI * 2 , b = Math.max(0, edge - .55) * 3;
-    let dx = Math.cos(a) + inx * b, dz = Math.sin(a) + inz * b; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-    const group = tiles.filter((o) => Math.hypot(o.pos.x - t.pos.x, o.pos.z - t.pos.z) < .62);
-    pushes.push({ x: t.pos.x, z: t.pos.z, dx, dz, group, t: 0, dur: .9 + Math.random() * .5, v: .75 + Math.random() * .4, w: (Math.random() - .5) * 1.1 });
+  function sweep(h) {   // (a hand comes down: how long it goes round for, how far, how wide)
+    const x0 = Math.max(view.x0, heap.x - heap.rx), x1 = Math.min(view.x1, heap.x + heap.rx), z0 = Math.max(view.z0, heap.z - heap.rz), z1 = Math.min(view.z1, heap.z + heap.rz);
+    const w = x1 - x0, d = z1 - z0;
+    Object.assign(h, { t: 0, dur: 3 + Math.random() * .8, turns: 1 + Math.random() * .3, palm: Math.min(1.5, Math.max(.95, Math.min(w, d) * .34)), r: Math.min(w, d) * (.17 + Math.random() * .05),
+      cx: x0 + w * (h.at[0] + (Math.random() - .5) * .3), cz: z0 + d * (h.at[1] + (Math.random() - .5) * .4) });
   }
-  function stepPushes(dt) {
-    if (time > nextPush) { if (pushes.length < 3) newPush(); nextPush = time + .35 + Math.random() * .5; }
-    for (const p of pushes) {
-      p.t += dt; const s = Math.sin(Math.min(1, p.t / p.dur) * Math.PI) ** 2, v = p.v * s;
-      p.x += p.dx * v * dt; p.z += p.dz * v * dt;
-      for (const t of p.group) {
-        const q = t.body.translation(), rx = q.x - p.x, rz = q.z - p.z;
-        t.body.setLinvel({ x: p.dx * v + p.w * s * rz, y: 0, z: p.dz * v - p.w * s * rx }, true);
-        t.body.setAngvel({ x: 0, y: p.w * s, z: 0 }, true);
+  function stepHands(dt) {
+    if (!hands.length) {   // a pair, going round opposite ways, as your own two hands do
+      hands = [{ at: [.27, .52], dir: 1, a: 2.4 }, { at: [.73, .6], dir: -1, a: .9 }]; hands.forEach(sweep); hands[1].t = -.25;
+    }
+    // tiles on the move drift towards where there's room, so they spread out again instead of bunching up
+    for (const t of tiles) {
+      const v = t.body.linvel(); if (Math.hypot(v.x, v.z) < .25) continue;
+      const q = t.body.translation(); let x = 0, z = 0;
+      for (const o of tiles) { if (o === t) continue; const dx = q.x - o.pos.x, dz = q.z - o.pos.z, d2 = dx * dx + dz * dz; if (d2 < .81 && d2 > .001) { const d = Math.sqrt(d2), f = (1 - d / .9) / d; x += dx * f; z += dz * f; } }
+      const ex = (q.x - heap.x) / heap.rx, ez = (q.z - heap.z) / heap.rz, edge = Math.max(0, Math.hypot(ex, ez) - .85) * 8;
+      t.body.setLinvel({ x: v.x + (x - ex * edge) * 7 * dt, y: 0, z: v.z + (z - ez * edge) * 7 * dt }, true);
+    }
+    for (const h of hands) {
+      h.t += dt; if (h.t > h.dur + .12) sweep(h);
+      const k = h.t / h.dur; if (k <= 0 || k >= 1) continue;
+      const press = Math.min(1, Math.sin(k * Math.PI) * 2.2), w = h.dir * h.turns * Math.PI * 2 / h.dur * 1.25 * press;
+      h.a += w * dt;
+      const c = Math.cos(h.a), n = Math.sin(h.a), x = h.cx + c * h.r, z = h.cz + n * h.r, vx = -n * h.r * w, vz = c * h.r * w;
+      for (const t of tiles) {
+        const q = t.body.translation(), dx = q.x - x, dz = q.z - z, far = Math.hypot(dx, dz) / h.palm; if (far > 1) continue;
+        const hold = press * Math.min(1, (1 - far) * 2.5) * Math.min(1, dt * 16), v = t.body.linvel(), g = t.body.angvel(), spin = ((t.i % 5) - 2) * .35 - w * .25;
+        t.body.setLinvel({ x: v.x + (vx - v.x) * hold, y: 0, z: v.z + (vz - v.z) * hold }, true);
+        t.body.setAngvel({ x: 0, y: g.y + (spin - g.y) * hold, z: 0 }, true);
       }
     }
-    pushes = pushes.filter((p) => p.t < p.dur);
   }
 
   /* ── the run of it ── */
@@ -341,7 +355,7 @@ async function start() {
     }
     if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); }
     for (const t of tiles) if (t.anim) stepAnim(t, dt);
-    if (phase === 'mix') stepPushes(dt);
+    if (phase === 'mix') stepHands(dt);
     world.step();
   }
 
@@ -556,7 +570,7 @@ async function start() {
     if (!drop) return false;
     drop.t += ms;
     const k = Math.min(1, Math.max(0, drop.t / drop.ms));
-    seat = mixN(drop.from, drop.to, smooth(k)); if (k >= 1) drop = null;
+    seat = mixN(drop.from, drop.to, smooth(k)); if (drop.back) back = drop.back * (1 - smooth(Math.min(1, (drop.t + 350) / 900))); if (k >= 1) drop = null;
     return true;
   }
   const sw = Object.assign(document.createElement('button'), { className: 'views', type: 'button', innerHTML:
@@ -621,6 +635,7 @@ async function start() {
     const real = last3 ? Math.min(1, (now - last3) / 1000) : STEP, dt = Math.min(.05, real); last3 = now;   // (the steps keep to the clock, so they stay with their words even if frames drop)
     const t0 = performance.now();
     const moving = moveView(real * 1000);
+    if (mode === 'start' && !REDUCED) back = smooth(Math.min(1, Math.max(0, (time - 3) / 2.4)));
     let busy = layout() || moving;
     if (mode === 'start') { if (!REDUCED) { for (acc += dt; acc >= STEP; acc -= STEP) sim(STEP); busy = true; } }
     else { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; }
@@ -641,8 +656,8 @@ async function start() {
     if (mode !== 'start') return;
     place();
     for (const t of tiles) if (!t.shown) { t.shown = true; t.pos.copy(t.slot).add(tmpV.set(0, 2.2, -1.5)); t.rot.copy(flat(t)); }
-    const thrown = phase === 'throw'; mode = 'steps'; pushes = [];
-    if (REDUCED) seat = 1; else drop = { t: -350, ms: 1900, from: 0, to: 1 };   // (the view draws back first, then down to your seat)
+    const thrown = phase === 'throw'; mode = 'steps';
+    if (REDUCED) { seat = 1; back = 0; } else drop = { t: -350, ms: 1900, from: 0, to: 1, back };   // (the view draws back first, then down to your seat)
     svg.classList.add('pushing');
     // (the heap's drawn in a little as the view draws back, leaving room round it for the walls. Any still being thrown in
     // or turned over go to the place they were bound for)
@@ -675,7 +690,7 @@ async function start() {
   if (mode === 'start' && REDUCED) for (const t of tiles) { t.shown = t.down = true; t.body.setTranslation(t.slot); t.body.setRotation(flat(t)); }
   if (mode === 'steps') { seat = 1; for (const t of tiles) t.shown = true; sync(true); }   // (a step was opened before 3D was ready)
   wake();
-  if (Q.has('debug')) window.__3d = { EDGE, tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
+  if (Q.has('debug')) window.__3d = { EDGE, tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get view() { return view; }, set back(v) { back = v; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
     get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveView(16); moveTiles(16); moveDice(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
 }
 
