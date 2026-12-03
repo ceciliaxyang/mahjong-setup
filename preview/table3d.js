@@ -105,6 +105,29 @@ async function start() {
      Either way the middle of the table is pinned to a spot on the screen, and everything's drawn round that. */
   const camera = new THREE.PerspectiveCamera(), ANCHOR = new THREE.Vector3(0, TT, 0), DOWN = Math.PI / 2, SEAT = { pitch: 0.82, far: 13.5 };
   let size = '', shape = '', zoom = 1, seat = 0, drop = null, view = { x0: 0, x1: 0, z0: 0, z1: 0 };
+  let opening = inStart(), near = opening ? 1 : 0;   // (the starting screen, until the view's come down to the table: closer in, and the picture fills the screen so no tile is cut off)
+  /* Safari on an iPhone cuts the page off in a straight line under the clock, unless it's scrolled. So there's a little more
+     picture above the top, and the starting screen opens scrolled just past it. Gone once the table's in view */
+  const page = document.scrollingElement, LEAD = 72;
+  let lead = 0;
+  function leadIn() {
+    if (!opening || !(/iPhone/.test(navigator.userAgent) || Q.has('lead')) || root.classList.contains('native') || navigator.standalone || innerWidth > innerHeight) return;
+    lead = LEAD; history.scrollRestoration = 'manual';
+    const y = page.scrollTop, toTop = window.scrollToTop; let timer = 0, held = false;
+    visual.style.marginTop = `${LEAD}px`; page.scrollTop = y + LEAD;
+    page.scrollTo = (o) => Element.prototype.scrollTo.call(page, { ...o, top: Math.max(lead, o.top) });   // (the page's own "back to the top" stops there)
+    window.scrollToTop = (el, ms) => { if (lead && el === page) page.scrollTo({ top: 0, behavior: 'smooth' }); else toTop(el, ms); };
+    const back = () => { clearTimeout(timer); if (lead) timer = setTimeout(() => { if (lead && !held && page.scrollTop < lead - 1) page.scrollTo({ top: 0, behavior: 'smooth' }); }, 140); };
+    addEventListener('scroll', back, { passive: true });
+    addEventListener('touchstart', () => { held = true; }, { passive: true });
+    for (const e of ['touchend', 'touchcancel']) addEventListener(e, () => { held = false; back(); }, { passive: true });
+  }
+  function opened() {
+    opening = false; near = 0;
+    if (!lead) return;
+    const y = page.scrollTop; lead = 0; delete page.scrollTo;
+    visual.style.marginTop = ''; page.scrollTop = Math.max(0, y - LEAD);
+  }
   let fromAbove = false;   // (the view picked with the switch, once past the starting screen)
   const v3a = new THREE.Vector3(), box = { w: 0, h: 0, top: 0, k0: 1, cx: 0, cy: 0 };
   const aim = (pos, pitch) => { camera.position.copy(pos); camera.rotation.set(-pitch, 0, 0); camera.updateMatrixWorld(true); };
@@ -113,18 +136,23 @@ async function start() {
   function layout() {
     const v = visual.getBoundingClientRect(), wide = innerWidth >= 860 && innerHeight > 520;
     const left = -Math.round(v.left), w = Math.round(wide ? v.right + 40 : innerWidth), h = Math.round(v.height + (wide ? 0 : 150));
-    if (size !== (size = [left, w, h].join())) {
-      Object.assign(canvas.style, { left: `${left}px`, top: '0px', width: `${w}px`, height: `${h}px` });
-      renderer.setSize(w, h, false);
+    const tall = opening ? Math.max(h, innerHeight) : h, broad = opening ? Math.max(w, innerWidth) : w;
+    if (size !== (size = [left, broad, tall, lead].join())) {
+      Object.assign(canvas.style, { left: `${left}px`, top: `${-lead}px`, width: `${broad}px`, height: `${tall + lead}px` });
+      renderer.setSize(broad, tall + lead, false);
     }
     const b = svg.getBoundingClientRect(), m = /matrix\(([^,]+)/.exec(getComputedStyle(table.zoomG).transform);
     zoom = m ? +m[1] : 1;
     const k0 = Math.min(b.width, b.height) / 368;
     let k = k0 * zoom / S, mx = b.left + b.width / 2, my = b.top + b.height / 2 - v.top;
-    const now = [k, mx, my, w, h, seat].map((n) => n.toFixed(4)).join();
+    if (near && k) {   // closer in, from the edge of the heap nearest the words
+      const q = 1 + .32 * near, side = innerWidth > innerHeight, X = side ? mx + 4.9 * k : mx, Y = side ? my : my + 4.9 * k;
+      k *= q; mx = X + (mx - X) * q; my = Y + (my - Y) * q;
+    }
+    const now = [k, mx, my, w, h, broad, tall, lead, seat].map((n) => n.toFixed(4)).join();
     if (shape === now || !k) return false;
     shape = now;
-    Object.assign(box, { w, h, top: v.top, k0, cx: mx, cy: my + v.top });
+    Object.assign(box, { w: broad, h: tall + lead, top: v.top - lead, k0, cx: mx, cy: my + v.top });
     // above: how the drawing lies on the screen
     const x0 = -mx / k, x1 = (w - mx) / k, z0 = -my / k, z1 = (h - my) / k, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = Math.max(x1 - x0, z1 - z0) * 1.5;
     const above = new THREE.Vector3(cx + H * 0.22, H + TT, cz + H * 0.5);
@@ -141,17 +169,17 @@ async function start() {
     }
     aim(pos, pitch);
     const A = tangent(ANCHOR), n = 1;
-    camera.projectionMatrix.makePerspective((A[0] - ax / f) * n, (A[0] + (w - ax) / f) * n, (A[1] + ay / f) * n, (A[1] - (h - ay) / f) * n, n, 60);
+    camera.projectionMatrix.makePerspective((A[0] - ax / f) * n, (A[0] + (broad - ax) / f) * n, (A[1] + (ay + lead) / f) * n, (A[1] - (tall - ay) / f) * n, n, 60);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     const r = Math.min(8, Math.hypot(x1 - x0, z1 - z0) / 2 + 0.6), sc = sun.shadow.camera;
     const tx = r < 8 ? cx : 0, tz = r < 8 ? cz : 0;
     // (the light comes round to your side as you sit down, so the tiles facing you aren't in shade)
     sun.target.position.set(tx, 0, tz); sun.position.set(tx - mixN(2.6, 3.6, seat), 9, tz + mixN(-3.4, 3, seat));
     Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 24 }); sc.updateProjectionMatrix();
-    view = { x0, x1, z0, z1 };
+    view = { x0, x1, z0: z0 - lead / k, z1 };
     return true;
   }
-  layout();
+  leadIn(); layout();
 
   /* the words on the table (drawn by the page, flat) go where their spot on the table now appears; the players' names
      stay round the edge, close to the table */
@@ -344,7 +372,7 @@ async function start() {
   function sweep(h) {   // (a hand comes down: how long it goes round for, how far, how wide)
     const x0 = Math.max(view.x0, heap.x - heap.rx), x1 = Math.min(view.x1, heap.x + heap.rx), z0 = Math.max(view.z0, heap.z - heap.rz), z1 = Math.min(view.z1, heap.z + heap.rz);
     const w = x1 - x0, d = z1 - z0;
-    Object.assign(h, { t: 0, dur: 3 + Math.random() * .8, turns: 1 + Math.random() * .3, palm: Math.min(1.5, Math.max(.95, Math.min(w, d) * .34)), r: Math.min(w, d) * (.17 + Math.random() * .05),
+    Object.assign(h, { t: 0, dur: 3 + Math.random() * .8, turns: 1 + Math.random() * .3, palm: Math.min(1.5, Math.max(.8, Math.min(w, d) * .36)), r: Math.min(w, d) * (.17 + Math.random() * .05),
       cx: x0 + w * (h.at[0] + (Math.random() - .5) * .3), cz: z0 + d * (h.at[1] + (Math.random() - .5) * .4) });
   }
   function stepHands(dt) {
@@ -628,7 +656,8 @@ async function start() {
     if (!drop) return false;
     drop.t += ms;
     const k = Math.min(1, Math.max(0, drop.t / drop.ms));
-    seat = mixN(drop.from, drop.to, smooth(k)); if (k >= 1) drop = null;
+    seat = mixN(drop.from, drop.to, smooth(k)); if (near) near = 1 - smooth(Math.min(1, (drop.t + 350) / 900));
+    if (k >= 1) { drop = null; if (opening) opened(); }
     return true;
   }
   const sw = Object.assign(document.createElement('button'), { className: 'views', type: 'button', innerHTML:
@@ -638,6 +667,7 @@ async function start() {
   sw.addEventListener('click', () => {
     fromAbove = !fromAbove; sw.setAttribute('aria-checked', String(fromAbove));
     const to = fromAbove ? 0 : 1;
+    if (opening) opened();
     if (REDUCED) { seat = to; drop = null; } else drop = { t: 0, ms: 900, from: seat, to };
     for (const t of tiles) if (t.hand) {   // (the hands lie down or stand up on the way)
       const p1 = t.fly ? t.fly.p1 : t.pos.clone(), q1 = new THREE.Quaternion(); pose(t.hand, p1, q1);
@@ -714,7 +744,7 @@ async function start() {
     place();
     for (const t of tiles) if (!t.shown) { t.shown = true; t.pos.copy(t.slot).add(tmpV.set(0, 2.2, -1.5)); t.rot.copy(flat(t)); }
     const thrown = phase === 'throw'; mode = 'steps'; 
-    if (REDUCED) seat = 1; else drop = { t: -350, ms: 1900, from: 0, to: 1 };   // (the view draws back first, then down to your seat)
+    if (REDUCED) { seat = 1; opened(); } else drop = { t: -350, ms: 1900, from: 0, to: 1 };   // (the view draws back first, then down to your seat)
     svg.classList.add('pushing');
     // (the heap's drawn in a little as the view draws back, leaving room round it for the walls. Any still being thrown in
     // or turned over go to the place they were bound for)
