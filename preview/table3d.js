@@ -352,6 +352,34 @@ async function start() {
   const proto = { render: table.render, movePiece: table.movePiece };
   let last = [1, 1, state.dice, {}], mode = inStart() ? 'start' : 'steps';
 
+  // loose tiles lying flat, kept in the space inside where the walls are first lined up (BOX: left, right, top, bottom) and
+  // nudged apart until none touches another
+  const BOX = [62, 282, 55, 285];
+  function apart(L, box = BOX, tries = 120) {
+    const GAP = 0.5;
+    for (let n = 0; n < tries; n++) {
+      let moved = false;
+      for (const p of L) { const a = p.yaw * Math.PI / 180; p.ux = Math.cos(a); p.uy = -Math.sin(a); }   // (across the tile; along it is (-uy, ux))
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+        const p = L[i], q = L[j], dx = q.x - p.x, dy = q.y - p.y; if (dx * dx + dy * dy > 360) continue;
+        let least = 1e9, nx = 0, ny = 0;
+        for (let k = 0; k < 4; k++) {   // (across and along each of the two)
+          const t = k < 2 ? p : q, x = k % 2 ? -t.uy : t.ux, y = k % 2 ? t.ux : t.uy, d = dx * x + dy * y;
+          const o = 5 * (Math.abs(p.ux * x + p.uy * y) + Math.abs(q.ux * x + q.uy * y)) + 7.5 * (Math.abs(p.ux * y - p.uy * x) + Math.abs(q.ux * y - q.uy * x)) + GAP - Math.abs(d);
+          if (o < least) { least = o; nx = d < 0 ? -x : x; ny = d < 0 ? -y : y; if (o <= 0.02) break; }
+        }
+        if (least <= 0.02) continue;
+        p.x -= nx * least / 2; p.y -= ny * least / 2; q.x += nx * least / 2; q.y += ny * least / 2; moved = true;
+      }
+      for (const p of L) {
+        const ex = 5 * Math.abs(p.ux) + 7.5 * Math.abs(p.uy), ey = 5 * Math.abs(p.uy) + 7.5 * Math.abs(p.ux);
+        const x = Math.min(box[1] - ex, Math.max(box[0] + ex, p.x)), y = Math.min(box[3] - ey, Math.max(box[2] + ey, p.y));
+        if (Math.abs(x - p.x) + Math.abs(y - p.y) > 0.02) { p.x = x; p.y = y; moved = true; }
+      }
+      if (!moved) break;
+    }
+  }
+
   // where every tile belongs in the picture the drawing has just been given: name → place
   function want() {
     const W = new Map(), [step, sub] = last, tops = new Map(), rest = [];
@@ -375,6 +403,8 @@ async function start() {
         W.set(`t${s}-${i}`, { x: b.x + E[0] * o, y: b.y + E[1] * o, yaw: -(b.r + turn), z: placed ? 1 : 0, tone, el: top, loose: !placed });
       }
     }
+    // the first rows: the tiles still loose make room for them
+    if (!table.laterHand && step === 2 && sub === 1) apart([...W.values()].filter((g) => g.loose));
     // a heap with no room to spare (from the second hand on): tiles pulled in lie on top of the ones there
     if (table.laterHand && step === 2 && sub <= 1) {
       const L = [...W.values()].filter((p) => p.loose);
@@ -415,15 +445,16 @@ async function start() {
     const f = t.fly;
     if (f && Math.abs(f.s1 - size) < 0.01 && Math.abs(f.p1.y - to.y) < 0.05 && Math.hypot(f.p1.x - to.x, f.p1.z - to.z) < 24 * S
       && (Math.abs(f.q1.dot(q)) > 0.999 || (!t.hand && !g.up && Math.abs(f.q1.clone().multiply(HALF).dot(q)) > 0.999))) {
-      const e = f.t > 0 ? ease(Math.min(0.99, f.t / f.dur)) : 0, part = e / (1 - e);
+      const e = f.t > 0 ? Math.min(0.99, along(f, f.t / f.dur)) : 0, part = e / (1 - e);
       f.p0.x -= (to.x - f.p1.x) * part; f.p0.z -= (to.z - f.p1.z) * part; f.p1.copy(to);   // (what's left of the flight takes up the difference)
       return;
     }
     const tm = g.el && g.el._nat && g.el._nat.effect ? g.el._nat.effect.getTiming() : null;
     const dur = tm ? +tm.duration : Math.min(820, 320 + d * 1.7), delay = tm ? +tm.delay : ((t.i * 37) % 100) * 1.2;
     // slid along the table (the walls pushed in, the split, a nudge along a row), or picked up and carried
-    const slides = last[0] === 3 || (d < 24 && Math.abs(to.y - t.pos.y) < 0.05 && turned > 0.8);
-    const hop = slides ? 0 : Math.min(0.95, 0.3 + d * 0.0035) + ((t.i * 53) % 10) * 0.012 + (turned < 0.5 ? 0.12 : 0);
+    const slides = last[0] === 3 || (d < 24 && Math.abs(to.y - t.pos.y) < 0.05 && turned > 0.995);
+    const hop = slides ? 0 : last[0] === 2 ? 0.45 + (t.key.split('-')[1] % 3) * 0.38   // (into the rows: neighbours at different heights, clear of each other)
+      : Math.min(0.95, 0.3 + d * 0.0035) + ((t.i * 53) % 10) * 0.012 + (turned < 0.5 ? 0.12 : 0);
     t.fly = { t: -delay, dur: Math.max(120, dur), p0: t.pos.clone(), q0: t.rot.clone(), s0: t.size, p1: to, q1: q, s1: size, hop };
   }
   function sync(now = false) {
@@ -547,15 +578,23 @@ async function start() {
 
   /* ── drawing: only while something moves ── */
   const ease = (k) => k < .5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2;
+  // how far along its way: one that's picked up lifts first, and is over its place before it comes down, so it can't cut
+  // into the tiles on either side
+  const along = (f, k) => ease(f.hop ? Math.min(1, Math.max(0, (k - .1) / .72)) : Math.min(1, k));
   function moveTiles(ms) {
     let busy = false;
     for (const t of tiles) {
       if (t.tone !== t.toneTo) { const d = t.toneTo - t.tone, s = ms / 350; t.tone = Math.abs(d) <= s ? t.toneTo : t.tone + Math.sign(d) * s; busy = true; }
       const f = t.fly; if (!f) continue;
       busy = true; f.t += ms; if (f.t <= 0) continue;
-      const k = Math.min(1, f.t / f.dur), e = ease(k), up = Math.sin(Math.PI * Math.min(1, k)) ** 0.75;
-      t.pos.copy(f.p0).lerp(f.p1, e); t.pos.y = Math.max(t.pos.y, f.hop ? TT / 2 : 0) + f.hop * up;
-      t.rot.copy(f.q0).slerp(f.q1, f.hop ? ease(Math.min(1, Math.max(0, (k - .12) / .72))) : e);
+      const k = Math.min(1, f.t / f.dur), k2 = f.path ? Math.min(1, k / f.turn) : k, e = along(f, k2), up = Math.sin(Math.PI * k2) ** 0.75;   // (a gathered tile turns over first, if it has to)
+      t.pos.copy(f.p0).lerp(f.p1, e);
+      if (f.path) {
+        const P = f.path, n = ease(k) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(n)), at = (c) => (mixN(P[i][c], P[i + 1][c], n - i) - C) * S, from = (c) => (P[0][c] - C) * S;
+        t.pos.x = at(0) + (f.p0.x - from(0)) * (1 - e); t.pos.z = at(1) + (f.p0.z - from(1)) * (1 - e);
+      }
+      t.pos.y = Math.max(t.pos.y, f.hop ? TT / 2 : 0) + f.hop * up;
+      t.rot.copy(f.q0).slerp(f.q1, e);
       t.size = f.s0 + (f.s1 - f.s0) * e;
       if (k >= 1) { t.pos.copy(f.p1); t.rot.copy(f.q1); t.size = f.s1; t.fly = null; }
     }
@@ -602,17 +641,34 @@ async function start() {
     if (mode !== 'start') return;
     place();
     for (const t of tiles) if (!t.shown) { t.shown = true; t.pos.copy(t.slot).add(tmpV.set(0, 2.2, -1.5)); t.rot.copy(flat(t)); }
-    mode = 'steps'; pushes = [];
+    const thrown = phase === 'throw'; mode = 'steps'; pushes = [];
     if (REDUCED) seat = 1; else drop = { t: -350, ms: 1900, from: 0, to: 1 };   // (the view draws back first, then down to your seat)
     svg.classList.add('pushing');
+    // (the heap's drawn in a little as the view draws back, leaving room round it for the walls. Any still being thrown in
+    // or turned over go to the place they were bound for)
+    const at = tiles.map((t) => { const o = thrown ? t.slot : t.pos; ax.copy(LONG).applyQuaternion(thrown ? t.q : t.rot); return { x: o.x / S + C, y: o.z / S + C, yaw: Math.atan2(ax.x, ax.z) * 180 / Math.PI }; });
+    // (bit by bit, the tiles pushing each other along)
+    const path = tiles.map((t) => [[at[t.i].x, at[t.i].y]]), STEPS = 24;
+    {
+      const xs = at.map((p) => p.x), ys = at.map((p) => p.y), wide = [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...ys) - 9, Math.max(...ys) + 9].map((n, i) => i % 2 ? Math.max(n, BOX[i]) : Math.min(n, BOX[i]));
+      for (let n = 1, was = wide; n <= STEPS; n++) {   // (gathered towards the middle, so it stays a round heap)
+        const b = BOX.map((to, i) => mixN(wide[i], to, n / STEPS)), in1 = (v, i) => b[i] + (v - was[i]) * (b[i + 1] - b[i]) / (was[i + 1] - was[i]);
+        for (const p of at) { p.x = in1(p.x, 0); p.y = in1(p.y, 2); }
+        apart(at, b, n < STEPS ? 8 : 60); was = b; at.forEach((p, i) => path[i].push([p.x, p.y]));
+      }
+    }
     for (const [i, p] of table.pieces(MIXES[0], SPREAD).entries()) {
-      const t = tiles[i]; ax.copy(LONG).applyQuaternion(t.rot);
+      const t = tiles[i]; ax.copy(LONG).applyQuaternion(thrown ? t.q : t.rot);
       let rot = -Math.atan2(ax.x, ax.z) * 180 / Math.PI - (p.hw > p.hh ? 90 : 0);
       rot += Math.round((p.rot - rot) / 180) * 180;
-      p.x = t.pos.x / S + C; p.y = t.pos.z / S + C; p.rot = p.drawn = rot;
+      p.x = at[i].x; p.y = at[i].y; p.rot = p.drawn = rot;
       proto.movePiece.call(table, p);
     }
-    for (const t of tiles) if (!t.down) { t.down = true; send(t, { x: t.pos.x / S + C, y: t.pos.z / S + C, z: 0, yaw: -(t.p.rot + (t.p.hw > t.p.hh ? 90 : 0)), tone: 0 }); if (t.fly) t.fly.hop = Math.max(.35, t.fly.hop); }   // (still face up: over it goes)
+    for (const t of tiles) {
+      const up = !t.down; t.down = true;
+      send(t, { ...at[t.i], z: 0, tone: 0 }); if (!t.fly) continue;
+      Object.assign(t.fly, { t: -100, dur: 1400, hop: up ? 0.45 + (t.i % 3) * 0.38 : 0, path: path[t.i], turn: thrown ? 0.45 : 1 });   // (still face up: turned over on the way)
+    }
     setTimeout(() => { world.free(); roll(0); }, 1500);
     wake();
   } };
