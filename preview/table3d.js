@@ -105,7 +105,6 @@ async function start() {
      Either way the middle of the table is pinned to a spot on the screen, and everything's drawn round that. */
   const camera = new THREE.PerspectiveCamera(), ANCHOR = new THREE.Vector3(0, TT, 0), DOWN = Math.PI / 2, SEAT = { pitch: 0.82, far: 13.5 };
   let size = '', shape = '', zoom = 1, seat = 0, drop = null, view = { x0: 0, x1: 0, z0: 0, z1: 0 };
-  let spilling = inStart() && !REDUCED;   // (the picture fills the screen while tiles are coming down)
   let back = 0, seen = null;   // (the starting screen: close up as the tiles come in and turn over, 0, then drawn back to see them mixed, 1; seen: what shows once it has)
   let fromAbove = false;   // (the view picked with the switch, once past the starting screen)
   const v3a = new THREE.Vector3(), box = { w: 0, h: 0, top: 0, k0: 1, cx: 0, cy: 0 };
@@ -115,10 +114,9 @@ async function start() {
   function layout() {
     const v = visual.getBoundingClientRect(), wide = innerWidth >= 860 && innerHeight > 520;
     const left = -Math.round(v.left), w = Math.round(wide ? v.right + 40 : innerWidth), h = Math.round(v.height + (wide ? 0 : 150));
-    const tall = spilling ? Math.max(h, innerHeight) : h;
-    if (size !== (size = [left, w, tall].join())) {
-      Object.assign(canvas.style, { left: `${left}px`, top: '0px', width: `${w}px`, height: `${tall}px` });
-      renderer.setSize(w, tall, false);
+    if (size !== (size = [left, w, h].join())) {
+      Object.assign(canvas.style, { left: `${left}px`, top: '0px', width: `${w}px`, height: `${h}px` });
+      renderer.setSize(w, h, false);
     }
     const b = svg.getBoundingClientRect(), m = /matrix\(([^,]+)/.exec(getComputedStyle(table.zoomG).transform);
     zoom = m ? +m[1] : 1;
@@ -130,10 +128,10 @@ async function start() {
     };
     if (k) { const [K, x, y] = drawn(1); seen = { x0: -x / K, x1: (w - x) / K, z0: -y / K, z1: (h - y) / K }; }
     if (back && k) [k, mx, my] = drawn(back);
-    const now = [k, mx, my, w, h, tall, seat].map((n) => n.toFixed(4)).join();
+    const now = [k, mx, my, w, h, seat].map((n) => n.toFixed(4)).join();
     if (shape === now || !k) return false;
     shape = now;
-    Object.assign(box, { w, h: tall, top: v.top, k0, cx: mx, cy: my + v.top });
+    Object.assign(box, { w, h, top: v.top, k0, cx: mx, cy: my + v.top });
     // above: how the drawing lies on the screen
     const x0 = -mx / k, x1 = (w - mx) / k, z0 = -my / k, z1 = (h - my) / k, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = Math.max(x1 - x0, z1 - z0) * 1.5;
     const above = new THREE.Vector3(cx + H * 0.22, H + TT, cz + H * 0.5);
@@ -149,8 +147,8 @@ async function start() {
       pos = above.lerp(low, seat); pitch = mixN(DOWN, SEAT.pitch, seat); f = Math.exp(mixN(Math.log(f), Math.log(fs), seat)); ax = mixN(mx, sx, seat); ay = mixN(my, sy, seat);
     }
     aim(pos, pitch);
-    const A = tangent(ANCHOR), n = 0.3;
-    camera.projectionMatrix.makePerspective((A[0] - ax / f) * n, (A[0] + (w - ax) / f) * n, (A[1] + ay / f) * n, (A[1] - (tall - ay) / f) * n, n, 60);
+    const A = tangent(ANCHOR), n = 1;
+    camera.projectionMatrix.makePerspective((A[0] - ax / f) * n, (A[0] + (w - ax) / f) * n, (A[1] + ay / f) * n, (A[1] - (h - ay) / f) * n, n, 60);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     const r = Math.min(8, Math.hypot(x1 - x0, z1 - z0) / 2 + 0.6), sc = sun.shadow.camera;
     const tx = r < 8 ? cx : 0, tz = r < 8 ? cz : 0;
@@ -196,31 +194,33 @@ async function start() {
   /* ── the tiles ── resin: milky white face, a band of brighter green, a deep green back (Mahjong Coach's 3D test) */
   const ps = table.pieces(MIXES[0], SPREAD), N = ps.length;
   const EDGE = { value: 1 };
-  const mat = new THREE.MeshPhysicalMaterial({ color: '#f4f6f1', roughness: 0.5, specularIntensity: 0.3, clearcoat: 0.08, clearcoatRoughness: 0.3 });
+  const mat = new THREE.MeshPhysicalMaterial({ color: '#f4f6f1', roughness: 0.5, specularIntensity: 0.3, clearcoat: 0.08, clearcoatRoughness: 0.3, transparent: inStart() && !REDUCED });
   {
     const v3 = (hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.edge = EDGE;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;\nvarying float vUp;\nattribute float tone;\nvarying float vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y; vUp = smoothstep(0.3, 0.8, (mat3(instanceMatrix) * normal).y / max(0.001, length(instanceMatrix[1].xyz))) * (1.0 - smoothstep(0.25, 0.8, normal.y)); vTone = tone;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;\nvarying float vUp;\nuniform float edge;\nvarying float vTone;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;\nvarying float vUp;\nattribute float tone;\nvarying float vTone;\nattribute float fade;\nvarying float vFade;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y; vUp = smoothstep(0.3, 0.8, (mat3(instanceMatrix) * normal).y / max(0.001, length(instanceMatrix[1].xyz))) * (1.0 - smoothstep(0.25, 0.8, normal.y)); vTone = tone; vFade = fade;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;\nvarying float vUp;\nuniform float edge;\nvarying float vTone;\nvarying float vFade;')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float tt = (vY + ${(TT / 2).toFixed(4)}) / ${TT.toFixed(4)};
           float white = smoothstep(0.50, 0.58, tt), lit = smoothstep(0.34, 0.44, tt);
           vec3 green = mix(mix(${v3('#0a5a3c')}, ${v3('#2b9c6a')}, lit), ${v3('#6fc9a0')}, max(0.0, vTone) * 0.5);
           diffuseColor.rgb = mix(mix(green, diffuseColor.rgb, white), ${v3('#e4e6dd')}, max(0.0, -vTone) * 0.72);
-          diffuseColor.rgb *= mix(vec3(1.0), ${v3('#d3d1d3')}, edge * white * vUp);   // (a standing tile's top edge is a shade darker than its face, so the two read apart)`)
+          diffuseColor.rgb *= mix(vec3(1.0), ${v3('#d3d1d3')}, edge * white * vUp);   // (a standing tile's top edge is a shade darker than its face, so the two read apart)
+          diffuseColor.a *= vFade;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           totalEmissiveRadiance += ${v3('#3fbb86')} * lit * (1.0 - white) * 0.16;`);
     };
   }
   const bodyGeo = new RoundedBoxGeometry(TW, TT, TL, 3, 0.022), tones = new THREE.InstancedBufferAttribute(new Float32Array(N), 1);
   bodyGeo.setAttribute('tone', tones);
+  const fades = new THREE.InstancedBufferAttribute(new Float32Array(N).fill(1), 1); bodyGeo.setAttribute('fade', fades);   // (coming into view: 0 to 1)
   const bodies3 = new THREE.InstancedMesh(bodyGeo, mat, N);
   bodies3.castShadow = true;   // (shadows fall on the table only: on the tiles' own sides they came out speckled)
   // (a tile high up has no shadow yet: it grows in as the tile comes down)
   bodies3.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   bodies3.customDepthMaterial.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - smoothstep(1.2, 2.4, instanceMatrix[3].y);'); };
-  bodies3.frustumCulled = false; scene.add(bodies3);
+  bodies3.frustumCulled = false; bodies3.renderOrder = 1; scene.add(bodies3);
   // the art, multiplied onto the face (white leaves the tile as it is)
   const tex = new THREE.CanvasTexture(sheet); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const faceGeo = new THREE.PlaneGeometry(TW * 0.86, TW * 0.86 * 4 / 3); faceGeo.rotateX(-Math.PI / 2); faceGeo.translate(0, TT / 2 + 0.0012, 0);
@@ -230,11 +230,13 @@ async function start() {
   faceGeo.setAttribute('cell', new THREE.InstancedBufferAttribute(new Float32Array(ps.flatMap((_, i) => [kinds[i] % COLS, ROWS - 1 - Math.floor(kinds[i] / COLS)])), 2));
   const faceMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true, blending: THREE.MultiplyBlending, depthWrite: false });
   faceMat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 cell;')
-      .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = (uv + cell) / vec2(${COLS}.0, ${ROWS}.0);`);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 cell;\nattribute float fade;\nvarying float vFade;')
+      .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = (uv + cell) / vec2(${COLS}.0, ${ROWS}.0); vFade = fade;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;');
     // (drawn small, the art is read a little sharper and its ink a little stronger)
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= pow(texture2D(map, vMapUv, -0.8).rgb, vec3(1.35));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= mix(vec3(1.0), pow(texture2D(map, vMapUv, -0.8).rgb, vec3(1.35)), vFade);');
   };
+  faceGeo.setAttribute('fade', fades);
   const cells = faceGeo.getAttribute('cell');
   const setKind = (i, k) => { cells.setXY(i, k % COLS, ROWS - 1 - Math.floor(k / COLS)); cells.needsUpdate = true; };
   const faces3 = new THREE.InstancedMesh(faceGeo, faceMat, N); faces3.frustumCulled = false; faces3.renderOrder = 2; scene.add(faces3);
@@ -261,22 +263,27 @@ async function start() {
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(slot.x, -5, slot.z).setRotation(q).setCcdEnabled(true));
     const col = world.createCollider(RAPIER.ColliderDesc.cuboid(TW / 2, TT / 2, TL / 2).setFriction(0.35).setRestitution(0.08), body);
     col.setEnabled(false);
-    return { key: `${p.kind === 'stack' ? 'b' : 't'}${Math.floor((p.n % 72) / 18)}-${p.n % 18}`, i, p, slot, size: 1, tone: 0, toneTo: 0, goal: null, fly: null, q, body, col, pos: slot.clone(), rot: q.clone(), shown: false, down: false, anim: null };
+    return { d: i, key: `${p.kind === 'stack' ? 'b' : 't'}${Math.floor((p.n % 72) / 18)}-${p.n % 18}`, i, p, slot, size: 1, tone: 0, toneTo: 0, fade: 1, goal: null, fly: null, q, body, col, pos: slot.clone(), rot: q.clone(), shown: false, down: false, anim: null };
   });
   const flat = (t) => t.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(LONG, Math.PI));   // lying face down in its slot
 
-  /* spilled from directly overhead: each tile comes past you, huge, from just behind the camera, and gets smaller as it
-     drops to the table. They fall side by side, the middle ones first, so the pile spreads outwards and none can end up inside
-     another. No bounce: they land sliding the last little way in, and stop */
-  const FALL = 0.74, SETTLE = 0.34, TOP = 0.94, SLIP = 0.14, under = new THREE.Vector3(), over = new THREE.Vector3();
+  /* spilled from directly overhead: every tile comes into view large and facing you, right above its own spot, and gets smaller
+     as it drops straight down onto it (drawing apart only a little). No bounce: it lands, turns a touch, and stops */
+  const FALL = 0.72, SETTLE = 0.3, TOP = 0.54, SLIP = 0.03, under = new THREE.Vector3(), G3 = new THREE.Vector3();
+  const height = (u) => TOP * Math.max(0, 1 - (.4 * u + .6 * u * u));   // (0 on the table, 1 would be at the camera)
+  function spillAt(t, u, out) {
+    const h = height(u), left = u < 1 ? 1 : (1 - Math.min(1, (u - 1) * FALL / SETTLE)) ** 2, f = 1 - .08 * h / TOP;
+    G3.copy(t.slot).sub(under).multiplyScalar(f).add(under); G3.x -= t.way[0] * SLIP * left; G3.z -= t.way[1] * SLIP * left;
+    return out.copy(camera.position).sub(G3).multiplyScalar(h).add(G3);
+  }
   function stepSpill(t) {
     const u = (time - t.at) / FALL;
     t.shown = u > 0; if (!t.shown) return;
-    const h = TOP * Math.max(0, 1 - (.45 * u + .55 * u * u)), left = (1 - Math.min(1, Math.max(0, (u - 1) * FALL / SETTLE))) ** 2;   // (how high, 0 to nearly at the camera; what's left of the slide)
-    over.copy(camera.position).sub(under).multiplyScalar(h);
-    const out = h * .6 + SLIP * left;
-    tmpV.set(t.slot.x + over.x + t.way[0] * out, TT / 2 + over.y, t.slot.z + over.z + t.way[1] * out);
-    tmpQ.setFromAxisAngle(UP, t.spin * h + t.spin * .16 * left).multiply(t.q).multiply(tmpQ2.setFromEuler(tmpE.set(t.tilt[0] * h, 0, t.tilt[1] * h)));
+    const h = height(u), left = u < 1 ? 1 : (1 - Math.min(1, (u - 1) * FALL / SETTLE)) ** 2;
+    t.fade = Math.min(1, u / .13);
+    spillAt(t, u, tmpV);
+    tmpQ2.setFromUnitVectors(UP, G3.copy(camera.position).sub(tmpV).normalize());   // (square on to you while it's up there)
+    tmpQ.identity().slerp(tmpQ2, smooth(Math.min(1, h / .4))).multiply(tmpQ2.setFromAxisAngle(UP, t.spin * h + t.spin * .06 * left)).multiply(t.q).multiply(tmpQ2.setFromEuler(tmpE.set(t.tilt[0] * h, 0, t.tilt[1] * h)));
     t.body.setTranslation(tmpV, true); t.body.setRotation(tmpQ, true);
   }
   // turned over: lifted a little, rolled about its long side, set down face down in its place
@@ -360,11 +367,25 @@ async function start() {
     const x0 = Math.max(view.x0, heap.x - heap.rx), x1 = Math.min(view.x1, heap.x + heap.rx), z0 = Math.max(view.z0, heap.z - heap.rz), z1 = Math.min(view.z1, heap.z + heap.rz);
     under.set((x0 + x1) / 2, TT / 2, (z0 + z1) / 2);
     const far = Math.hypot(x1 - x0, z1 - z0) / 2;
+    const seenAt = [];
     for (const t of tiles) {
       const dx = t.slot.x - under.x, dz = t.slot.z - under.z, d = Math.hypot(dx, dz) || 1;
-      t.way = [dx / d, dz / d]; t.at = -.3 + Math.min(1, d / far) * .6 + rnd() * .55;
-      t.spin = (rnd() - .5) * 3.4; t.tilt = [(rnd() - .5) * 2.6, (rnd() - .5) * 2.6];
+      t.way = [dx / d, dz / d]; t.spin = (rnd() - .5) * 2.6; t.tilt = [(rnd() - .5) * 1.5, (rnd() - .5) * 1.5]; t.at = -9;   // (out of sight: already lying there)
+      if (t.slot.x > view.x0 - .5 && t.slot.x < view.x1 + .5 && t.slot.z > view.z0 - .5 && t.slot.z < view.z1 + .5) seenAt.push([d / far * .35 + rnd() * .65, t]);
     }
+    // one after another, loosely from the middle out, each when there's room for it among those still in the air
+    seenAt.sort((a, b) => a[0] - b[0]);
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), clash = (t, o) => {
+      for (let u = 0; u < .96; u += .05) { const v = u + (t.at - o.at) / FALL; if (v < 0 || v > .96) continue; if (spillAt(t, u, a).distanceTo(spillAt(o, v, b)) < (Math.max(u, v) < .8 ? .54 : .44)) return true; }
+      return false;
+    };
+    const free = (t, i) => !seenAt.slice(0, i).some(([, o]) => clash(t, o));
+    seenAt.forEach(([, t], i) => {
+      const at = i / seenAt.length;
+      for (let n = 0; n < 108; n++) { t.at = n < 90 ? .05 + (at + n / 90) % 1 * 1.05 : 1.1 + (n - 90) * .012; if (free(t, i)) break; }
+    });
+    // (drawn in the order they come down, so one coming into view goes over those below it)
+    [...tiles].sort((a, b) => a.at - b.at).forEach((t, i) => { t.d = i; });
   }
   {
     // the patches: about as many tiles as two hands would take, in no special order
@@ -384,10 +405,11 @@ async function start() {
   const drawBack = () => { back = smooth(Math.min(1, Math.max(0, (time - MIX + .35) / 2))); };   // (as the mixing starts)
   let time = 0, phase = 'throw', acc = 0, raf = 0;
   function sim(dt) {
-    time += dt; spilling = time < TURN;
+    time += dt;
     if (phase === 'throw') for (const t of tiles) {
       if (!t.down) { if (time >= t.turn) turnOver(t, FLIP_MS, t.hop); else stepSpill(t); }
     }
+    if (time > TURN) mat.transparent = false;
     if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); }
     for (const t of tiles) if (t.anim) stepAnim(t, dt);
     if (phase === 'mix') stepHands(dt);
@@ -485,7 +507,7 @@ async function start() {
     t.hand = null;
     if (g.stand !== null && g.stand !== undefined) { t.hand = g; pose(g, to, q); } else if (!g.up) { q.multiply(FLIP); if (Math.abs(q.dot(t.rot)) < Math.abs(q.clone().multiply(HALF).dot(t.rot))) q.multiply(HALF); }   // (a back looks the same either way round: the nearer)
     t.toneTo = g.tone; t.up = !!g.up;
-    if (g.kind !== null && g.kind !== undefined) setKind(t.i, g.kind + 42);
+    if (g.kind !== null && g.kind !== undefined) setKind(t.d, g.kind + 42);
     const size = g.size || 1, d = Math.hypot(to.x - t.pos.x, to.z - t.pos.z) / S, turned = Math.abs(q.dot(t.rot));
     if (now) { t.fly = null; t.pos.copy(to); t.rot.copy(q); t.size = size; return; }
     if (d < 0.3 && Math.abs(to.y - t.pos.y) < 0.01 && turned > 0.9999 && Math.abs(size - t.size) < 0.01) { t.fly = null; t.pos.copy(to); t.rot.copy(q); return; }
@@ -654,14 +676,14 @@ async function start() {
     for (const t of tiles) {
       if (mode === 'start') { const p = t.body.translation(), q = t.body.rotation(); t.pos.set(p.x, p.y, p.z); t.rot.set(q.x, q.y, q.z, q.w); }
       M4.compose(t.pos, t.rot, t.shown ? sc.setScalar(t.size) : sc.setScalar(0));
-      bodies3.setMatrixAt(t.i, M4); faces3.setMatrixAt(t.i, M4); tones.setX(t.i, t.tone);
+      bodies3.setMatrixAt(t.d, M4); faces3.setMatrixAt(t.d, M4); tones.setX(t.d, t.tone); fades.setX(t.d, t.fade);
       ax.copy(LONG).applyQuaternion(t.rot);
       const flatness = Math.abs(1 - 2 * (t.rot.x * t.rot.x + t.rot.z * t.rot.z));
       const k = t.shown && flatness > .9 ? Math.max(0, 1 - (t.pos.y - TT / 2) / .16) : 0;   // (shrinks away under the tile as it lifts)
       tmpQ.setFromAxisAngle(UP, Math.atan2(ax.x, ax.z));
       M4.compose(tmpV.set(t.pos.x, .002, t.pos.z), tmpQ, sc.set(k, 1, k)); contacts.setMatrixAt(t.i, M4);
     }
-    tones.needsUpdate = bodies3.instanceMatrix.needsUpdate = faces3.instanceMatrix.needsUpdate = contacts.instanceMatrix.needsUpdate = true;
+    tones.needsUpdate = fades.needsUpdate = bodies3.instanceMatrix.needsUpdate = faces3.instanceMatrix.needsUpdate = contacts.instanceMatrix.needsUpdate = true;
   }
   const fps = Q.has('fps') && document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;top:60px;left:8px;z-index:99;padding:4px 8px;border-radius:10px;background:#222c;color:#fff;font:600 12px system-ui' }));
   const marks = [];
@@ -691,7 +713,7 @@ async function start() {
     if (mode !== 'start') return;
     place();
     for (const t of tiles) if (!t.shown) { t.shown = true; t.pos.copy(t.slot).add(tmpV.set(0, 2.2, -1.5)); t.rot.copy(flat(t)); }
-    const thrown = phase === 'throw'; mode = 'steps'; spilling = false;
+    const thrown = phase === 'throw'; mode = 'steps'; for (const t of tiles) t.fade = 1;
     if (REDUCED) { seat = 1; back = 0; } else drop = { t: -350, ms: 1900, from: 0, to: 1, back };   // (the view draws back first, then down to your seat)
     svg.classList.add('pushing');
     // (the heap's drawn in a little as the view draws back, leaving room round it for the walls. Any still being thrown in
