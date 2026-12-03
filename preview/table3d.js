@@ -4,7 +4,7 @@
    tile finds where it now belongs (want) and is carried there, in the drawing's own time (sync). A tile dealt from the
    wall is the same tile that lands in a hand.
    The starting screen (spilled from overhead, turned over, mixed) and the dice are real physics; the steps are choreographed.
-   If 3D can't load, the drawn page plays as it always does. ?fps shows the frame rate. */
+   If 3D can't load, takes too long, or stops, the drawn page plays as it always does (toDrawing). ?fps shows the frame rate. */
 /* global table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 const Q = new URLSearchParams(location.search);
@@ -36,12 +36,32 @@ window.picture = (i, how) => {
   if (!first || REDUCED) return picture2d(i, how);
   later = setTimeout(() => picture2d(0, 'heap'), 1700);
 };
-window.begin = (i) => { if (scene3) scene3.leaveStart(); fromStart = true; begin2d(i); };
-start().catch((e) => {
-  console.error(e);
-  document.querySelector('#gl3d')?.remove(); document.querySelector('.views')?.remove(); root.classList.remove('gl3');
+window.begin = (i) => { if (scene3) scene3.leaveStart(); else root.classList.remove('gl3'); fromStart = true; begin2d(i); };   // (3D not here yet: the drawn tiles, until it is)
+
+/* back to the drawn tiles, whatever 3D was doing. The drawing has kept up all along, so a step carries on where it is */
+const SLOW = 5000;
+let tries = 0, run = 0, drawn = null;
+// (the picture now showing, whoever draws it)
+{ const render = table.render; table.render = function (...a) { drawn = a; return render.apply(this, a); }; }
+const undo = [];   // (what 3D has changed on the page, to put back)
+function toDrawing() {
+  run++; scene3 = null;
+  for (const f of undo.splice(0).reverse()) try { f(); } catch (e) { console.error(e); }
+  root.classList.remove('gl3');
   if (inStart()) { flipped = false; intro(); }
-});
+}
+function go3d() {
+  const mine = ++run; tries++;
+  start(mine).catch((e) => { console.error(e); if (mine === run) toDrawing(); });
+  return mine;
+}
+// an iPhone can take 3D away to save memory: the drawn tiles take over, and 3D is tried again once in a step and in view
+function lost() {
+  toDrawing();
+  const again = () => { if (tries > 2 || scene3) return; if (inStart() || document.hidden) setTimeout(again, 1500); else go3d(); };
+  setTimeout(again, 1500);
+}
+{ const first = go3d(); setTimeout(() => { if (first === run && !scene3) toDrawing(); }, SLOW); }
 
 /* ── the faces: every kind of tile on one sheet, art on pure white (it's multiplied onto the tile, so only ink shows).
    The top half is for the starting screen's big tiles; the bottom half, for the steps' small ones, has no corner numbers ── */
@@ -74,16 +94,21 @@ async function faceSheet() {
   return c;
 }
 
-async function start() {
+async function start(mine) {
   const [THREE, { RoundedBoxGeometry }, { RoomEnvironment }, { default: RAPIER }, sheet] = await Promise.all([
     import('three'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('three/addons/environments/RoomEnvironment.js'), import('rapier'), faceSheet()]);
   await RAPIER.init();
+  if (mine !== run) return;   // (too late: the drawn tiles have taken over)
+  let gone = false;
 
   /* ── the picture ── */
   const canvas = document.createElement('canvas'); canvas.id = 'gl3d'; canvas.setAttribute('aria-hidden', 'true');
   canvas.style.cssText = 'position:absolute;pointer-events:none;max-width:none';
   svg.before(canvas);
+  undo.push(() => { gone = true; canvas.remove(); });
+  canvas.addEventListener('webglcontextlost', () => { if (!gone) lost(); });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });   // see-through: the page's own beige is the table
+  undo.push(() => renderer.dispose());
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0, 0);
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -179,6 +204,7 @@ async function start() {
     view = { x0, x1, z0: z0 - lead / k, z1 };
     return true;
   }
+  undo.push(() => { if (opening) opened(); });
   leadIn(); layout();
 
   /* the words on the table (drawn by the page, flat) go where their spot on the table now appears; the players' names
@@ -214,7 +240,8 @@ async function start() {
   }
 
   /* ── the tiles ── resin: milky white face, a band of brighter green, a deep green back (Mahjong Coach's 3D test) */
-  const ps = table.pieces(MIXES[0], SPREAD), N = ps.length;
+  // (all 144, from where they lie in the starting screen's heap. Opened in the middle of a step, they're placed by the picture)
+  const ps = inStart() ? table.pieces(MIXES[0], SPREAD) : Array.from({ length: 144 }, (_, i) => ({ kind: i < 72 ? 'stack' : 'top', n: i, x: 170, y: 170, rot: 0, hw: 5, hh: 7.5 })), N = ps.length;
   const EDGE = { value: 1 };
   const mat = new THREE.MeshPhysicalMaterial({ color: '#f4f6f1', roughness: 0.5, specularIntensity: 0.3, clearcoat: 0.08, clearcoatRoughness: 0.3 });
   {
@@ -444,7 +471,7 @@ async function start() {
   const NUMS = '([-\\d.e+]+)', TF = new RegExp(`translate\\(${NUMS}px, ${NUMS}px\\)(?: rotate\\(${NUMS}deg\\))?(?: scale\\(${NUMS}\\))?`);
   const parse = (t) => { const m = TF.exec(t || ''); return m ? { x: +m[1], y: +m[2], r: +(m[3] || 0), s: +(m[4] || 1) } : { x: 0, y: 0, r: 0, s: 1 }; };
   const proto = { render: table.render, movePiece: table.movePiece };
-  let last = [1, 1, state.dice, {}], mode = inStart() ? 'start' : 'steps';
+  let last = drawn || [1, 1, state.dice, {}], mode = inStart() ? 'start' : 'steps';
 
   // loose tiles lying flat, kept in the space inside where the walls are first lined up (BOX: left, right, top, bottom) and
   // nudged apart until none touches another
@@ -571,6 +598,11 @@ async function start() {
   // the players' names can lie over tiles, so each has a copy of itself behind it, in the page's colour and a little thicker
   // (its own layer: Safari edges a word letter by letter, each letter's edge covering the one before)
   const place2d = table.place;
+  undo.push(() => {
+    Object.assign(table, proto, { place: place2d });
+    for (const layer of [table.over, table.fixed]) for (const el of layer.children) { el.style.translate = ''; if (/^dealdir/.test(el.dataset.k) && el.firstElementChild) el.firstElementChild.style.rotate = ''; }
+    svg.querySelectorAll('.edge').forEach((el) => el.remove());
+  });
   table.place = function (markup, ...a) {
     return place2d.call(this, markup.replace(/<g data-k="seat:[\s\S]*?<\/g><\/g>/g, (g) => g.replace('<circle', g.match(/<text[\s\S]*?<\/text>/g).slice(1).map((t) => t.replace('<text', '<text class="edge"')).join('') + '<circle')), ...a);
   };
@@ -663,7 +695,7 @@ async function start() {
   const sw = Object.assign(document.createElement('button'), { className: 'views', type: 'button', innerHTML:
     `<i></i><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5.4 5.5h7.2l3 7.5H2.4z"/></svg><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="1"/></svg>` });
   sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', 'View from above'); sw.setAttribute('aria-checked', 'false');
-  document.getElementById('here').prepend(sw);
+  document.getElementById('here').prepend(sw); undo.push(() => sw.remove());
   sw.addEventListener('click', () => {
     fromAbove = !fromAbove; sw.setAttribute('aria-checked', String(fromAbove));
     const to = fromAbove ? 0 : 1;
@@ -720,6 +752,10 @@ async function start() {
   const marks = [];
   let idle = 0;
   function frame(now) {
+    if (gone) return;
+    try { draw(now); } catch (e) { console.error(e); if (!gone) toDrawing(); }
+  }
+  function draw(now) {
     const real = last3 ? Math.min(1, (now - last3) / 1000) : STEP, dt = Math.min(.05, real); last3 = now;   // (the steps keep to the clock, so they stay with their words even if frames drop)
     const t0 = performance.now();
     const moving = moveView(real * 1000);
@@ -734,8 +770,9 @@ async function start() {
     if (idle < 1.1) raf = requestAnimationFrame(frame); else { raf = 0; last3 = 0; if (fps) fps.textContent = 'at rest'; }
   }
   let last3 = 0;
-  function wake() { idle = 0; if (!raf) { last3 = 0; raf = requestAnimationFrame(frame); } }
-  new ResizeObserver(wake).observe(svg); addEventListener('resize', wake);
+  function wake() { idle = 0; if (!raf && !gone) { last3 = 0; raf = requestAnimationFrame(frame); } }
+  const sizes = new ResizeObserver(wake); sizes.observe(svg); addEventListener('resize', wake);
+  undo.push(() => { sizes.disconnect(); removeEventListener('resize', wake); cancelAnimationFrame(raf); if (mode === 'start') world.free(); });
 
   /* ── leaving the starting screen: the tiles stay exactly as they are (some maybe still in the air), and the drawing is
      told where each one lies, so the first step carries on from there ── */
@@ -775,7 +812,11 @@ async function start() {
     wake();
   } };
   if (mode === 'start' && REDUCED) for (const t of tiles) { t.shown = t.down = true; t.body.setTranslation(t.slot); t.body.setRotation(flat(t)); }
-  if (mode === 'steps') { seat = 1; for (const t of tiles) t.shown = true; sync(true); }   // (a step was opened before 3D was ready)
+  if (mode === 'steps') {   // (a step was opened before 3D was ready: it takes over where the drawing is, then comes down to your seat)
+    if (REDUCED) seat = 1; else drop = { t: -200, ms: 1200, from: 0, to: 1 };
+    for (const t of tiles) t.shown = true; sync(true);
+  }
+  root.classList.add('gl3');
   wake();
   if (Q.has('debug')) window.__3d = { EDGE, tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get view() { return view; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
     get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveView(16); moveTiles(16); moveDice(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
