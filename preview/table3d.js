@@ -105,7 +105,6 @@ async function start() {
      Either way the middle of the table is pinned to a spot on the screen, and everything's drawn round that. */
   const camera = new THREE.PerspectiveCamera(), ANCHOR = new THREE.Vector3(0, TT, 0), DOWN = Math.PI / 2, SEAT = { pitch: 0.82, far: 13.5 };
   let size = '', shape = '', zoom = 1, seat = 0, drop = null, view = { x0: 0, x1: 0, z0: 0, z1: 0 };
-  let back = 0, seen = null;   // (the starting screen: close up as the tiles come in and turn over, 0, then drawn back to see them mixed, 1; seen: what shows once it has)
   let fromAbove = false;   // (the view picked with the switch, once past the starting screen)
   const v3a = new THREE.Vector3(), box = { w: 0, h: 0, top: 0, k0: 1, cx: 0, cy: 0 };
   const aim = (pos, pitch) => { camera.position.copy(pos); camera.rotation.set(-pitch, 0, 0); camera.updateMatrixWorld(true); };
@@ -122,12 +121,6 @@ async function start() {
     zoom = m ? +m[1] : 1;
     const k0 = Math.min(b.width, b.height) / 368;
     let k = k0 * zoom / S, mx = b.left + b.width / 2, my = b.top + b.height / 2 - v.top;
-    const drawn = (by) => {   // drawn back from the edge of the heap nearest the words, so it stays clear of them
-      const side = innerWidth > innerHeight, q = mixN(1, side ? 0.8 : 0.62, by), X = side ? mx + 4.9 * k : mx, Y = side ? my : my + 4.9 * k;
-      return [k * q, X + (mx - X) * q, Y + (my - Y) * q];
-    };
-    if (k) { const [K, x, y] = drawn(1); seen = { x0: -x / K, x1: (w - x) / K, z0: -y / K, z1: (h - y) / K }; }
-    if (back && k) [k, mx, my] = drawn(back);
     const now = [k, mx, my, w, h, seat].map((n) => n.toFixed(4)).join();
     if (shape === now || !k) return false;
     shape = now;
@@ -317,7 +310,7 @@ async function start() {
     }
   }
   function sweep(h) {   // (a hand comes down: how long it goes round for, how far, how wide)
-    const x0 = Math.max(seen.x0, heap.x - heap.rx), x1 = Math.min(seen.x1, heap.x + heap.rx), z0 = Math.max(seen.z0, heap.z - heap.rz), z1 = Math.min(seen.z1, heap.z + heap.rz);
+    const x0 = Math.max(view.x0, heap.x - heap.rx), x1 = Math.min(view.x1, heap.x + heap.rx), z0 = Math.max(view.z0, heap.z - heap.rz), z1 = Math.min(view.z1, heap.z + heap.rz);
     const w = x1 - x0, d = z1 - z0;
     Object.assign(h, { t: 0, dur: 3 + Math.random() * .8, turns: 1 + Math.random() * .3, palm: Math.min(1.5, Math.max(.95, Math.min(w, d) * .34)), r: Math.min(w, d) * (.17 + Math.random() * .05),
       cx: x0 + w * (h.at[0] + (Math.random() - .5) * .3), cz: z0 + d * (h.at[1] + (Math.random() - .5) * .4) });
@@ -386,7 +379,6 @@ async function start() {
     }
   }
   const MIX = TURN + GROUPS * LAG + FLIP_MS / 1000;
-  const drawBack = () => { back = smooth(Math.min(1, Math.max(0, (time - MIX + .35) / 2))); };   // (as the mixing starts)
   let time = 0, phase = 'throw', acc = 0, raf = 0;
   function sim(dt) {
     time += dt;
@@ -616,7 +608,7 @@ async function start() {
     if (!drop) return false;
     drop.t += ms;
     const k = Math.min(1, Math.max(0, drop.t / drop.ms));
-    seat = mixN(drop.from, drop.to, smooth(k)); if (drop.back) back = drop.back * (1 - smooth(Math.min(1, (drop.t + 350) / 900))); if (k >= 1) drop = null;
+    seat = mixN(drop.from, drop.to, smooth(k)); if (k >= 1) drop = null;
     return true;
   }
   const sw = Object.assign(document.createElement('button'), { className: 'views', type: 'button', innerHTML:
@@ -681,7 +673,6 @@ async function start() {
     const real = last3 ? Math.min(1, (now - last3) / 1000) : STEP, dt = Math.min(.05, real); last3 = now;   // (the steps keep to the clock, so they stay with their words even if frames drop)
     const t0 = performance.now();
     const moving = moveView(real * 1000);
-    if (mode === 'start' && !REDUCED) drawBack();
     let busy = layout() || moving;
     if (mode === 'start') { if (!REDUCED) { for (acc += dt; acc >= STEP; acc -= STEP) sim(STEP); busy = true; } }
     else { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; }
@@ -703,7 +694,7 @@ async function start() {
     place();
     for (const t of tiles) if (!t.shown) { t.shown = true; t.pos.copy(t.slot).add(tmpV.set(0, 2.2, -1.5)); t.rot.copy(flat(t)); }
     const thrown = phase === 'throw'; mode = 'steps'; 
-    if (REDUCED) { seat = 1; back = 0; } else drop = { t: -350, ms: 1900, from: 0, to: 1, back };   // (the view draws back first, then down to your seat)
+    if (REDUCED) seat = 1; else drop = { t: -350, ms: 1900, from: 0, to: 1 };   // (the view draws back first, then down to your seat)
     svg.classList.add('pushing');
     // (the heap's drawn in a little as the view draws back, leaving room round it for the walls. Any still being thrown in
     // or turned over go to the place they were bound for)
@@ -736,8 +727,8 @@ async function start() {
   if (mode === 'start' && REDUCED) for (const t of tiles) { t.shown = t.down = true; t.body.setTranslation(t.slot); t.body.setRotation(flat(t)); }
   if (mode === 'steps') { seat = 1; for (const t of tiles) t.shown = true; sync(true); }   // (a step was opened before 3D was ready)
   wake();
-  if (Q.has('debug')) window.__3d = { EDGE, drawBack, tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get view() { return view; }, set back(v) { back = v; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
-    get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); drawBack(); } else { moveView(16); moveTiles(16); moveDice(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
+  if (Q.has('debug')) window.__3d = { EDGE, tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get view() { return view; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
+    get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveView(16); moveTiles(16); moveDice(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
 }
 
 /* A die's face: one big red pip for 1, red for 4, black for the rest, as on Chinese dice. */
