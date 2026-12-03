@@ -726,13 +726,13 @@ async function start(mine) {
   /* ── the flower marking where flowers are replaced from: a plum blossom (preview/bloom.js) that comes up as a bud where
      the drawing's flat flower is, and opens, petal by petal ── */
   const bloom = makeFlower(THREE, 'plum'); bloom.group.visible = false; scene.add(bloom.group);
-  const BLOOM = 3400; let blown = 0, here = 0;   // (how far open, and how much it's there)
+  const BLOOM = 1700; let blown = 0, here = 0;   // (how far open, and how much it's there)
   function moveFlower(ms) {
     const el = [...table.over.children].find((e) => e.dataset.k === 'flowerspot' && !e.dataset.leaving);
     if (!el && !here) return false;
     const was = blown + here;
     if (el) { const a = parse(el.style.transform); bloom.group.position.set((a.x - C) * S, 0, (a.y - C) * S); if (!here) blown = 0; }
-    here = el ? Math.min(1, here + (REDUCED ? 1 : ms / 350)) : Math.max(0, here - (REDUCED ? 1 : ms / 220));
+    here = el ? Math.min(1, here + (REDUCED ? 1 : ms / 200)) : Math.max(0, here - (REDUCED ? 1 : ms / 220));
     if (el && blown < 1) { blown = REDUCED ? 1 : Math.min(1, blown + ms / BLOOM); bloom.open(blown); }
     bloom.group.visible = here > 0; bloom.group.scale.setScalar(Math.max(0.001, here) * 0.33);
     return blown + here !== was;
