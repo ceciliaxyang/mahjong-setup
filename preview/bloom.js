@@ -40,18 +40,22 @@ export function petalMaterial(THREE) {
   return m;
 }
 
-/* One flower: a group to place, and open(t), t from 0 (a closed bud) to 1 (fully open) */
+/* One flower: a group to place, and open(t): t from 0 to 1. It starts as a small round bud, its petals wrapped round each
+   other and held by dark sepals; the bud swells (BUD of the time), then the petals fold down, the outer ones first */
+export const BUD = .2;
 export function makeFlower(THREE, kind, material = petalMaterial(THREE)) {
   const F = FLOWERS[kind], NU = F.shape === 'strap' ? 4 : 12, NV = F.shape === 'strap' ? 12 : 16, at = (j) => 1 - Math.pow(1 - j / NV, 1.7),   // (closer together towards the tip, so it's round)
      petals = [], rnd = ((s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646)(kind.length * 977 + 13);
-  F.layers.forEach((l, k) => { for (let i = 0; i < l.n; i++) petals.push({ l, k, a: (i + (k % 2) * .5 + k * .13) / l.n * Math.PI * 2 + (rnd() - .5) * .1, tilt: (rnd() - .5) * 7, long: 1 + (rnd() - .5) * .07, ph: rnd() * 6, tone: 1 + (rnd() - .5) * .1 }); });
+  const layers = [...F.layers.map((l, k) => ({ ...l, k })), { ...P(5, .34, .11, -4, 6, { r: .05, cup: .3 }), k: 0, sepal: true }];
+  layers.forEach((l) => { const k = l.k; for (let i = 0; i < l.n; i++) petals.push({ l, k, a: (i + (k % 2) * .5 + k * .13) / l.n * Math.PI * 2 + (rnd() - .5) * .1, tilt: (rnd() - .5) * 7, long: 1 + (rnd() - .5) * .07, ph: rnd() * 6, tone: 1 + (rnd() - .5) * .1 }); });
   const per = (NU + 1) * (NV + 1), n = petals.length * per, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), leaf = new Float32Array(n * 2), idx = [];
-  const C = ['deep', 'mid', 'edge'].map((c) => new THREE.Color(F[c])), c = new THREE.Color();
+  const C = ['deep', 'mid', 'edge'].map((c) => new THREE.Color(F[c])), G = [new THREE.Color('#4a2a1e'), new THREE.Color('#6e4430'), new THREE.Color('#7d5a3a')], c = new THREE.Color();
+  const l0 = (p) => !p.l.sepal && F.shape === 'round';   // (each petal's one side lies under its neighbour: a little darker)
   petals.forEach((p, q) => {
     for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
       const o = q * per + j * (NU + 1) + i, v = at(j), u = i / NU * 2 - 1, rim = Math.max(soft((v - .72) / .28), soft((Math.abs(u) - .72) / .28) * .7 * soft(v * 2));
-      c.copy(C[0]).lerp(C[1], soft(v * 1.5)).lerp(C[2], rim * .8);
-      const shade = mix(F.shape === 'point' ? .82 : .5, 1, soft(v * 1.9 + .06)) * p.tone * (1 - p.k * .02);   // (darker where the layers tuck into each other)
+      const H = p.l.sepal ? G : C; c.copy(H[0]).lerp(H[1], soft(v * 1.5)).lerp(H[2], rim * .8);
+      const tuck = l0(p) ? 1 - .34 * soft((-u - .1) / .9) : 1, shade = tuck * mix(F.shape === 'point' ? .82 : .5, 1, soft(v * 1.9 + .06)) * p.tone * (1 - p.k * .02);   // (darker where the layers tuck into each other)
       col.set([c.r * shade, c.g * shade, c.b * shade], o * 3); leaf.set([u, v], o * 2);
       if (i < NU && j < NV) idx.push(o, o + NU + 1, o + 1, o + 1, o + NU + 1, o + NU + 2);
     }
@@ -60,34 +64,45 @@ export function makeFlower(THREE, kind, material = petalMaterial(THREE)) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('leaf', new THREE.BufferAttribute(leaf, 2));
   const group = new THREE.Group(), mesh = new THREE.Mesh(geo, material); mesh.castShadow = true; mesh.frustumCulled = false; group.add(mesh);
   // the heart: threads with gold tips (and a lotus's seed pod)
-  const heart = new THREE.Group(); group.add(heart);
+  const heart = new THREE.Group(); group.add(heart); let threads = null, tips = null, stamens = [];
   if (F.heart) {
-    const gold = new THREE.MeshStandardMaterial({ color: F.heart.gold, roughness: .9 }), tip = new THREE.SphereGeometry(.034, 8, 6), thread = new THREE.CylinderGeometry(.007, .01, 1, 5); thread.translate(0, .5, 0);
-    const pale = new THREE.MeshStandardMaterial({ color: '#f3d9a2', roughness: .95 });
-    for (let i = 0; i < F.heart.stamens; i++) {
-      const s = new THREE.Group(), long = F.heart.long * (.75 + rnd() * .4), t = new THREE.Mesh(thread, pale), b = new THREE.Mesh(tip, gold); t.scale.y = long; b.position.y = long; b.scale.y = .8; s.add(t, b);
-      s.rotation.set(0, i * 2.4, 0); s.userData.lean = .25 + (i / F.heart.stamens) * .75; heart.add(s);
-    }
+    const thread = new THREE.CylinderGeometry(.007, .01, 1, 5); thread.translate(0, .5, 0);
+    threads = new THREE.InstancedMesh(thread, new THREE.MeshStandardMaterial({ color: '#f3d9a2', roughness: .95 }), F.heart.stamens);
+    tips = new THREE.InstancedMesh(new THREE.SphereGeometry(.036, 8, 6), new THREE.MeshStandardMaterial({ color: F.heart.gold, roughness: .9 }), F.heart.stamens);
+    threads.frustumCulled = tips.frustumCulled = false; heart.add(threads, tips);
+    stamens = Array.from({ length: F.heart.stamens }, (_, i) => ({ long: F.heart.long * (.75 + rnd() * .4), yaw: i * 2.4, lean: .25 + (i / F.heart.stamens) * .75 }));
     if (F.heart.pod) { const pod = new THREE.Mesh(new THREE.CylinderGeometry(.16, .09, .17, 20), new THREE.MeshStandardMaterial({ color: F.heart.pod, roughness: .95 })); pod.position.y = .1; heart.add(pod); }
   }
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), A = new THREE.Vector3(), B = new THREE.Vector3();
   const last = F.layers.length - 1;
-  function open(t) {
+  function open(all) {
+    const t = clamp((all - BUD) / (1 - BUD)), swell = soft(all / (BUD * 1.25));
     petals.forEach((p, q) => {
-      const l = p.l, go = clamp((t - (last ? p.k / last : 0) * .5 - (p.ph / 6) * .05) / .45), e = soft(go), over = 0;   // (the outer petals fold down first, then each layer in turn, no two petals quite together)
-      const base = mix(93 - p.k * 2, l.open + p.tilt, e) * D2R, curl = mix(34, l.curl, e) * D2R, long = l.L * p.long * mix(.62, 1, soft(Math.max(go, t * .7))), cup = mix(1.15, l.cup, e), wide = l.W * mix(.62, 1, e), a = p.a - (1 - e) * .9;
-      const ca = Math.cos(a), sa = Math.sin(a); let x = l.r, y = l.y;
+      const l = p.l, go = clamp((t - (last ? p.k / last : 0) * .36 - (p.ph / 6) * .07) / .57), e = soft(go), over = 0;   // (the outer petals fold down first, then each layer in turn, no two petals quite together)
+      const base = mix(l.sepal ? 34 : 56, l.open + p.tilt, e) * D2R, curl = mix(l.sepal ? 74 : 158, l.curl, e) * D2R, shut = 1 - e, a = p.a - shut * .8;   // (shut, a petal curves out, up and over into a ball)
+      const long = l.L * p.long * mix(l.sepal ? 1 : .78 - p.k * .05, 1, soft(Math.max(go, t * .5))) * mix(.45, 1, swell), cup = l.cup * e, wide = l.W * mix(l.sepal ? 1 : .8, 1, e) * mix(.45, 1, swell);
+      const ca = Math.cos(a), sa = Math.sin(a); let x = l.r * (1 - shut * .6) + (l.sepal ? shut * .035 : 0), y = l.y * e;
       for (let j = 0; j <= NV; j++) {
         const v = at(j), ang = base + curl * (v - .25), w = wide * WIDE[F.shape](v); if (j) { const d = long * (v - at(j - 1)); x += Math.cos(ang) * d; y += Math.sin(ang) * d; }
         for (let i = 0; i <= NU; i++) {
           const u = i / NU * 2 - 1, up = cup * u * u * w + l.frill * Math.sin(u * 5.2 + p.ph) * v * v * e, back = F.notch * Math.exp(-u * u * 9) * soft((v - .8) / .2) * soft((v - .8) / .2) * long * .9;
           const r = x - Math.sin(ang) * up - Math.cos(ang) * back, h = Math.max(.012, y + Math.cos(ang) * up - Math.sin(ang) * back + .012), s = u * w, o = (q * per + j * (NU + 1) + i) * 3;
-          pos[o] = ca * r - sa * s; pos[o + 1] = h; pos[o + 2] = sa * r + ca * s;
+          // (wrapped round the bud, each petal's one side tucked under the next; or spread flat)
+          const R = Math.max(.02, r) * (1 + shut * .1 * u), th = a + Math.max(-1.25, Math.min(1.25, s / Math.max(.05, R)));
+          pos[o] = mix(ca * r - sa * s, Math.cos(th) * R, shut); pos[o + 1] = h; pos[o + 2] = mix(sa * r + ca * s, Math.sin(th) * R, shut);
         }
       }
     });
     geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
-    const h = soft((t - .55) / .4); heart.visible = h > 0; heart.scale.setScalar(Math.max(.001, h));
-    for (const s of heart.children) if (s.userData.lean) { s.rotation.set(0, s.rotation.y, 0); s.rotation.order = 'YXZ'; s.rotation.x = s.userData.lean * h; }
+    const h = soft((t - .5) / .42); heart.visible = h > 0;
+    if (h > 0) {
+      heart.scale.setScalar(h);
+      stamens.forEach((m, i) => {
+        Q.setFromEuler(E.set(m.lean * h, m.yaw, 0)); threads.setMatrixAt(i, M.compose(A.set(0, 0, 0), Q, B.set(1, m.long, 1)));
+        tips.setMatrixAt(i, M.compose(A.set(0, m.long, 0).applyQuaternion(Q), Q, B.set(1, .8, 1)));
+      });
+      if (threads) threads.instanceMatrix.needsUpdate = tips.instanceMatrix.needsUpdate = true;
+    }
   }
   open(0);
   return { group, open };

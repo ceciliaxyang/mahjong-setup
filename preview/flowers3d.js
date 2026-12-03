@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { PICK, tileMaterial, shadowOf } from './material.js?v=10';
-import { FLOWERS, makeFlower, petalMaterial } from './bloom.js?v=4';
+import { FLOWERS, makeFlower, petalMaterial } from './bloom.js?v=6';
 
 const $ = (s) => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = $('#stage'), canvas = $('#scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0, 0);
@@ -41,7 +41,7 @@ function layout() {
   sun.target.position.set(cx, 0, 0); sun.position.set(cx - 3.6, 9, 3); const r = Math.max(W, rows * gz) / 2 + .8; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: .5, far: 26 }); sun.shadow.camera.updateProjectionMatrix();
   const v = new THREE.Vector3(); spots.forEach((s, i) => { v.set(grid[i][0], 0, grid[i][1] + (far ? 1.15 : 1.3)).project(camera); s.label.style.translate = `${((v.x + 1) / 2 * w).toFixed(1)}px ${((1 - v.y) / 2 * h).toFixed(1)}px`; });
 }
-const LONG = 3.4;
+const LONG = 4;
 let raf = 0, last = 0;
 function frame(now) {
   const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; layout(); let busy = false;

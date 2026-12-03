@@ -156,8 +156,8 @@ async function start(mine) {
   const physics = import('rapier').then(async ({ default: R }) => { await R.init(); return R; }), faces = faceSheet();
   Promise.all([physics, import('three'), import('./material.js?v=10')]).then(() => { arrived = true; }, () => {});
   for (const p of [physics, faces]) p.catch(() => {});   // (a failure's dealt with where they're waited for)
-  const [THREE, { RoundedBoxGeometry }, { PICK, tileMaterial, artMaterial, shadowOf }, room] = await Promise.all([
-    import('three'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('./material.js?v=10'), imageFrom('js/lib/room.png'),
+  const [THREE, { RoundedBoxGeometry }, { PICK, tileMaterial, artMaterial, shadowOf }, { makeFlower }, room] = await Promise.all([
+    import('three'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('./material.js?v=10'), import('./bloom.js?v=6'), imageFrom('js/lib/room.png'),
     new Promise((ok) => setTimeout(ok, inStart() ? 760 - since() : 0))]);   // (the words come in first: they'd stutter while the graphics chip is busy)
   if (!root.classList.contains('gl3')) await calm(mine);   // (the drawn tiles are out: not until there's a quiet moment)
   if (mine !== run) return;
@@ -723,24 +723,19 @@ async function start(mine) {
     return w.t < w.dur || w.s < 1 || !!w.off;
   }
 
-  /* ── the flower marking where flowers are replaced from: five plump petals round a white middle, lying on the table.
-     It goes where the drawing's flat one is, and blooms in as it does ── */
-  const bloom = new THREE.Group(); bloom.visible = false; scene.add(bloom);
-  {
-    const dome = new THREE.SphereGeometry(1, 28, 14), red = new THREE.MeshPhysicalMaterial({ color: '#b01f1d', roughness: 0.42, specularIntensity: 0.45, clearcoat: 0.25, clearcoatRoughness: 0.25 });
-    const white = new THREE.MeshPhysicalMaterial({ color: '#fbfaf5', roughness: 0.45, specularIntensity: 0.35 });
-    const add = (m, x, z, r, h, y) => { const o = new THREE.Mesh(dome, m); o.position.set(x, y, z); o.scale.set(r, h, r); o.castShadow = m === red; bloom.add(o); };
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 - Math.PI / 2; add(red, Math.cos(a) * 4.63 * S, Math.sin(a) * 4.63 * S, 4.1 * S, 0.062, 0.05); }
-    add(white, 0, 0, 3 * S, 0.05, 0.098);
-  }
-  let blown = 0;
+  /* ── the flower marking where flowers are replaced from: a plum blossom (preview/bloom.js) that comes up as a bud where
+     the drawing's flat flower is, and opens, petal by petal ── */
+  const bloom = makeFlower(THREE, 'plum'); bloom.group.visible = false; scene.add(bloom.group);
+  const BLOOM = 3400; let blown = 0, here = 0;   // (how far open, and how much it's there)
   function moveFlower(ms) {
-    const el = [...table.over.children].find((e) => e.dataset.k === 'flowerspot' && !e.dataset.leaving), was = blown;
-    if (el) { const a = parse(el.style.transform); bloom.position.set((a.x - C) * S, 0, (a.y - C) * S); }
-    blown = Math.min(1, Math.max(0, blown + (REDUCED ? (el ? 1 : -1) : el ? ms / 480 : -ms / 180)));
-    const t = blown - 1, k = el ? 1 + 2.4 * t * t * t + 1.4 * t * t : blown;   // (a touch past full size, then back)
-    bloom.visible = blown > 0; bloom.scale.setScalar(Math.max(0.001, k)); bloom.rotation.y = (1 - blown) * 0.9;
-    return blown !== was;
+    const el = [...table.over.children].find((e) => e.dataset.k === 'flowerspot' && !e.dataset.leaving);
+    if (!el && !here) return false;
+    const was = blown + here;
+    if (el) { const a = parse(el.style.transform); bloom.group.position.set((a.x - C) * S, 0, (a.y - C) * S); if (!here) blown = 0; }
+    here = el ? Math.min(1, here + (REDUCED ? 1 : ms / 350)) : Math.max(0, here - (REDUCED ? 1 : ms / 220));
+    if (el && blown < 1) { blown = REDUCED ? 1 : Math.min(1, blown + ms / BLOOM); bloom.open(blown); }
+    bloom.group.visible = here > 0; bloom.group.scale.setScalar(Math.max(0.001, here) * 0.33);
+    return blown + here !== was;
   }
 
   /* ── the two views: from your seat, or straight down. Picked in Settings ── */
