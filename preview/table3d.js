@@ -4,7 +4,7 @@
    tile finds where it now belongs (want) and is carried there, in the drawing's own time (sync). A tile dealt from the
    wall is the same tile that lands in a hand.
    The starting screen (spilled from overhead, turned over, mixed) and the dice are real physics; the steps are choreographed.
-   If 3D can't load, takes too long, or stops, the drawn page plays as it always does (toDrawing). ?fps shows the frame rate. */
+   If 3D can't load, takes too long, or stops, the drawn page plays as it always does (toDrawing). ?fps shows the frame rate; ?slow acts like a slow connection. */
 /* global table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 const Q = new URLSearchParams(location.search);
@@ -95,6 +95,7 @@ async function faceSheet() {
 }
 
 async function start(mine) {
+  if (Q.has('slow')) await new Promise(() => {});   // (to see what a slow connection gets: 3D never arrives)
   const [THREE, { RoundedBoxGeometry }, { RoomEnvironment }, { default: RAPIER }, sheet] = await Promise.all([
     import('three'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('three/addons/environments/RoomEnvironment.js'), import('rapier'), faceSheet()]);
   await RAPIER.init();
