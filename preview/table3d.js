@@ -384,10 +384,10 @@ async function start() {
   }
 
   const HALF = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI), FLIP = new THREE.Quaternion().setFromAxisAngle(LONG, Math.PI);
-  // how a tile in a hand stands: facing its player, yours leaning back a little so they're easy to read. From above they
-  // lie flat instead (only their edges would show): the ones with a face drawn face up, the others on their faces
+  // how a tile in a hand stands: facing its player, yours leaning back a little so they're easy to read. From above yours
+  // lie flat, face up (only their edges would show); everyone else's still stand
   function pose(g, to, q) {
-    const big = g.size > 1.2, lean = fromAbove ? (g.up ? 0 : Math.PI) : big ? 0.7 : g.stand ? Math.PI / 2 : 1.2;
+    const big = g.size > 1.2, lean = g.stand && !big ? Math.PI / 2 : fromAbove ? 0 : big ? 0.7 : 1.2;
     q.setFromAxisAngle(UP, [0, 1, 2, -1][g.stand] * Math.PI / 2).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), lean));
     to.y = (TL / 2 * Math.sin(lean) + TT / 2 * Math.abs(Math.cos(lean))) * (g.size || 1) + 0.002 + (big && fromAbove ? 0.7 : 0);
   }
