@@ -402,6 +402,15 @@ async function start() {
     const size = g.size || 1, d = Math.hypot(to.x - t.pos.x, to.z - t.pos.z) / S, turned = Math.abs(q.dot(t.rot));
     if (now) { t.fly = null; t.pos.copy(to); t.rot.copy(q); t.size = size; return; }
     if (d < 0.3 && Math.abs(to.y - t.pos.y) < 0.01 && turned > 0.9999 && Math.abs(size - t.size) < 0.01) { t.fly = null; t.pos.copy(to); t.rot.copy(q); return; }
+    // already on its way there (the next picture came before it landed): it finishes the one flight, steered if its spot
+    // has moved a little, rather than hopping again
+    const f = t.fly;
+    if (f && Math.abs(f.s1 - size) < 0.01 && Math.abs(f.p1.y - to.y) < 0.05 && Math.hypot(f.p1.x - to.x, f.p1.z - to.z) < 24 * S
+      && (Math.abs(f.q1.dot(q)) > 0.999 || (!t.hand && !g.up && Math.abs(f.q1.clone().multiply(HALF).dot(q)) > 0.999))) {
+      const e = f.t > 0 ? ease(Math.min(0.99, f.t / f.dur)) : 0, part = e / (1 - e);
+      f.p0.x -= (to.x - f.p1.x) * part; f.p0.z -= (to.z - f.p1.z) * part; f.p1.copy(to);   // (what's left of the flight takes up the difference)
+      return;
+    }
     const tm = g.el && g.el._nat && g.el._nat.effect ? g.el._nat.effect.getTiming() : null;
     const dur = tm ? +tm.duration : Math.min(820, 320 + d * 1.7), delay = tm ? +tm.delay : ((t.i * 37) % 100) * 1.2;
     // slid along the table (the walls pushed in, the split, a nudge along a row), or picked up and carried
