@@ -160,7 +160,8 @@ async function start() {
     if (!seat && !words.moved) return;
     words.moved = seat > 0;
     const far = onScreen(0, .45, -4)[1], near = onScreen(0, 0, 4)[1], U = box.k0, side = (far + near) / 2 - 24 * U;   // (the side players' names: halfway down the table, over any tiles there)
-    const top = Math.max(box.cy + (-24.5 - C) * U, far - 52 * U), low = Math.min(box.cy + (344.6 - C) * U, near + 34 * U);
+    const more = innerWidth < 860 ? 9 : 0;   // (on a phone, a little more room between West's name and tiles)
+    const top = Math.max(box.cy + (-24.5 - more / 2 - C) * U, far - (52 + more) * U), low = Math.min(box.cy + (344.6 - C) * U, near + 34 * U);
     const out = Math.min(box.cx - 33, Math.max(192.2 * U, box.cx - onScreen(-4.1, .45, 1.2)[0] + 18));   // (clear of their tiles where there's room)
     for (const layer of [table.over, table.fixed]) for (const el of layer.children) {
       if (/^(top|h\d-|dc\d|dd\d|dr\d|rep\d|d\d$)/.test(el.dataset.k || '')) continue;
@@ -256,33 +257,64 @@ async function start() {
   });
   const flat = (t) => t.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(LONG, Math.PI));   // lying face down in its slot
 
-  /* spilled from directly over the table: every tile drops straight down onto its own spot. You see the table at a slant, so
-     they come in past the top of the screen, large, and get smaller as they fall away from you. No bounce: a tile lands,
-     turns a touch, and stops */
-  const FALL = 0.8, SETTLE = 0.3, TOP = 0.88;
-  const height = (u) => TOP * Math.max(0, 1 - (.4 * u + .6 * u * u));   // (0 on the table, 1 as high as the camera)
-  const spillAt = (t, u, out) => out.set(t.slot.x, TT / 2 + height(u) * camera.position.y, t.slot.z);
-  function stepSpill(t) {
-    const u = (time - t.at) / FALL;
-    t.shown = u > 0; if (!t.shown) return;
-    const h = height(u), left = u < 1 ? 1 : (1 - Math.min(1, (u - 1) * FALL / SETTLE)) ** 2;
-    tmpQ.setFromAxisAngle(UP, t.spin * h + t.spin * .06 * left).multiply(t.q).multiply(tmpQ2.setFromEuler(tmpE.set(t.tilt[0] * h, 0, t.tilt[1] * h)));
-    t.body.setTranslation(spillAt(t, u, tmpV), true); t.body.setRotation(tmpQ, true);
+  /* spilled from directly over the table, for real: each tile is let go high up over its own spot, turning a little, and the
+     rest is physics. They're heavy: they hit on an edge, tip over, skid and knock into each other, but hardly bounce. You see
+     the table at a slant, so they come in past the top of the screen, large, and get smaller as they fall away from you */
+  const DROP = 38, TOP = 0.88;
+  function letGo(t) {
+    t.shown = true; t.col.setEnabled(true);
+    if (t.at < -1) { t.body.setTranslation(t.slot, true); return; }   // (out of sight: already lying there)
+    t.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+    t.body.setTranslation({ x: t.slot.x, y: TT / 2 + TOP * camera.position.y, z: t.slot.z }, true);
+    t.body.setRotation(tmpQ.setFromEuler(tmpE.set((rnd() - .5) * .9, 0, (rnd() - .5) * .9)).multiply(rnd() < .28 ? flat(t) : t.q), true);   // (about a quarter of them the other way up)
+    t.body.setGravityScale(DROP / G, true); t.body.setAngularDamping(.6);
+    t.body.setLinvel({ x: (rnd() - .5) * .5, y: -3, z: (rnd() - .5) * .5 }, true);
+    t.body.setAngvel({ x: (rnd() - .5) * 4, y: (rnd() - .5) * 5, z: (rnd() - .5) * 4 }, true);
   }
-  // turned over: lifted a little, rolled about its long side, set down face down in its place
+  // one left standing on its side or end doesn't stay there (real tiles have rounded edges): it topples the way it's leaning
+  function topple(t) {
+    const p = t.body.translation(), r = t.body.rotation(), w = t.body.angvel();
+    if (p.y > .4 || t.tips > 4 || time < (t.tipped || 0) || Math.hypot(w.x, w.y, w.z) > 2) return;
+    tmpV.copy(UP).applyQuaternion(tmpQ.set(r.x, r.y, r.z, r.w)); if (Math.abs(tmpV.y) > .8) return;
+    t.tips = (t.tips || 0) + 1; t.tipped = time + .12;
+    const way = tmpV.y < -.05 ? -1 : 1, n = Math.hypot(tmpV.x, tmpV.z) || 1;
+    const wx = -tmpV.z / n * 8.6 * way, wz = tmpV.x / n * 8.6 * way, b = TT / 2 / 8.6;   // (it rolls over its lower edge, so its middle goes with it)
+    t.body.setAngvel({ x: wx, y: 0, z: wz }, true);
+    t.body.setLinvel({ x: -wz * p.y, y: 8.6 * 8.6 * b, z: wx * p.y }, true);
+  }
+  /* once they've come to rest: each tile's place is now wherever it landed, with any that lie on one another drawn apart */
+  function takePlaces() {
+    const L = tiles.map((t) => { const p = t.body.translation(), r = t.body.rotation();
+      t.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+      tmpQ.set(r.x, r.y, r.z, r.w); t.faceUp = tmpV.copy(UP).applyQuaternion(tmpQ).y > -.2; tmpV.copy(LONG).applyQuaternion(tmpQ);
+      return { x: p.x / S, y: p.z / S, yaw: Math.atan2(tmpV.x, tmpV.z) * 180 / Math.PI }; });
+    apart(L, [-1e4, 1e4, -1e4, 1e4], 200);
+    tiles.forEach((t, i) => { t.slot.set(L[i].x * S, TT / 2, L[i].y * S); t.q.setFromAxisAngle(UP, L[i].yaw * Math.PI / 180); });
+    // neighbours turn at different heights, so they're clear of each other; one lying on another goes first, and higher
+    const at = new Map(tiles.map((t) => [t, { ...t.body.translation() }])), level = new Map();
+    const by = (t, o) => Math.hypot(at.get(o).x - at.get(t).x, at.get(o).z - at.get(t).z), on = (t, o) => by(t, o) < .5 && at.get(t).y - at.get(o).y > .04;
+    const low = [...tiles].sort((a, b) => at.get(a).y - at.get(b).y);
+    for (const t of low) {
+      const done = [...level.keys()], near = new Set(done.filter((o) => Math.min(by(t, o), Math.hypot(o.slot.x - t.slot.x, o.slot.z - t.slot.z)) < .58).map((o) => level.get(o)));
+      let n = Math.max(0, ...done.filter((o) => on(t, o)).map((o) => level.get(o) + 1)); while (near.has(n)) n++;
+      level.set(t, n); t.hop = .32 + n * .4;
+    }
+    for (const t of low.reverse()) for (const o of tiles) if (o !== t && on(t, o)) o.turn = Math.max(o.turn, t.turn + .16);
+  }
+  // turned over: lifted a little, rolled about its long side, set down face down in its place (one that landed face down
+  // only straightens up, if it has to)
   function turnOver(t, ms, hop) {
-    const p = t.body.translation(), r = t.body.rotation();
-    t.col.setEnabled(true);
-    t.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
-    const from = new THREE.Quaternion(r.x, r.y, r.z, r.w);
-    t.anim = { t: 0, ms, hop, from: new THREE.Vector3(p.x, p.y, p.z), q0: from };
-    t.shown = true; t.down = true;
+    const p = t.body.translation(), r = t.body.rotation(), from = new THREE.Vector3(p.x, p.y, p.z), q0 = new THREE.Quaternion(r.x, r.y, r.z, r.w), to = flat(t);
+    t.down = true;
+    const there = from.distanceTo(t.slot) < .004 && Math.abs(q0.dot(to)) > .9998;
+    if (!t.faceUp && there) return;
+    t.anim = { t: 0, ms, hop: t.faceUp || from.y > TT / 2 + .02 ? hop : 0, from, q0, half: t.faceUp ? Math.PI : 0, to: t.faceUp ? t.q.clone() : to };
   }
   const smooth = (x) => x * x * x * (x * (x * 6 - 15) + 10), tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3();
   function stepAnim(t, dt) {
     const a = t.anim; a.t = Math.min(a.ms, a.t + dt * 1000);
     const k = a.t / a.ms, e = smooth(Math.min(1, Math.max(0, (k - .14) / .72)));   // (up first, over, then down)
-    tmpQ.copy(a.q0).slerp(t.q, e).multiply(tmpQ2.setFromAxisAngle(LONG, Math.PI * e));
+    tmpQ.copy(a.q0).slerp(a.to, e).multiply(tmpQ2.setFromAxisAngle(LONG, a.half * e));
     tmpV.copy(a.from).lerp(t.slot, e); tmpV.y += a.hop * smooth(Math.min(1, k / .42)) * smooth(Math.min(1, (1 - k) / .42));
     t.body.setNextKinematicTranslation(tmpV); t.body.setNextKinematicRotation(tmpQ);
     if (k >= 1) t.anim = null;
@@ -344,46 +376,34 @@ async function start() {
 
   /* ── the run of it ── */
   // spilled, then turned over a patch at a time, each patch just behind the last, then mixed
-  const TURN = 2.1, GROUPS = 5, LAG = 0.08, FLIP_MS = 720;
+  const TURN = 2.2, GROUPS = 5, LAG = 0.08, FLIP_MS = 720;
   {
     const coming = [];
     for (const t of tiles) {
-      t.spin = (rnd() - .5) * 2.6; t.tilt = [(rnd() - .5) * 2.4, (rnd() - .5) * 2.4]; t.at = -9;   // (out of sight: already lying there)
+      t.at = -9;
       if (t.slot.x > view.x0 - .5 && t.slot.x < view.x1 + .5 && t.slot.z > view.z0 - .5 && t.slot.z < view.z1 + .5) coming.push([rnd() * 3 - t.slot.z, t]);
     }
-    // one after another, loosely from the front to the back (so they don't pass in front of ones already down), each when
-    // there's room for it among those still in the air
-    coming.sort((a, b) => a[0] - b[0]);
-    const a = new THREE.Vector3(), b = new THREE.Vector3(), clash = (t, o) => {
-      for (let u = 0; u < .96; u += .05) { const v = u + (t.at - o.at) / FALL; if (v < 0 || v > .96) continue; if (spillAt(t, u, a).distanceTo(spillAt(o, v, b)) < (Math.max(u, v) < .8 ? .54 : .44)) return true; }
-      return false;
-    };
-    const free = (t, i) => !coming.slice(0, i).some(([, o]) => clash(t, o));
-    coming.forEach(([, t], i) => {
-      const at = i / coming.length;
-      for (let n = 0; n < 108; n++) { t.at = n < 90 ? -.12 + (at + n / 90) % 1 * 1.15 : 1.03 + (n - 90) * .012; if (free(t, i)) break; }
-    });
+    // one after another, loosely from the front to the back (so they don't pass in front of ones already down)
+    coming.sort((a, b) => a[0] - b[0]).forEach(([, t], i) => { t.at = .02 + i / coming.length * .95 + rnd() * .04; });
   }
   {
     // the patches: about as many tiles as two hands would take, in no special order
     const mid = [];
     for (let r = -3; r <= 3; r++) for (let c = -3; c <= 3; c++) mid.push([heap.x + (c + (r & 1) / 2) * 1.75 + (rnd() - .5) * .5, heap.z + r * 1.55 + (rnd() - .5) * .5, (c + 3 + (r + 3) * 2) % GROUPS]);
-    // neighbours turn at different heights, so they're clear of each other
-    const level = new Map();
     for (const t of tiles) {
       const d = mid.map(([x, z]) => Math.hypot(t.slot.x - x, t.slot.z - z));
       t.turn = TURN + mid[d.indexOf(Math.min(...d))][2] * LAG + rnd() * .02;
-      const near = new Set(tiles.filter((o) => level.has(o) && Math.hypot(o.slot.x - t.slot.x, o.slot.z - t.slot.z) < .56).map((o) => level.get(o)));
-      let n = 0; while (near.has(n)) n++;
-      level.set(t, n); t.hop = .32 + n * .4;
     }
   }
   const MIX = TURN + GROUPS * LAG + FLIP_MS / 1000;
-  let time = 0, phase = 'throw', acc = 0, raf = 0;
+  let placed3 = false, time = 0, phase = 'throw', acc = 0, raf = 0;
   function sim(dt) {
     time += dt;
+    if (phase === 'throw' && !placed3 && time >= TURN) { placed3 = true; takePlaces(); }
     if (phase === 'throw') for (const t of tiles) {
-      if (!t.down) { if (time >= t.turn) turnOver(t, FLIP_MS, t.hop); else stepSpill(t); }
+      if (!t.shown && time >= t.at) letGo(t);
+      if (!placed3 && t.shown && t.at > -1) topple(t);
+      if (!t.down && time >= t.turn) turnOver(t, FLIP_MS, t.hop);
     }
     if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); }
     for (const t of tiles) if (t.anim) stepAnim(t, dt);
