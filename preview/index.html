@@ -62,6 +62,8 @@
 .app.arrive.start .tl { animation: rise .54s cubic-bezier(.2, .7, .2, 1) .2s both; }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 @media (prefers-reduced-motion: reduce) { .app.arrive .copy > *, .app.arrive.start .tl { animation: none; } }
+/* where the words belong with the steps (app.js LEAD), they're not seen until they've been moved there */
+@media (max-width: 859px) and (orientation: portrait), (min-width: 860px) and (min-height: 521px) { .intro .copy { display: none; } }
 /* the tiles are never cut off by the picture's edge (on a phone only the screen's sides) */
 .visual { overflow: visible !important; }
 .gl3 .app.start .panel { background: none; }
