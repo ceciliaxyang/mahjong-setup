@@ -18,51 +18,57 @@ function reel(p) {
 }
 const where = (p) => { const R = reel(p), x = R.F.find((y) => y.m === p.m && y.f === p.f), gone = p.had + (p.playing ? performance.now() - p.at : 0); return p.atEnd() && !p.playing && !p.cut ? R.end : x.t + Math.min(x.ms, gone); };
 
-/* ── the bar ── */
-const box = Object.assign(document.createElement('div'), { className: 'scrub', innerHTML: '<button type="button" class="sc-pp"></button><div class="sc-line"><div class="sc-track"></div><input type="range" min="0" max="1000" step="1" value="0" aria-label="Where in the animation"></div>' });
-visual.append(box);
-const input = box.querySelector('input'), track = box.querySelector('.sc-track'), pp = box.querySelector('.sc-pp');
-const ICON = { pause: '<svg viewBox="0 0 8 11"><path d="M7.5 0V10.5H4.5V0H7.5ZM3 0V10.5H0V0H3Z" fill="currentColor"/></svg>', play: '<svg viewBox="0 0 10 11"><path d="M.9.1 9.6 5.2 .9 10.4Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>' };
-let held = false, drawnFor = null, face = '';
+/* ── the bar: a small button, as before. Touched (or pointed at, or reached by keyboard), its line slides out beside it, and goes
+   back in a moment after you've finished. You can also press the button and slide ── */
+const here = document.querySelector('#here');
+const box = Object.assign(document.createElement('div'), { className: 'scrub', innerHTML: '<div class="sc-line"><div class="sc-track"><b></b></div><input type="range" min="0" max="1000" step="1" value="0" aria-label="Where in the animation"></div><button type="button" class="sc-pp"></button>' });
+here.append(box);
+const input = box.querySelector('input'), bar = box.querySelector('b'), pp = box.querySelector('.sc-pp'), line = box.querySelector('.sc-line');
+const ICON = { pause: '<svg viewBox="0 0 8 11"><path d="M7.5 0V10.5H4.5V0H7.5ZM3 0V10.5H0V0H3Z" fill="currentColor"/></svg>', play: '<svg viewBox="0 0 10 11"><path d="M.9.1 9.6 5.2 .9 10.4Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>',
+  replay: '<svg viewBox="0 0 11 11"><path d="M1.5 0V1.577A5.25 5.25 0 1 1 .054 6.002H1.575A3.75 3.75 0 1 0 2.25 3H4.5V4.5H1.5A1.5 1.5 0 0 1 .004 3.113L0 3V0H1.5Z" fill="currentColor"/></svg>' };
+let held = false, on = false, face = '', shutting = 0, over = false;
+const done = (p) => p.atEnd() && !p.playing && where(p) >= reel(p).end - 5;
+function open() { clearTimeout(shutting); box.classList.add('open'); }
+function shut(ms = 2200) { clearTimeout(shutting); shutting = setTimeout(() => { if (held || over || document.activeElement === input && input.matches(':focus-visible')) return shut(); box.classList.remove('open'); }, ms); }
+box.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { over = true; open(); } });
+box.addEventListener('pointerleave', () => { over = false; shut(700); });
+box.addEventListener('pointerdown', open); box.addEventListener('focusin', () => { open(); shut(); });
+addEventListener('pointerdown', (e) => { if (!box.contains(e.target)) { over = false; shut(0); } });
 function paint() {
   requestAnimationFrame(paint);
-  const p = player, still = !p || document.querySelector('#here').classList.contains('still') || document.querySelector('.app').classList.contains('start');
-  box.classList.toggle('still', still); if (still) return;
-  const R = reel(p);
-  if (drawnFor !== p) { drawnFor = p; track.innerHTML = R.marks.map((t, i) => `<i style="flex: ${(R.marks[i + 1] ?? R.end) - t}"><b></b></i>`).join(''); }
-  const t = held ? +input.value / 1000 * R.end : where(p);
+  const p = player; if (!p || here.classList.contains('still')) return;
+  const R = reel(p), t = held ? +input.value / 1000 * R.end : where(p);
   if (!held) input.value = t / R.end * 1000;
-  track.querySelectorAll('i').forEach((el, i) => { const a = R.marks[i], b = R.marks[i + 1] ?? R.end; el.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, (t - a) / (b - a))).toFixed(4)})`; });
-  box.style.setProperty('--at', (t / R.end).toFixed(4));
-  const f = p.playing ? 'pause' : 'play'; if (f !== face) { face = f; pp.innerHTML = ICON[f]; pp.setAttribute('aria-label', f === 'pause' ? 'Pause' : 'Play'); }
+  bar.style.transform = `scaleX(${(t / R.end).toFixed(4)})`;
+  const f = p.playing || (held && on) ? 'pause' : done(p) && !held ? 'replay' : 'play';
+  if (f !== face) { face = f; pp.innerHTML = ICON[f]; pp.setAttribute('aria-label', { pause: 'Pause', play: 'Play', replay: 'Play again' }[f]); }
 }
 paint();
 function go(v) {
-  const p = player, R = reel(p), t = Math.min(R.end - 1, v / 1000 * R.end), x = [...R.F].reverse().find((y) => y.t <= t);
-  if (!held) { held = true; root.classList.add('scrubbing'); p.pause(); p.cut = true; }
+  const p = player, R = reel(p), t = Math.min(R.end - 1, Math.max(0, v) / 1000 * R.end), x = [...R.F].reverse().find((y) => y.t <= t);
+  if (!held) { held = true; on = p.playing || done(p); root.classList.add('scrubbing'); p.pause(); p.cut = true; }
   if (film.bake && film.on !== p) film.bake(p, R);
   if (film.to && film.on === p) film.to(t, x); else if (x.m !== p.m || x.f !== p.f) p.show(x.m, x.f);
-  p.m = x.m; p.f = x.f; p.had = t - x.t; p.at = performance.now();
+  p.m = x.m; p.f = x.f; p.had = t - x.t; p.at = performance.now(); p.left = x.ms - p.had;
 }
-function letGo(play = true) {
-  if (!held) return; held = false; setTimeout(() => root.classList.remove('scrubbing'), 60);
-  const p = player, R = reel(p), x = R.F.find((y) => y.m === p.m && y.f === p.f), had = p.had;
-  if (film.on === p && film.go) film.go();
-  if (+input.value >= 998) { p.cut = false; p.pause(); controls(); return; }
-  if (!play) { controls(); return; }
-  p.cut = false;
-  p.beat = function () { delete this.beat; return Math.max(30, x.ms - had); };   // (what's left of this frame)
-  p.play(); p.had = had; controls();
+function carryOn(p) { p.cut = false; if (film.on === p && film.go) film.go(); const left = p.left, had = p.had; if (left) { p.left = 0; p.beat = function () { delete this.beat; return Math.max(30, left); }; } p.play(); p.had = had; }
+// let go: it plays on if it was playing (or had finished), and otherwise stays just where you left it
+function letGo() {
+  if (!held) return; held = false; setTimeout(() => root.classList.remove('scrubbing'), 60); shut();
+  const p = player;
+  if (+input.value >= 998) { p.cut = false; p.had = 1e6; if (film.on === p && film.go) film.go(); } else if (on) carryOn(p);
+  controls();
 }
 input.addEventListener('input', () => go(+input.value));
-input.addEventListener('change', () => letGo());
-for (const e of ['pointerup', 'pointercancel', 'touchend']) addEventListener(e, () => setTimeout(() => letGo(), 0));
-pp.addEventListener('click', () => { haptic(); const p = player; if (!p) return; if (p.playing) p.pause(); else if (where(p) >= reel(p).end - 5) { go(0); letGo(); } else { p.play(); } controls(); });
-
-/* ── which style (kept in the link) ── */
-const KINDS = [['line', '1. Line'], ['button', '2. Button and line'], ['parts', '3. Parts']];
-const nav = Object.assign(document.createElement('nav'), { className: 'sc-nav', innerHTML: KINDS.map(([k, n]) => `<button type="button" role="radio" data-k="${k}">${n}</button>`).join('') });
-nav.setAttribute('role', 'radiogroup'); nav.setAttribute('aria-label', 'Scrubber style'); document.body.append(nav);
-const choose = (k) => { root.dataset.scrub = k; for (const b of nav.children) b.setAttribute('aria-checked', String(b.dataset.k === k)); };
-nav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choose(b.dataset.k); });
-choose((KINDS.find(([k]) => location.search.includes(k)) || KINDS[0])[0]);
+input.addEventListener('change', letGo);
+// the button: a tap plays, pauses or starts again; pressed and slid, it scrubs
+let press = null;
+pp.addEventListener('pointerdown', (e) => { press = { x: e.clientX, v: +input.value, slid: false }; pp.setPointerCapture(e.pointerId); });
+pp.addEventListener('pointermove', (e) => { if (!press || (!press.slid && Math.abs(e.clientX - press.x) < 6)) return; press.slid = true; const v = Math.min(1000, Math.max(0, press.v + (e.clientX - press.x) / Math.max(120, line.offsetWidth) * 1000)); input.value = v; go(v); });
+for (const e of ['pointerup', 'pointercancel']) { pp.addEventListener(e, () => { if (press && press.slid) letGo(); setTimeout(() => { press = null; }, 0); }); addEventListener(e, () => setTimeout(() => { if (held && !press) letGo(); }, 0)); }
+pp.addEventListener('click', () => {
+  if (press && press.slid) return;
+  haptic(); const p = player; if (!p) return; shut();
+  if (p.playing) p.pause(); else if (done(p)) { input.value = 0; go(0); on = true; letGo(); } else carryOn(p);
+  controls();
+});

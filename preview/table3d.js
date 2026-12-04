@@ -8,7 +8,7 @@
 /* global NATIVE, HAPTICS, total, STEPS, save, render, picture, nudge, fading:writable, KEY, haptic, player, controls, ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 import { motion } from '../js/motion.js?v=1';
-import { film } from './scrub.js?v=2';
+import { film } from './scrub.js?v=3';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -799,7 +799,7 @@ async function start(mine) {
   table.place = function (markup, ...a) {
     return place2d.call(this, markup.replace(/<g data-k="seat:[\s\S]*?<\/g><\/g>/g, (g) => g.replace('<circle', g.match(/<text[\s\S]*?<\/text>/g).slice(1).map((t) => t.replace('<text', '<text class="edge"')).join('') + '<circle')), ...a);
   };
-  table.render = function (...a) { proto.render.apply(this, a); last = a; sync(); };
+  table.render = function (...a) { film.still = false; proto.render.apply(this, a); last = a; sync(); };
   // the next hand's mixing (js/shuffle.js) moves the loose tiles itself: the 3D ones go where it says
   table.movePiece = function (p, at = p) {
     p.drawn = at.rot;   // (its drawn sides aren't seen: no need to redraw them)
@@ -1029,6 +1029,7 @@ async function start(mine) {
     S2.push(note()); tape = { p, S2, frames }; film.on = p; shownFrame = null;
   };
   film.to = (ms, x) => {
+    film.still = true;   // (nothing moves by itself until it plays on)
     const f = ms / TICK, i = Math.min(tape.S2.length - 1, Math.floor(f)), j = Math.min(tape.S2.length - 1, i + 1), u = f - i, A = tape.S2[i], B = tape.S2[j], a = A.a, b = B.a, fr = tape.frames.find((y) => y.x === x);
     if (shownFrame !== fr) { shownFrame = fr; drawFrame(x, tape.p); cells.array.set(fr.cells); cells.needsUpdate = true; tiles.forEach((t, n) => { t.key = fr.keys[n]; }); }
     tiles.forEach((t, n) => {
@@ -1042,8 +1043,8 @@ async function start(mine) {
     if (el) moveFlower(0); else bloom.group.visible = false;
     words(); wake();
   };
-  film.go = () => { shownFrame = null; sync(); };   // (let go: everything carries on from where it is)
-  undo.push(() => { film.bake = film.to = film.go = null; film.on = null; });
+  film.go = () => { film.still = false; shownFrame = null; sync(); };   // (let go: everything carries on from where it is)
+  undo.push(() => { film.bake = film.to = film.go = null; film.on = null; film.still = false; });
 
   /* ── drawing: only while something moves ── */
   const ease = (k) => k < .5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2;
@@ -1097,7 +1098,7 @@ async function start(mine) {
     const moving = moveView(real * 1000);
     let busy = layout() || moving;
     if (mode === 'start') { if (!REDUCED) { for (acc += dt; acc >= STEP; acc -= STEP) sim(STEP); busy = true; } }
-    else { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; busy = moveFlower(real * 1000) || busy; }
+    else if (!film.still) { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; busy = moveFlower(real * 1000) || busy; }
     place(); words();
     if (canvas.getBoundingClientRect().bottom > 0) renderer.render(scene, camera);   // (scrolled away: nothing to draw)
     if (fps) { marks.push([now, performance.now() - t0]); while (now - marks[0][0] > 1000) marks.shift(); fps.textContent = `${marks.length} fps · ${(marks.reduce((a, m) => a + m[1], 0) / marks.length).toFixed(1)} ms`; }
