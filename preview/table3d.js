@@ -408,6 +408,7 @@ async function start(mine) {
       } else if (/^cap:/.test(el.dataset.k)) {   // (the caption's two halves keep together)
         [X, Y] = onScreen(0, TT, (y - C) * S); X += (x - C) * U * zoom;
       } else [X, Y] = onScreen((x - C) * S, TT, (y - C) * S);
+      if (/^lit:\d+:2/.test(el.dataset.k)) Y = Math.max(Y, onScreen((x - C) * S, 0, -2.625)[1] + 12 * U * zoom * seat);   // (the far wall's count: below the front of its tiles, which you see from here)
       const u = U * (layer === table.fixed ? 1 : zoom);
       el.style.translate = `${((X - box.cx) / u + C - x).toFixed(2)}px ${((Y - box.cy) / u + C - y).toFixed(2)}px`;
     }

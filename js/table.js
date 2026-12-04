@@ -1122,7 +1122,7 @@ const TABLE = (() => {
         const [ix, iy] = [[0, -19], [-15, 0], [0, 28], [21, 0]][ls];   // (just clear of the stack and the sides it shows, which run down and right)
         // a plain number, like the counts round the table (Find the wall), ticking over as the count goes along: dark
         // while counting, red once it reaches the dice total, where the wall breaks
-        o += K(`lit:${lit}`, cx + ix, cy + iy, text(0, 5, lit, `${NUM} fill="${lit >= total ? 'var(--red)' : 'var(--text)'}"`), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
+        o += K(`lit:${lit}:${ls}`, cx + ix, cy + iy, text(0, 5, lit, `${NUM} fill="${lit >= total ? 'var(--red)' : 'var(--text)'}"`), { fade: true, from: [cx + ix, cy + iy + 8], exit: [cx + ix, cy + iy - 8] });
       }
       // hands: tiles fly from the wall stack they were taken from; the dealer's are face up, the others' stand
       if (step >= 6) {
