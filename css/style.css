@@ -67,8 +67,9 @@ html, body { overflow: hidden; }
    tallest open card, Roll the dice at 216, with the step after it showing), and
    never under 410, and never so big North and South (just outside the table) come within 16 of the screen's edges (87.2vw + 67:
    the table is the picture's height less 95, and its labels reach .573 of that out from the middle); that last one wins, on
-   narrow phones too */
-.visual.bare { --pic: min(max(410px, min(100dvh - 300px, 465px)), 87.2vw + 67px); height: calc(var(--pic) + env(safe-area-inset-top)); min-height: 0; }
+   narrow phones too.
+   (svh, the screen with Safari's toolbar at its tallest: with dvh the table, and the players' names, moved as the toolbar came and went) */
+.visual.bare { --pic: min(max(410px, min(100svh - 300px, 465px)), 87.2vw + 67px); height: calc(var(--pic) + env(safe-area-inset-top)); min-height: 0; }
 .visual.bare > svg { top: calc(50px + env(safe-area-inset-top)); bottom: 45px; height: calc(100% - 95px - env(safe-area-inset-top)); }
 
 /* the starting screen (.app.start), as in the Figma mock: on beige, the heap of tiles close up and cropped by the top
@@ -527,7 +528,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
   html:not(.native) .next-fab { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); }
   /* steps scrolled up fade out at the picture's edge (only once the page has been scrolled: app.js .scrolled) */
   html:not(.native) .pane.scrolled { -webkit-mask-image: none; mask-image: none; }
-  html:not(.native) .app { --pich: calc(min(max(410px, min(100dvh - 300px, 465px)), 87.2vw + 67px) + env(safe-area-inset-top)); }   /* (the picture's height upright: .visual.bare) */
+  html:not(.native) .app { --pich: calc(min(max(410px, min(100svh - 300px, 465px)), 87.2vw + 67px) + env(safe-area-inset-top)); }   /* (the picture's height upright: .visual.bare) */
   html:not(.native) .panel::before { content: ""; position: sticky; top: var(--pich); z-index: 2; display: block; height: 32px; margin-bottom: -32px; pointer-events: none;
                    background: linear-gradient(var(--bg), rgba(244, 242, 236, 0)); opacity: 0; transition: opacity .2s var(--ease); }
   html:not(.native).scrolled .panel::before { opacity: 1; }
@@ -544,8 +545,8 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
    dice, about 172px at these widths, under 12px of space) still fits whole below it, and still never so big that
    North and South come within 16px of the sides */
 @media (min-width: 600px) and (max-width: 859px) and (orientation: portrait) {
-  .visual.bare { --pic: min(100dvh - 260px, 87.2vw + 67px); }
-  html:not(.native) .app { --pich: calc(min(100dvh - 260px, 87.2vw + 67px) + env(safe-area-inset-top)); }
+  .visual.bare { --pic: min(100svh - 260px, 87.2vw + 67px); }
+  html:not(.native) .app { --pich: calc(min(100svh - 260px, 87.2vw + 67px) + env(safe-area-inset-top)); }
   /* Replay as the players' names here (--lf, capped at 16px), level with East · Dealer's */
   .visual.bare .here .pp.word { font-size: var(--lf, 12px); }
   .visual.bare .here { bottom: 7px; }
