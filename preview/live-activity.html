@@ -56,18 +56,22 @@ const STYLES = [
   { name: 'Ink', dark: true, card: '#1b1c1a', ink: '#fbf9f2', soft: 'rgba(251, 249, 242, .64)', btn: 'rgba(255, 255, 255, .14)', on: '#fff', ring: 'rgba(255, 255, 255, .24)' },
   { name: 'Lacquer', dark: true, card: '#6d1d1a', ink: '#fdf6ea', soft: 'rgba(253, 246, 234, .74)', btn: '#fdf6ea', on: '#6d1d1a', ring: 'rgba(253, 246, 234, .34)', hot: '#fdf6ea', hotink: '#a3241f' },
 ];
-const STEPS = [
-  ['Build the wall', '18 long and 2 high, for each player', '18 long'], ['Roll the dice', 'The dealer rolls three and adds them up', '3 dice'],
-  ['Find the wall', '10 lands on South', 'South'], ['Break the wall', 'South’s wall, 10 stacks from the right', '10 stacks'],
-  ['Deal', '4 tiles, three times. Then 2 for the dealer, 1 each', '4 × 3'], ['Swap flowers', 'Replace them from where the wall was broken', 'Flowers'],
-  ['Start playing', 'The dealer discards first', 'Play'], ['Next hand', 'Hand 2 is on. The dealer is on your right', 'Hand 2'],
+const STEPS = [   // title, words, Dynamic Island
+  ['Build the wall', 'Each player builds a wall 18 long and 2 high', 'Build wall'],
+  ['Roll the dice', 'The dealer rolls and adds up the numbers', 'Roll dice'],
+  ['Find the wall', 'Count counter-clockwise to find the right wall', 'Find wall'],
+  ['Break the wall', 'Count to the right tile and split the wall', 'Break wall'],
+  ['Deal', 'Dealer gets 14 tiles, everyone else gets 13', 'Deal'],
+  ['Swap flowers', 'Replace them from where the wall was broken', 'Swap flowers'],
+  ['Start playing', 'Dealer discards first, then go counter-clockwise', 'Play game'],
+  ['Next hand', 'Hand 2 is on. The dealer is on your right', 'Next hand'],
 ];
 const main = document.querySelector('main'), nav = document.querySelector('nav');
 let pick = STYLES.findIndex((s) => s.name.toLowerCase() === location.hash.slice(1)); if (pick < 0) pick = 3;   // (Forest)
 nav.innerHTML = STYLES.map((s, i) => `<button type="button" role="radio" data-i="${i}"><i style="background: ${s.card}"></i>${s.name}</button>`).join('');
 // the words, as you've changed them (kept on this device)
-const WORDS = 'mahjong-setup:la-words', mine = (() => { try { return JSON.parse(localStorage.getItem(WORDS)) || {}; } catch (e) { return {}; } })();
-const said = (i, k) => mine[i + k] ?? { l: `${i + 1}/8`, i: mine[i + 't'] ?? STEPS[i][0], t: STEPS[i][0], s: STEPS[i][1], b: i === 7 ? 'Next hand' : 'Next' }[k];
+const WORDS = 'mahjong-setup:la-words-2', mine = (() => { try { return JSON.parse(localStorage.getItem(WORDS)) || {}; } catch (e) { return {}; } })();
+const said = (i, k) => mine[i + k] ?? { l: `${i + 1}/8`, i: STEPS[i][2], t: STEPS[i][0], s: STEPS[i][1], b: i === 7 ? 'Next hand' : 'Next' }[k];
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), field = (i, k) => `contenteditable="plaintext-only" spellcheck="true" data-f="${i + k}" aria-label="${{ t: 'Title', s: 'Words', b: 'Button', l: 'Dynamic Island, left', i: 'Dynamic Island, right' }[k]}, step ${i + 1}"`;
 const left = (i) => esc(said(i, 'l')).replace(/\/.*/, '<span>$&</span>');   // (the “/8” is fainter)
 function draw() {
@@ -85,10 +89,9 @@ const check = () => document.querySelectorAll('section').forEach((s) => {
 main.addEventListener('input', (e) => {
   const f = e.target.dataset.f; if (!f) return;
   mine[f] = e.target.textContent; localStorage.setItem(WORDS, JSON.stringify(mine));
-  if (f.endsWith('t')) e.target.closest('section').querySelector('.island em').textContent = said(parseInt(f), 'i');   // (the island says the title too, until it's given words of its own)
   check();
 });
-// (the island's words, emptied, go back to the step's number and title)
+// (the island's words, emptied, go back to what they were)
 main.addEventListener('focusout', (e) => {
   const f = e.target.dataset.f, k = f && f.slice(-1); if (k !== 'l' && k !== 'i') return;
   if (!(mine[f] ?? 'x').trim()) { delete mine[f]; localStorage.setItem(WORDS, JSON.stringify(mine)); }
