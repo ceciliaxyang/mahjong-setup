@@ -422,7 +422,13 @@ async function start(mine) {
   bodies3.castShadow = true;   // (shadows fall on the table only: on the tiles' own sides they came out speckled)
   // (a tile high up has no shadow yet: it grows in as the tile comes down)
   bodies3.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  bodies3.customDepthMaterial.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - smoothstep(1.2, 2.4, instanceMatrix[3].y);'); };
+  // (and while it's in the air its shadow keeps closer under it than the low light would put it, so it doesn't slide in from the side as it lands)
+  bodies3.customDepthMaterial.onBeforeCompile = (sh) => {
+    sh.uniforms.uSun = stuff.U.uSun;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSun;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - smoothstep(1.2, 2.4, instanceMatrix[3].y);')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec2 to = uSun.xz / uSun.y * 0.42 * max(0.0, instanceMatrix[3].y - 0.4); gl_Position += projectionMatrix * viewMatrix * vec4(to.x, 0.0, to.y, 0.0); }');
+  };
   bodies3.frustumCulled = false; scene.add(bodies3);
   // the art, multiplied onto the face (white leaves the tile as it is)
   const tex = new THREE.CanvasTexture(document.createElement('canvas')); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
