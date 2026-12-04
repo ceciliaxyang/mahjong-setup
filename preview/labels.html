@@ -27,15 +27,12 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 const RED = '#c8302c', BG = '#f4f2ec';
 // each: the circle's fill, its line, how thick (px), and the character, when it isn't this player's turn and when it is
 const red = [RED, RED, '#fff'];
+const faint = [BG, 'rgba(207, 203, 193, .5)', '#222'];
 const OPTIONS = [
-  { name: 'Before', off: ['#ebe9e4', 'transparent', '#222'], on: red, w: 1 },
-  { name: '1. Fine', off: [BG, '#cfcbc1', '#222'], on: red, w: 1 },
-  { name: '1a. Fainter line', off: [BG, 'rgba(207, 203, 193, .5)', '#222'], on: red, w: 1 },
-  { name: '1b. See-through', off: ['rgba(244, 242, 236, .5)', '#cfcbc1', '#222'], on: red, w: 1 },
-  { name: '2. Dark', off: [BG, '#222', '#222'], on: red, w: 1 },
-  { name: '3. Red line', off: [BG, '#222', '#222'], on: [BG, RED, RED], w: 1.5 },
-  { name: '4. Thick', off: [BG, '#dedad0', '#222'], on: red, w: 3 },
-  { name: '5. Dotted', off: [BG, '#8c8c8c', '#222'], on: red, w: 1.5, dots: '0 4.2' },
+  { name: 'Now', off: faint, on: red, w: 1 },
+  { name: '1.5px', off: faint, on: red, w: 1.5 },
+  { name: '2px', off: faint, on: red, w: 2 },
+  { name: '3px', off: faint, on: red, w: 3 },
 ];
 const frame = document.querySelector('iframe'), nav = document.querySelector('nav'), KEY = 'mahjong-setup:v3';
 let pick = OPTIONS[2], sheet = null;
