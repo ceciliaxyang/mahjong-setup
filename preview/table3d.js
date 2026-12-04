@@ -282,7 +282,7 @@ async function start(mine) {
   }
   scene.environmentIntensity = 0.38;
   scene.add(new THREE.HemisphereLight('#ffffff', '#b5b0a4', 1.35));
-  const sun = new THREE.DirectionalLight('#ffffff', 2.1);
+  const sun = new THREE.DirectionalLight('#ffffff', 2.3);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 2.6; sun.shadow.blurSamples = 8; sun.shadow.bias = -0.0004;
   scene.add(sun, sun.target);
   const table3 = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ ...shadowOf(THREE, PICK), depthWrite: false }));
@@ -368,7 +368,7 @@ async function start(mine) {
     const r = Math.min(8, (lean > 0 ? Math.hypot(view.x1 - view.x0, view.z1 - view.z0) : Math.hypot(x1 - x0, z1 - z0)) / 2 + 0.6), sc = sun.shadow.camera;
     const tx = r < 8 ? lx : 0, tz = r < 8 ? lz : 0, low = Math.max(seat, lean);
     // (the light comes round to your side as you sit down, so the tiles facing you aren't in shade)
-    sun.target.position.set(tx, 0, tz); sun.position.set(tx - mixN(3.2, 3.6, low), 9, tz + mixN(0.6, 3, low));   // (never opposite you: it'd glare off the tiles' backs)
+    sun.target.position.set(tx, 0, tz); sun.position.set(tx - mixN(5.4, 6.2, low), 9, tz + mixN(1, 3.4, low));   // (never opposite you: it'd glare off the tiles' backs)
     Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 24 }); sc.updateProjectionMatrix();
     return true;
   }
