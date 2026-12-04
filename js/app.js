@@ -64,7 +64,7 @@ const actions = {
 /* Starting the next hand, in the step list: the list goes back to the top as every step closes, then the new hand's
    note (who deals) and the first step open together. opening: 1 while all the steps are closed (and the last hand's
    note, if any, goes), 0 the rest of the time. */
-let opening = 0, openTimers = [];
+let opening = 0, openTimers = [], resumed = resuming;   // resumed: just picked up where you left off, so the open step's simply there, not scrolled to
 // A scroll to the top driven frame by frame (eased, about half a second): the browser's own smooth scroll stops short
 // when the list gets shorter under it, as it does while a card closes
 let scrolling = 0;
@@ -338,7 +338,7 @@ function render() {
       const base = !page ? t.top : v.right > t.left + 1 ? v.bottom : 0;
       const top = row.getBoundingClientRect().top - base + sc.scrollTop;
       const to = Math.max(0, Math.min(top - 32, sc.scrollHeight - sc.clientHeight));
-      if (Math.abs(to - sc.scrollTop) > 1) sc.scrollTo({ top: to, behavior: 'smooth' });
+      if (Math.abs(to - sc.scrollTop) > 1) sc.scrollTo({ top: to, behavior: resumed ? 'instant' : 'smooth' });
       // (only when it has moved sideways: setting it at all would stop the smooth scroll above)
       if ($('.panel').scrollLeft) $('.panel').scrollLeft = 0;
       if (tl.scrollLeft) tl.scrollLeft = 0;
@@ -348,7 +348,7 @@ function render() {
     if (row) {
       let t = 0;
       const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(show, 80); });
-      tl.querySelectorAll('.vrow').forEach(r => ro.observe(r));
+      tl.querySelectorAll('.vrow').forEach(r => ro.observe(r)); ro.observe(tl);   // (the list too: it's shorter once the notch's room arrives)
       setTimeout(() => ro.disconnect(), 2500);
       t = setTimeout(show, 80);
     }
@@ -555,14 +555,15 @@ if (resuming) {
   render(); app.getBoundingClientRect();
   setTimeout(() => app.classList.remove('instant'), 100);   // (a timer, not a frame: frames wait while a page is hidden)
   picture(state.step); stayAwake();
+  setTimeout(() => { resumed = false; }, 2500); addEventListener('pointerdown', () => { resumed = false; }, { once: true, capture: true });
 } else { render(); intro(); }
 // (the iPhone app: a button tapped on the lock screen while the app was away, so the page goes to that step too)
 if (PHONE) {
   window.fromPhone = (s) => {
     if (starting()) return false;
     const i = STEPS.findIndex(x => x.tl === ALL_STEPS[s.step].tl);
-    if (i < 0 || (i === state.step && s.hand === state.hand && (s.winner || null) === state.winner)) return true;
-    Object.assign(state, { step: i, hand: s.hand, dealerSeat: s.dealer, winner: s.winner || null, prev: s.prev || null });
+    if (i < 0 || (i === state.step && s.hand === state.hand && (s.winner || null) === state.winner && String(s.dice) === String(state.dice))) return true;
+    Object.assign(state, { step: i, dice: s.dice, hand: s.hand, dealerSeat: s.dealer, winner: s.winner || null, prev: s.prev || null });
     openTimers.forEach(clearTimeout); openTimers = []; opening = 0; shut = false; handOpen = false;
     save(); render(); picture(i);
     return true;

@@ -22,6 +22,11 @@ struct SetupAttributes: ActivityAttributes {
         var nextDealer: Int { winner == "other" ? (dealer + 1) % 4 : dealer }
         var canGoOn: Bool { step < 7 || winner != nil }   // (the next hand waits for who won)
 
+        // three dice that add up to the new total, 3 to 18, as the page picks them (js/app.js: diceFor)
+        mutating func count(_ by: Int) {
+            let t = min(18, max(3, total + by)), a = min(6, t - 2), b = min(6, t - a - 1)
+            dice = [a, b, t - a - b]
+        }
         // as the page's own Next and Start the next hand do (js/app.js: actions)
         mutating func goOn() {
             guard canGoOn else { return }
@@ -39,12 +44,14 @@ enum SetupLive {
 
     // a button tapped on the card: it changes there and then, without the app opening. The page catches up when it's next looked at
     // (LivePhone.catchUp)
-    static func tapped(_ change: (inout SetupAttributes.ContentState) -> Void) async {
+    @MainActor static func tapped(_ change: (inout SetupAttributes.ContentState) -> Void) async {
         for a in Activity<SetupAttributes>.activities {
-            var s = a.content.state
+            // (from the last tap, if the page hasn't caught up with it yet: tapped quickly, the card itself can be one behind)
+            var s = UserDefaults.standard.data(forKey: aheadKey).flatMap { try? JSONDecoder().decode(SetupAttributes.ContentState.self, from: $0) } ?? a.content.state
             change(&s)
             UserDefaults.standard.set(try? JSONEncoder().encode(s), forKey: aheadKey)
             await a.update(content(s))
+            break   // (there's only ever one)
         }
     }
 }
@@ -56,6 +63,22 @@ struct NextStep: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         await SetupLive.tapped { $0.goOn() }
+        return .result()
+    }
+}
+
+/* − and +, on Roll the dice: the total that was rolled */
+@available(iOS 17.0, *)
+struct ChangeTotal: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Change the total"
+    static var isDiscoverable = false
+    @Parameter(title: "By") var by: Int
+
+    init() {}
+    init(_ by: Int) { self.by = by }
+
+    func perform() async throws -> some IntentResult {
+        await SetupLive.tapped { if $0.step == 1 { $0.count(by) } }
         return .result()
     }
 }

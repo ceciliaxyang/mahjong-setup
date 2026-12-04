@@ -33,6 +33,7 @@ main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(361px, 
 .title { font: 400 23px/24px var(--serif); letter-spacing: -.012em; } .say { margin-top: 3px; font-size: 14px; line-height: 17px; color: var(--soft); }
 .next { display: inline-block; margin-top: 9px; height: 30px; padding: 6px 14px; border-radius: 15px; background: var(--btn); color: var(--on); font: 500 14px/18px var(--sans); transition: background .3s, color .3s; }
 .who { display: inline-grid; grid-template-columns: auto auto; gap: 6px; margin-top: 8px; } .who .next { margin: 0; text-align: center; white-space: nowrap; } .who .next:last-child { grid-column: 1 / -1; }
+.total { display: inline-flex; align-items: center; margin: 9px 6px 0 0; vertical-align: top; } .total i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 14%, transparent); font: 500 18px/1 var(--sans); } .total b { width: 24px; text-align: center; font: 600 15px/18px var(--sans); }
 .live .ask .words { height: 24px; }
 .note { margin: 8px 0 0 14px; font: 500 13px/18px var(--sans); }
 .seats { position: relative; width: 112px; height: 112px; }
@@ -117,6 +118,7 @@ const WORDS = 'mahjong-setup:la-words-2', mine = (() => { try { return JSON.pars
 const said = (i, k) => mine[i + k] ?? { l: i === 8 ? '1/7' : `${num(i)}/8`, i: STEPS[i][2], t: STEPS[i][0], s: STEPS[i][1], b: i === ASK ? 'Dealer' : num(i) === 8 ? 'Next hand' : 'Next', c: 'No one', d: 'Someone else' }[k];
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), field = (i, k) => `contenteditable="plaintext-only" spellcheck="true" data-f="${i + k}" aria-label="${{ t: 'Title', s: 'Words', b: 'Button', c: 'Second button', d: 'Third button', l: 'Dynamic Island, left', i: 'Dynamic Island, right' }[k]}, step ${num(i)}${STEPS[i][5] ? ', ' + STEPS[i][5] : ''}"`;
 const left = (i) => esc(said(i, 'l')).replace(/\/.*/, '<span>$&</span>');   // (the “/8” is fainter)
+const TOTAL = '<span class="total"><i>−</i><b>10</b><i>+</i></span>';   // (on the phone these work: the next steps show the wall it lands on)
 let at = 0;
 const part = (src, css, cls = '') => `<img class="${cls}" ${src.includes('*') ? `data-part="${src.replace('*', '')}"` : `src="steps/${src}.png?8"`} style="${css}" alt="">`;
 const cut = (a, b) => `clip-path: inset(0 ${(100 - b).toFixed(1)}% 0 ${a}%);`;
@@ -136,12 +138,12 @@ function say(move) {
     if (old) { if (move) { old.className = 'was'; setTimeout(() => old.remove(), 400); } else old.remove(); }
     const e = document.createElement(tag); e.innerHTML = html; if (move) e.className = 'now'; box.append(e);
   }
-  const box = L.querySelector('.btns'), html = at === ASK ? `<div class="who">${['b', 'c', 'd'].map((k) => `<button type="button" class="next" data-do="next" data-won="${k}">${esc(said(at, k))}</button>`).join('')}</div>` : `<button type="button" class="next" data-do="next">${esc(said(at, 'b'))}</button>`;
+  const box = L.querySelector('.btns'), html = at === ASK ? `<div class="who">${['b', 'c', 'd'].map((k) => `<button type="button" class="next" data-do="next" data-won="${k}">${esc(said(at, k))}</button>`).join('')}</div>` : `${at === 1 ? TOTAL : ''}<button type="button" class="next" data-do="next">${esc(said(at, 'b'))}</button>`;
   if (box.dataset.html !== html) { const held = box.contains(document.activeElement); box.dataset.html = box.innerHTML = html; if (held) box.querySelector('button').focus(); }
 }
 function draw() {
   main.innerHTML = `<section class="live"><div class="island"><b></b><em></em></div><div class="card" data-s="${num(at)}">${livePic()}<div class="in"><div class="words"></div><div class="btns"></div></div></div><p class="hint">Tap the buttons to see it move</p></section>` + ORDER.map((i) => {
-    return `<section><div class="island"><b ${field(i, 'l')}>${left(i)}</b><em ${field(i, 'i')}>${esc(said(i, 'i'))}</em></div><p class="over" data-over="island" hidden>Too long to fit in the Dynamic Island</p><div class="card" data-s="${num(i)}" style="--t: ${seat(i)}">${livePic()}<div class="in"><div class="title" ${field(i, 't')}>${esc(said(i, 't'))}</div>${i === ASK ? `<div class="who">${['b', 'c', 'd'].map((k) => `<span class="next" ${field(i, k)}>${esc(said(i, k))}</span>`).join('')}</div>` : `<p class="say" ${field(i, 's')}>${esc(said(i, 's'))}</p><span class="next" ${field(i, 'b')}>${esc(said(i, 'b'))}</span>`}</div></div>${num(i) === 1 || i === 7 || i === 10 ? `<p class="note">${STEPS[i][5]}</p>` : ''}<p class="over" data-over="card" hidden>Too long to fit on the lock screen</p></section>`; }).join('')
+    return `<section><div class="island"><b ${field(i, 'l')}>${left(i)}</b><em ${field(i, 'i')}>${esc(said(i, 'i'))}</em></div><p class="over" data-over="island" hidden>Too long to fit in the Dynamic Island</p><div class="card" data-s="${num(i)}" style="--t: ${seat(i)}">${livePic()}<div class="in"><div class="title" ${field(i, 't')}>${esc(said(i, 't'))}</div>${i === ASK ? `<div class="who">${['b', 'c', 'd'].map((k) => `<span class="next" ${field(i, k)}>${esc(said(i, k))}</span>`).join('')}</div>` : `<p class="say" ${field(i, 's')}>${esc(said(i, 's'))}</p>${i === 1 ? TOTAL : ''}<span class="next" ${field(i, 'b')}>${esc(said(i, 'b'))}</span>`}</div></div>${num(i) === 1 || i === 7 || i === 10 ? `<p class="note">${STEPS[i][5]}</p>` : ''}<p class="over" data-over="card" hidden>Too long to fit on the lock screen</p></section>`; }).join('')
     + '<div class="tools"><button type="button" data-do="copy">Copy all the text</button><button type="button" data-do="reset">Undo my changes</button></div>';
   say(); check();
   const c = document.querySelector('.live .card'); c.dataset.s = 0; setTimeout(() => { c.dataset.s = num(at); }, 500);   // (it plays once as the page opens)

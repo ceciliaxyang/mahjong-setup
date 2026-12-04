@@ -96,9 +96,28 @@ struct Words: View {
                     who("Someone else", "other", wide: true)
                 }
                 .fixedSize()
-            } else { Button(intent: NextStep()) { pill(s.button) }.buttonStyle(.plain) }
+            } else {
+                HStack(spacing: 10) {
+                    if s.step == 1 {
+                        HStack(spacing: 0) {
+                            change("minus", -1, "Lower", off: s.total <= 3)
+                            Text("\(s.total)").font(.system(size: 15, weight: .semibold)).monospacedDigit().foregroundStyle(Color.ink)
+                                .contentTransition(.numericText()).frame(width: 27)
+                            change("plus", 1, "Higher", off: s.total >= 18)
+                        }
+                    }
+                    Button(intent: NextStep()) { pill(s.button) }.buttonStyle(.plain)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    func change(_ icon: String, _ by: Int, _ name: String, off: Bool) -> some View {
+        Button(intent: ChangeTotal(by)) {
+            Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink.opacity(off ? 0.35 : 1))
+                .frame(width: tight ? 27 : 30, height: tight ? 27 : 30).background(Color.ink.opacity(0.14), in: Circle())
+        }
+        .buttonStyle(.plain).disabled(off).accessibilityLabel(name)
     }
     func who(_ name: String, _ winner: String, wide: Bool = false) -> some View { Button(intent: PickWinner(winner)) { pill(name, wide: wide) }.buttonStyle(.plain) }
     func pill(_ name: String, wide: Bool = false) -> some View {
