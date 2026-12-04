@@ -102,6 +102,14 @@ const settings = (() => {
     if (e.key === 'Escape') { open(false); gear.focus(); }
     else if (/^Arrow/.test(e.key) && view.contains(e.target) && me.above) { e.preventDefault(); e.stopPropagation(); me.above(null); view.querySelector('[tabindex="0"]').focus(); }
   }, true);
+  // the gear's top is level with the top of West's circle (y: the circle's middle, U: the drawing's scale)
+  me.level = (y, U) => {
+    const corner = getComputedStyle(box).position === 'fixed';   // (desktop: the window's corner. In a tall, narrow window West's far from it: the gear stays in the corner)
+    let top = y - 18.7 * Math.min(U, 16 / 14) - (corner ? 0 : visual.getBoundingClientRect().top);   // (the names stop growing at 16px: app.js sizeLabels)
+    if (corner && top > 100) top = 24;
+    if (!(Math.abs(top - me.top) < .1)) box.style.top = `${(me.top = top).toFixed(1)}px`;
+  };
+  new ResizeObserver(() => { if (scene3 || inStart()) return; const b = svg.getBoundingClientRect(), U = Math.min(b.width, b.height) / 368; me.level(b.top + b.height / 2 + (-24.5 - C) * U, U); }).observe(svg);   // (no 3D: words() does it)
   return me;
 })();
 
@@ -309,13 +317,17 @@ async function start(mine) {
   /* the words on the table (drawn by the page, flat) go where their spot on the table now appears; the players' names
      stay round the edge, close to the table */
   const onScreen = (x, y, z) => { v3a.set(x, y, z).project(camera); return [(v3a.x + 1) / 2 * box.w, (1 - v3a.y) / 2 * box.h + box.top]; };
+  // (West's name stays put from step to step, unless the table's much smaller than its space)
   function words() {
+    const flatWest = box.cy + (-24.5 - C) * box.k0;
+    if (!seat && mode === 'steps') settings.level(flatWest, box.k0);
     if (!seat && !words.moved) return;
     words.moved = seat > 0;
     const far = onScreen(0, .45, -4)[1], near = onScreen(0, 0, 4)[1], U = box.k0, side = (far + near) / 2 - 24 * U;   // (the side players' names: halfway down the table, over any tiles there)
     const more = innerWidth < 860 ? 9 : 0;   // (on a phone, a little more room between West's name and tiles)
-    const top = Math.max(box.cy + (-24.5 - more / 2 - C) * U, far - (52 + more) * U), low = Math.min(box.cy + (344.6 - C) * U, near + 34 * U);
+    const west = flatWest - more / 2 * U, top = west + Math.max(0, far - (62 + more) * U - west), low = Math.min(box.cy + (344.6 - C) * U, near + 34 * U);
     const out = Math.min(box.cx - 33, Math.max(192.2 * U, box.cx - onScreen(-4.1, .45, 1.2)[0] + 18));   // (clear of their tiles where there's room)
+    if (seat && mode === 'steps') settings.level(mixN(flatWest, top, seat), U);
     for (const layer of [table.over, table.fixed]) for (const el of layer.children) {
       if (/^(top|h\d-|dc\d|dd\d|dr\d|rep\d|d\d$)/.test(el.dataset.k || '')) continue;
       const arrow = /^dealdir/.test(el.dataset.k) ? el.firstElementChild : null;
