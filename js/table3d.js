@@ -795,14 +795,15 @@ async function start(mine) {
     spot = el; began = first;
     if (el) {
       const a = parse(el.style.transform), x = (a.x - C) * S, z = (a.y - C) * S;
-      if (!here) {   // (from just out of sight, if that's not too near the camera, and from nearer the middle: never from behind the gear)
+      if (!here) {   // (from just out of sight, if that's not too near the camera)
         fell = 0; const top = Math.min(6.8, camera.position.y * .66);
         for (sky = 2.5; sky < top && onScreen(x, sky, z)[1] > box.top - 60; sky += .2);
       }
       fell = REDUCED ? FALL : Math.min(FALL, fell + ms);
       const up = 1 - fell / FALL, t = fell / 1000, sway = Math.min(1, up * 2.2), h = sky * Math.pow(up, 1.12);
       const lean = Math.min(.6, Math.asin(Math.min(1, h / BIG))) * sway;   // (never so far that a petal goes through the table)
-      g.position.set(x * (1 - .62 * up) + Math.sin(t * 4.6) * .42 * sway, h, z + Math.cos(t * 3.7) * .22 * sway);
+      const zz = z + Math.cos(t * 3.7) * .22 * sway, near = tangent(g.position.set(x, h, zz))[2] / tangent(tmpV.set(x, 0, z))[2], mid = camera.position.x;
+      g.position.x = mid + (x - mid) * near + Math.sin(t * 4.6) * .2 * sway;   // (straight down as you see it: higher up it's nearer the camera, where things spread out from the middle)
       g.rotation.set(Math.sin(t * 3.7 + .6) * lean * .6, up * up * Math.PI * 4, -Math.cos(t * 4.6) * lean);
       bloom.open(Math.min(1, fell / BLOOM));
     }

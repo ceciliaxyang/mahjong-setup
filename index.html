@@ -73,7 +73,7 @@
 .gear:hover { background: rgba(0, 0, 0, .1); }
 .gear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .gear:focus-visible, .seg button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-.set-menu { position: absolute; top: 40px; right: 0; width: 268px; padding: 16px; border-radius: 24px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .06);
+.set-menu { position: absolute; top: 40px; right: 0; width: 268px; padding: 16px; border-radius: 24px; background: rgba(255, 255, 255, .62); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: 0 12px 40px rgba(0, 0, 0, .14), inset 0 0 0 .5px rgba(255, 255, 255, .7);
   transform-origin: calc(100% - 16px) 0; animation: set-in .2s var(--ease); }
 .set-menu[hidden] { display: none; }
 @keyframes set-in { from { opacity: 0; transform: scale(.94) translateY(-4px); } }
@@ -92,6 +92,7 @@
 .seg svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 @media (min-width: 860px) and (min-height: 521px) { .setting { position: fixed; top: 24px; right: 24px; } }
 @media (prefers-reduced-motion: reduce) { .set-menu { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { .set-menu { background: #fff; } }
 </style>
 </head>
 <body>
@@ -149,6 +150,6 @@
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=5"></script>
 <script>window.OPENED = performance.now();</script>
-<script type="module" src="js/table3d.js?v=3"></script>
+<script type="module" src="js/table3d.js?v=4"></script>
 </body>
 </html>
