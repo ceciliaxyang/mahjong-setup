@@ -526,8 +526,10 @@ async function start(mine) {
       const done = [...level.keys()], near = new Set(done.filter((o) => Math.min(by(t, o), Math.hypot(o.slot.x - t.slot.x, o.slot.z - t.slot.z)) < .58).map((o) => level.get(o)));
       let n = Math.max(0, ...done.filter((o) => on(t, o)).map((o) => level.get(o) + 1)); while (near.has(n)) n++;
       const room = tiles.every((o) => o === t || Math.min(by(t, o), Math.hypot(o.slot.x - t.slot.x, o.slot.z - t.slot.z)) > .58);
-      level.set(t, n); t.hop = room ? .1 : .3 + n * .27;   // (they're heavy: lifted no higher than it takes to turn, or to clear the ones beside it)
+      level.set(t, n); t.hop = room ? .1 : .3 + n * .34;   // (they're heavy: lifted no higher than it takes to turn, or to clear the ones beside it)
     }
+    // (and together, so one isn't on its way down as the one beside it comes up)
+    for (let n = 0; n < 6; n++) for (const t of tiles) for (const o of tiles) if (t.turn > o.turn && !on(o, t) && !on(t, o) && Math.min(by(t, o), Math.hypot(o.slot.x - t.slot.x, o.slot.z - t.slot.z)) < .58) o.turn = t.turn;
     for (const t of low.reverse()) for (const o of tiles) if (o !== t && on(t, o)) o.turn = Math.max(o.turn, t.turn + .16);
   }
   // turned over: lifted a little, rolled about its long side, set down face down in its place (one that landed face down
@@ -542,11 +544,11 @@ async function start(mine) {
   const smooth = (x) => x * x * x * (x * (x * 6 - 15) + 10), tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3();
   function stepAnim(t, dt) {
     const a = t.anim; a.t = Math.min(a.ms, a.t + dt * 1000);
-    const k = a.t / a.ms, e = smooth(Math.min(1, Math.max(0, (k - .14) / .66))), d = 1 - Math.min(1, (1 - k) / .24);   // (up first, over, then dropped: it lands with its weight)
+    const k = Math.pow(a.t / a.ms, 1.25), r = Math.min(1, Math.max(0, (k - .14) / .74)), e = r * r * (3 - 2 * r), u = Math.min(1, k / .2);   // (one move: always turning, and always on its way up or down)
     tmpQ.copy(a.q0).slerp(a.to, e).multiply(tmpQ2.setFromAxisAngle(LONG, a.half * e));
-    tmpV.copy(a.from).lerp(t.slot, e); tmpV.y += a.hop * smooth(Math.min(1, k / .46)) * (1 - d * d);
+    tmpV.copy(a.from).lerp(t.slot, e); tmpV.y += a.hop * 4 * k * (1 - k) * u * u * (3 - 2 * u);
     t.body.setNextKinematicTranslation(tmpV); t.body.setNextKinematicRotation(tmpQ);
-    if (k >= 1) t.anim = null;
+    if (a.t >= a.ms) t.anim = null;
   }
 
   /* hands mixing: palms pressed on the tiles where you can see them, sweeping round in wide circles, the way people do. The
@@ -635,7 +637,7 @@ async function start(mine) {
 
   /* ── the run of it ── */
   // spilled, then turned over a patch at a time, each patch just behind the last, then mixed
-  const TURN = 2.2, GROUPS = 5, LAG = 0.08, FLIP_MS = 720;
+  const TURN = 2.2, GROUPS = 5, LAG = 0.08, FLIP_MS = 600;
   {
     const coming = [];
     for (const t of tiles) {
