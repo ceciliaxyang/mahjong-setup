@@ -1207,14 +1207,14 @@ const TABLE = (() => {
           `<path pathLength="1" d="M -16 0 H 15.5 M 12 -2.6 L 15.5 0 L 12 2.6" fill="none" stroke="url(#dealTail)" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>`,
           { r: Math.atan2(dy, dx) * 180 / Math.PI, cls });   // (it draws itself on and drifts the way the deal goes: style.css)
       };
-      if (step === 6) {
-        const reached = [...new Set(seq.slice(0, Math.min(full, 26) + 1).map(([w]) => w))];
+      if (step === 6 && !opt.noArrow) {   // (arrowTo: no new arrow once that many stacks are gone)
+        const reached = [...new Set(seq.slice(0, Math.min(full, opt.arrowTo ?? 26) + 1).map(([w]) => w))];
         const ws = reached[reached.length - 1];
         o += dirArrow('dealdir', ws, ws === reached[0] ? 'deal-arrow late' : 'deal-arrow after');
       }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)
-      if (step === 7 && (opt.flowers || sub >= 1) && opt.nextHand === undefined && !this.noFlowers) {   // (not once the hand is over)
+      if ((opt.flowers || (step === 7 && sub >= 1)) && opt.nextHand === undefined && !this.noFlowers) {   // (not once the hand is over)
         const [cx, cy] = centre(bs, bi), cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
         const k = (T + G) / 2, side = bs % 2 ? [E[0] * k, 0] : [0, E[1] * k];   // centred on the wall's green as it looks (its top and the green of its sides, which show down and to the right), across the wall
         o += K('flowerspot', cx + cw[0] * 17.3 + side[0], cy + cw[1] * 17.3 + side[1], `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)

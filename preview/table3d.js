@@ -5,13 +5,47 @@
    wall is the same tile that lands in a hand.
    The starting screen (spilled from overhead, turned over, mixed) and the dice are real physics; the steps are choreographed.
    If 3D can't load, takes too long, or stops, the drawn page plays as it always does (toDrawing). ?fps shows the frame rate; ?slow acts like a slow connection. */
-/* global playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
+/* global ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
 const visual = document.querySelector('.visual'), root = document.documentElement;
 const inStart = () => document.querySelector('.app').classList.contains('start');
+
+/* ── the steps' timing (js/anim.js), changed a little ── */
+function retime(name, change) { const of = ANIM.TIMELINES[name]; ANIM.TIMELINES[name] = (...a) => { const t = of(...a); change(t, t.flatMap((m) => m.frames)); return t; }; }
+// the dice are thrown almost as soon as their step opens (it waited 1.3s)
+retime('roll', (t, frames) => { frames[0].ms = 350; });
+// the deal's arrows are gone before the last tiles are dealt: none for a wall it only reaches at the end
+if (!REDUCED) retime('deal', (t, frames) => { for (const f of frames) { f.o.arrowTo = 18; f.o.noArrow = f.o.hands.reduce((a, n) => a + n, 0) >= 48; } });
+// the flower starts coming down as soon as its step opens, and no tile moves until it has landed (FALL)
+retime('flowers', (t, frames) => { for (const f of frames) f.o = { ...f.o, flowers: true, noArrow: true }; [2500, 1200, 400].forEach((ms, k) => { frames[k].ms = ms; }); });
+
+/* ── the players' red fades in and out. (The page draws a label afresh each time it changes, so the new drawing starts in
+   the old one's colours; the ring round whoever's turn it is fades in with it, and is left behind to fade out) ── */
+const FADE = 380, lit = new WeakMap();   // (each label: the colours it's going between, since when, and when its ring started)
+function fadeLabel(label, old) {
+  const dot = (n) => n.querySelector('circle:not(.pulse)'), a = dot(old), b = dot(label); if (!a || !b) return;
+  const now = performance.now(), was = lit.get(label) || {}, col = (c) => [c.getAttribute('fill').replace(/^rgba\(223.*/, (grey) => root.classList.contains('gl3') ? '#ebe9e4' : grey), c.nextElementSibling.getAttribute('fill')];   // (in 3D the grey isn't see-through: index.html)
+  const is = { ...was, to: col(b) };
+  if (is.to[0] !== col(a)[0]) { is.from = col(a); is.t = now; }
+  if (is.from && now - is.t < FADE) [b, b.nextElementSibling].forEach((n, i) => { n.animate({ fill: [is.from[i], is.to[i]] }, { duration: FADE, easing: 'ease-in-out' }).currentTime = now - is.t; });
+  const ring = old.querySelector('.pulse'), next = label.querySelector('.pulse');
+  if (next && !ring) { is.ring = now; next.animate({ fillOpacity: [0, 1] }, { duration: FADE }); }
+  if (ring && !next) {
+    const g = label.cloneNode(false); g.removeAttribute('data-k'); g.append(ring); ring.style.animationDelay = `${(is.ring || now) - now}ms`;
+    const layer = table.fixed.cloneNode(false); layer.append(g); table.fixed.before(layer);
+    layer.animate({ opacity: [1, 0] }, { duration: FADE, fill: 'forwards' }); setTimeout(() => layer.remove(), FADE);
+  }
+  lit.set(label, is);
+}
+new MutationObserver((list) => {
+  for (const m of list) {
+    const label = m.target.closest && m.target.closest('[data-k^="seat:"]'); if (!label || !m.removedNodes.length) continue;
+    const old = document.createElementNS('http://www.w3.org/2000/svg', 'g'); old.append(...m.removedNodes); fadeLabel(label, old);
+  }
+}).observe(table.fixed, { childList: true, subtree: true });
 
 /* ── hold the drawn heap: still, face down, out of sight ── */
 function holdDrawing() {
@@ -53,7 +87,7 @@ const settings = (() => {
   const box = Object.assign(document.createElement('div'), { className: 'setting', innerHTML:
     `<button type="button" class="gear" aria-label="Settings" aria-expanded="false" aria-controls="set-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <div class="set-menu" id="set-menu" role="group" aria-label="Settings" hidden>
-      <div class="set-view" hidden><b id="set-view">Table view</b><div class="seg" role="radiogroup" aria-labelledby="set-view"><button type="button" role="radio" data-above="0"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5.4 5.5h7.2l3 7.5H2.4z"/></svg>Tilted</button><button type="button" role="radio" data-above="1"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="1"/></svg>Bird’s eye</button></div></div>
+      <div class="set-view" hidden><b id="set-view">Table view</b><div class="seg" role="radiogroup" aria-labelledby="set-view"><button type="button" role="radio" data-above="0"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 3.8h6a.9.9 0 0 1 .87.66L14.7 11H3.3l1.83-6.54A.9.9 0 0 1 6 3.8zM3.3 11v2.1a1.1 1.1 0 0 0 1.1 1.1h9.2a1.1 1.1 0 0 0 1.1-1.1V11"/><ellipse cx="9" cy="7.5" rx="1.9" ry="1.15" fill="currentColor" stroke="none"/></svg>Tilted</button><button type="button" role="radio" data-above="1"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="4.4" y="2.2" width="9.2" height="13.6" rx="1.8"/><circle cx="9" cy="9" r="1.9" fill="currentColor" stroke="none"/></svg>Bird’s eye</button></div></div>
       <button type="button" class="set-flowers" role="switch"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M7.50395 15.0529L7.51145 15.0519C7.52309 15.174 7.57959 15.2873 7.67002 15.3701C7.76045 15.4529 7.87837 15.4991 8.00095 15.4999C8.12342 15.4999 8.24162 15.455 8.33314 15.3736C8.42466 15.2922 8.48312 15.1801 8.49745 15.0584L8.49945 15.0264C8.69795 13.2899 10.1725 11.9999 11.9755 11.9999C12.714 11.9999 13.4155 12.2284 14.002 12.6459L14.001 11.4824C13.3733 11.1645 12.6795 10.9992 11.976 10.9999C10.576 10.9999 9.32695 11.6159 8.50095 12.5999V10.4499C9.64195 10.2179 10.501 9.20945 10.501 7.99995C11.164 7.99995 11.7999 7.73655 12.2687 7.26771C12.7376 6.79887 13.001 6.16299 13.001 5.49995C13.001 4.8369 12.7376 4.20102 12.2687 3.73218C11.7999 3.26334 11.164 2.99995 10.501 2.99995C10.5001 2.34686 10.2437 1.72004 9.78667 1.25354C9.32961 0.787054 8.70815 0.517939 8.05522 0.503764C7.40229 0.489588 6.76973 0.731477 6.29285 1.17769C5.81598 1.6239 5.53264 2.23901 5.50345 2.89145L5.50095 2.99995C4.84787 3.00079 4.22104 3.25716 3.75455 3.71422C3.28806 4.17129 3.01895 4.79275 3.00477 5.44568C2.9906 6.09861 3.23248 6.73117 3.6787 7.20804C4.12491 7.68492 4.74002 7.96826 5.39245 7.99745L5.50095 7.99995C5.50093 8.57625 5.69997 9.13487 6.06441 9.58131C6.42885 10.0277 6.93631 10.3346 7.50095 10.4499V12.6174C6.66595 11.6244 5.39745 10.9999 3.98695 10.9999C3.28745 10.9999 2.61195 11.1599 2.00295 11.4599L2.00195 12.6169C2.58535 12.2139 3.27789 11.9987 3.98695 11.9999C5.80845 11.9999 7.31845 13.3114 7.50395 15.0529ZM9.50095 5.49995C9.50095 5.89777 9.34292 6.2793 9.06161 6.56061C8.78031 6.84191 8.39878 6.99995 8.00095 6.99995C7.60313 6.99995 7.2216 6.84191 6.94029 6.56061C6.65899 6.2793 6.50095 5.89777 6.50095 5.49995C6.50095 5.10212 6.65899 4.72059 6.94029 4.43929C7.2216 4.15798 7.60313 3.99995 8.00095 3.99995C8.39878 3.99995 8.78031 4.15798 9.06161 4.43929C9.34292 4.72059 9.50095 5.10212 9.50095 5.49995Z" fill="currentColor"/></svg><b>Flowers</b><i class="switch" aria-hidden="true"></i></button></div>` });
   visual.append(box);
   const gear = box.querySelector('.gear'), menu = box.querySelector('.set-menu'), view = box.querySelector('.set-view'), flowers = box.querySelector('.set-flowers');
@@ -644,6 +678,7 @@ async function start(mine) {
     svg.querySelectorAll('.edge').forEach((el) => el.remove());
   });
   table.place = function (markup, ...a) {
+    for (const el of table.over.children) if (/^dealdir/.test(el.dataset.k) && el.firstElementChild) el.firstElementChild.removeAttribute('style');   // (its slant, put back in words(): left on, the arrow would look changed and start over)
     return place2d.call(this, markup.replace(/<g data-k="seat:[\s\S]*?<\/g><\/g>/g, (g) => g.replace('<circle', g.match(/<text[\s\S]*?<\/text>/g).slice(1).map((t) => t.replace('<text', '<text class="edge"')).join('') + '<circle')), ...a);
   };
   table.render = function (...a) { proto.render.apply(this, a); last = a; sync(); };
@@ -702,7 +737,7 @@ async function start(mine) {
   let throwing = null;   // { t, dur, r }
   function throwDice() {
     const [step, sub, , o] = last, on = step === 4 && sub === 0 && !o.wait && !o.pick;
-    if (!on) { if (throwing) throwing.off = true; if (step === 4 && o.wait) setTimeout(() => roll(table.dealer || 0), 500); return; }   // (the throw's worked out while everyone waits for it)
+    if (!on) { if (throwing) throwing.off = true; if (step === 3 || (step === 4 && o.wait)) setTimeout(() => roll(table.dealer || 0), step === 3 ? 1400 : 30); return; }   // (the throw's worked out ahead, once the walls are built, so it isn't waited for)
     if (o.tumble) { if (!throwing || throwing.off) { throwing = { t: 0, dur: 1180, r: roll(table.dealer || 0) }; rolls.delete(table.dealer || 0); } }
     else if (!throwing || throwing.off) throwing = { t: 1e4, dur: 1180, r: roll(table.dealer || 0) };
     throwing.dice = [...state.dice];
@@ -727,11 +762,13 @@ async function start(mine) {
      screen the way blossoms fall, swaying, tipping into each sway and turning, and opens on the way down; it lands where
      the drawing's flat flower is ── */
   const bloom = makeFlower(THREE, 'plum'), BIG = 0.33; bloom.group.visible = false; bloom.group.rotation.order = 'XZY'; scene.add(bloom.group);   // (it turns about its own stalk, then tips)
-  const FALL = 2300, BLOOM = 1700; let fell = 0, here = 0, sky = 0;   // (how long it's been falling, how much it's there, how high it starts)
+  const FALL = 2300, BLOOM = 1700; let fell = 0, here = 0, sky = 0, spot = null, began = false;   // (how long it's been falling, how much it's there, how high it starts; the drawing's flower, and whether Swap flowers is just opening)
   function moveFlower(ms) {
     const el = [...table.over.children].find((e) => e.dataset.k === 'flowerspot' && !e.dataset.leaving);
     if (!el && !here) return false;
-    const was = fell + here, g = bloom.group;
+    const was = fell + here, g = bloom.group, first = last[0] === 6;
+    if (el && first && (el !== spot || !began)) here = 0;   // (the step opened again, or replayed: it falls again)
+    spot = el; began = first;
     if (el) {
       const a = parse(el.style.transform), x = (a.x - C) * S, z = (a.y - C) * S;
       if (!here) {   // (from just out of sight, if that's not too near the camera)
