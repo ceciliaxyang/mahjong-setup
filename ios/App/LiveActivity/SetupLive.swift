@@ -8,9 +8,9 @@ struct SetupLiveBundle: WidgetBundle {
     var body: some Widget { SetupLiveActivity() }
 }
 
-/* The colours ("Forest") and words, as designed in preview/live-activity.html */
+/* The colours ("Ink") and words, as designed in preview/live-activity.html */
 extension Color {
-    static let card = Color(red: 16 / 255, green: 55 / 255, blue: 41 / 255), ink = Color(red: 251 / 255, green: 249 / 255, blue: 242 / 255)
+    static let card = Color(red: 27 / 255, green: 28 / 255, blue: 26 / 255), ink = Color(red: 251 / 255, green: 249 / 255, blue: 242 / 255)
     static let dealer = Color(red: 200 / 255, green: 48 / 255, blue: 44 / 255), mint = Color(red: 143 / 255, green: 217 / 255, blue: 182 / 255)
 }
 
@@ -85,7 +85,7 @@ struct Words: View {
         VStack(alignment: .leading, spacing: tight ? 5 : 8) {
             VStack(alignment: .leading, spacing: tight ? 0 : 2) {
                 Text(s.title).font(.custom("InstrumentSerif-Regular", fixedSize: tight ? 21 : 23)).kerning(-0.28)
-                if !s.asking { Text(s.words).font(.system(size: tight ? 13 : 14)).foregroundStyle(Color.ink.opacity(0.7)).lineLimit(2).minimumScaleFactor(0.85)
+                if !s.asking { Text(s.words).font(.system(size: tight ? 13 : 14)).foregroundStyle(Color.ink.opacity(0.64)).lineLimit(2).minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true) }
             }
             .foregroundStyle(Color.ink)
@@ -121,8 +121,8 @@ struct Words: View {
     }
     func who(_ name: String, _ winner: String, wide: Bool = false) -> some View { Button(intent: PickWinner(winner)) { pill(name, wide: wide) }.buttonStyle(.plain) }
     func pill(_ name: String, wide: Bool = false) -> some View {
-        Text(name).font(.system(size: 14, weight: .medium)).foregroundStyle(Color.card).lineLimit(1)
-            .padding(.horizontal, 14).frame(maxWidth: wide ? .infinity : nil).frame(height: tight ? 27 : 30).background(Color.ink, in: Capsule())
+        Text(name).font(.system(size: 14, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+            .padding(.horizontal, 14).frame(maxWidth: wide ? .infinity : nil).frame(height: tight ? 27 : 30).background(.white.opacity(0.14), in: Capsule())
     }
 }
 
@@ -239,7 +239,7 @@ struct Stage: View {
                 let after = i == 0 ? 0.5 : 0.1 + Double(i) * 0.09
                 Text(["東", "南", "西", "北"][i]).font(.custom("PingFangTC-Medium", fixedSize: 14)).foregroundStyle(i == 0 ? .white : Color.ink)
                     .frame(width: 34, height: 34)
-                    .background { if i == 0 { Circle().fill(Color.dealer) } else { Circle().strokeBorder(Color.ink.opacity(0.28), lineWidth: 1.5) } }
+                    .background { if i == 0 { Circle().fill(Color.dealer) } else { Circle().strokeBorder(Color.ink.opacity(0.24), lineWidth: 1.5) } }
                     .rotationEffect(.degrees(-turn)).animation(on ? round : Part.back, value: turn)
                     .modifier(Part(on: on, size: 0.5, fade: .easeOut(duration: 0.3).delay(after), move: Stage.curve(0.2, 1.4, 0.4, 1, 0.6, after: after)))
                     .offset(at)

@@ -111,7 +111,7 @@ const ORDER = [0, 8, 1, 2, 3, 4, 5, 6, 9, 10, 7], ASK = 9;   // (the variants co
 STEPS[0][5] = 'With flowers';
 const num = (i) => STEPS[i][3] || i + 1, seat = (i) => STEPS[i][4] || 0;
 const main = document.querySelector('main'), nav = document.querySelector('nav');
-let pick = STYLES.findIndex((s) => s.name.toLowerCase() === location.hash.slice(1)); if (pick < 0) pick = 3;   // (Forest)
+let pick = STYLES.findIndex((s) => s.name.toLowerCase() === location.hash.slice(1)); if (pick < 0) pick = 4;   // (Ink)
 nav.innerHTML = STYLES.map((s, i) => `<button type="button" role="radio" data-i="${i}"><i style="background: ${s.card}"></i>${s.name}</button>`).join('');
 // the words, as you've changed them (kept on this device)
 const WORDS = 'mahjong-setup:la-words-2', mine = (() => { try { return JSON.parse(localStorage.getItem(WORDS)) || {}; } catch (e) { return {}; } })();
