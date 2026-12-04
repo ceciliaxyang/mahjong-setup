@@ -28,7 +28,7 @@ extension SetupAttributes.ContentState {
         case 5: return "Replace them from where the wall was broken"
         case 6: return "Dealer discards first, then go counter-clockwise"
         default:
-            return "Hand \(hand + 1) is on. " + (winner == "other" ? "The dealer moves to the right" : "The dealer stays the same")
+            return winner == "other" ? "The dealer moves to the right" : "The dealer stays the same"
         }
     }
     var button: String { step == 7 ? "Next hand" : "Next" }

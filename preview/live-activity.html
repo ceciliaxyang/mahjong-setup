@@ -33,7 +33,7 @@ main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(361px, 
 .title { font: 400 23px/24px var(--serif); letter-spacing: -.012em; } .say { margin-top: 3px; font-size: 14px; line-height: 17px; color: var(--soft); }
 .next { display: inline-block; margin-top: 9px; height: 30px; padding: 6px 14px; border-radius: 15px; background: var(--btn); color: var(--on); font: 500 14px/18px var(--sans); transition: background .3s, color .3s; }
 .who { display: inline-grid; grid-template-columns: auto auto; gap: 6px; margin-top: 8px; } .who .next { margin: 0; text-align: center; white-space: nowrap; } .who .next:last-child { grid-column: 1 / -1; }
-.total { display: inline-flex; align-items: center; margin: 9px 6px 0 0; vertical-align: top; } .total i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 14%, transparent); font: 500 18px/1 var(--sans); } .total b { width: 24px; text-align: center; font: 600 15px/18px var(--sans); }
+.total { display: inline-flex; align-items: center; margin: 9px 6px 0 0; vertical-align: top; } .total button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); font: 500 18px/1 var(--sans); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; } .total button:disabled { opacity: .4; cursor: default; } .total button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; } .total b { width: 24px; text-align: center; font: 600 15px/18px var(--sans); }
 .live .ask .words { height: 24px; }
 .note { margin: 8px 0 0 14px; font: 500 13px/18px var(--sans); }
 .seats { position: relative; width: 112px; height: 112px; }
@@ -63,9 +63,9 @@ main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(361px, 
 .dice img { --x: var(--x0); --y: -62px; --r: var(--r0); --k: 1.3; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--k)); transition: opacity .24s ease-in, --x 0s .3s, --y 0s .3s, --r 0s .3s, --k 0s .3s; }
 [data-s="2"] .dice img { opacity: 1; --x: var(--x1); --y: var(--y1); --r: var(--r1); --k: 1; transition: opacity .12s var(--d), --y .75s var(--d) cubic-bezier(.3, .8, .4, 1.12), --k .4s var(--d) cubic-bezier(.4, 0, .6, 1), --x 1.15s var(--d) cubic-bezier(.2, .7, .2, 1), --r 1.15s var(--d) cubic-bezier(.2, .7, .2, 1); }
 /* 3: the table, then the wall that was counted to lights up · 4: it splits */
-:is([data-s="3"], [data-s="4"]) .dim { opacity: 1; transition: opacity .4s .15s; } [data-s="3"] .dim-s { opacity: 1; transition: opacity .4s .15s; } [data-s="4"] .dim-s { transition: opacity 0s; }
+:is([data-s="3"], [data-s="4"]) .dim { opacity: var(--dim); transition: opacity .4s .15s; } [data-s="4"] .dim.lit { opacity: 0; transition: opacity 0s; }
 [data-s="3"] .hot { opacity: 1; transition: opacity .5s .7s; } [data-s="4"] .hot { opacity: 1; transition: transform 1.6s .2s cubic-bezier(.45, 0, .2, 1), filter 1.2s .2s; }
-[data-s="4"] .hot-b { transform: translate(.6%, 5.2%); filter: brightness(.66); }
+[data-s="4"] .hot-b { transform: translate(var(--gx), var(--gy)); filter: brightness(.66); }
 /* 5: four tiles are dealt, one by one */
 .hand img { transform: translateX(54px); } [data-s="5"] .hand img { opacity: 1; transform: none; transition: opacity .25s var(--d), transform .6s var(--d) cubic-bezier(.2, .9, .3, 1); }
 /* 6: the blossom starts down straight away, turning, as its tile appears */
@@ -102,10 +102,10 @@ const STEPS = [   // title, words, Dynamic Island (and, for the variants: the st
   ['Deal', 'Dealer gets 14 tiles, everyone else gets 13', 'Deal'],
   ['Swap flowers', 'Replace them from where the wall was broken', 'Swap flowers'],
   ['Start playing', 'Dealer discards first, then go counter-clockwise', 'Play game'],
-  ['Next hand', 'Hand 2 is on. The dealer moves to the right', 'Next hand', 8, 1, 'Someone else won'],
+  ['Next hand', 'The dealer moves to the right', 'Next hand', 8, 1, 'Someone else won'],
   ['Build the wall', 'Each player builds a wall 17 long and 2 high', 'Build wall', 1, 0, 'Without flowers'],
   ['Who won?', null, 'Next hand', 8, 0, 'Asking who won'],
-  ['Next hand', 'Hand 2 is on. The dealer stays the same', 'Next hand', 8, 0, 'The dealer or no one won'],
+  ['Next hand', 'The dealer stays the same', 'Next hand', 8, 0, 'The dealer or no one won'],
 ];
 const ORDER = [0, 8, 1, 2, 3, 4, 5, 6, 9, 10, 7], ASK = 9;   // (the variants come last in the list, so words changed before still go with their step)
 STEPS[0][5] = 'With flowers';
@@ -118,13 +118,24 @@ const WORDS = 'mahjong-setup:la-words-2', mine = (() => { try { return JSON.pars
 const said = (i, k) => mine[i + k] ?? { l: i === 8 ? '1/7' : `${num(i)}/8`, i: STEPS[i][2], t: STEPS[i][0], s: STEPS[i][1], b: i === ASK ? 'Dealer' : num(i) === 8 ? 'Next hand' : 'Next', c: 'No one', d: 'Someone else' }[k];
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), field = (i, k) => `contenteditable="plaintext-only" spellcheck="true" data-f="${i + k}" aria-label="${{ t: 'Title', s: 'Words', b: 'Button', c: 'Second button', d: 'Third button', l: 'Dynamic Island, left', i: 'Dynamic Island, right' }[k]}, step ${num(i)}${STEPS[i][5] ? ', ' + STEPS[i][5] : ''}"`;
 const left = (i) => esc(said(i, 'l')).replace(/\/.*/, '<span>$&</span>');   // (the “/8” is fainter)
-const TOTAL = '<span class="total"><i>−</i><b>10</b><i>+</i></span>';   // (on the phone these work: the next steps show the wall it lands on)
+// the dice total, 3 to 18: the dice, and the wall it lands on and where that splits, go with it (the app's own pictures: steps/la)
+let total = 10;
+const totals = () => `<span class="total"><button type="button" data-do="total" data-by="-1" aria-label="Lower"${total === 3 ? ' disabled' : ''}>−</button><b aria-live="polite">${total}</b><button type="button" data-do="total" data-by="1" aria-label="Higher"${total === 18 ? ' disabled' : ''}>+</button></span>`;
+const diceFor = (t) => { const a = Math.min(6, t - 2), b = Math.min(6, t - a - 1); return t === 10 ? [3, 5, 2] : [a, b, t - a - b]; };
+function count() {
+  const wall = (total - 1) % 4, dice = diceFor(total), gap = [[-6.6, 0], [.8, 5.8], [5.2, 0], [.8, -4.6]][wall], set = (im, src) => { if (im.getAttribute('src') !== src) im.setAttribute('src', src); };
+  document.querySelectorAll('[data-die]').forEach((im) => set(im, `steps/la/die_${im.dataset.die}_${dice[im.dataset.die]}.png`));
+  document.querySelectorAll('.dim').forEach((im) => im.classList.toggle('lit', im.dataset.dim === 'eswn'[wall]));
+  document.querySelectorAll('[data-hot]').forEach((im) => { im.hidden = im.dataset.hot === 'b' && total === 18; if (!im.hidden) set(im, `steps/la/hot_${total}${im.dataset.hot}.png`); });
+  main.style.setProperty('--gx', gap[0] + 'px'); main.style.setProperty('--gy', gap[1] + 'px');
+  document.querySelectorAll('.total').forEach((e) => { e.querySelector('b').textContent = total; e.firstChild.disabled = total === 3; e.lastChild.disabled = total === 18; });
+}
 let at = 0;
-const part = (src, css, cls = '') => `<img class="${cls}" ${src.includes('*') ? `data-part="${src.replace('*', '')}"` : `src="steps/${src}.png?8"`} style="${css}" alt="">`;
+const part = (src, css, cls = '') => `<img class="${cls}" src="steps/${src}.png?8" style="${css}" alt="">`;
 const cut = (a, b) => `clip-path: inset(0 ${(100 - b).toFixed(1)}% 0 ${a}%);`;
 const livePic = () => `<div class="stage" aria-hidden="true">
-  <div class="table">${['w', 'n', 'e', 's'].map((w, i) => part('parts/w-' + w, `--d: ${.1 + i * .12}s`, 'w-' + w)).join('')}${part('*dim', '', 'dim')}${part('*dim-s', '', 'dim-s')}${part('parts/hot-a', '', 'hot')}${part('parts/hot-b', '', 'hot hot-b')}</div>
-  <div class="dice">${[[0, 36.3, '17% 55%', 34, 2, 15, -260, -9], [36.3, 68.5, '49% 39%', 2, -6, -21, 200, 7], [68.5, 100, '82% 57%', -34, 1, 12, 300, 14]].map(([a, b, o, x0, x, y, r0, r], i) => part('2', `${cut(a, b)} transform-origin: ${o}; --x0: ${x0}px; --x1: ${x}px; --y1: ${y}px; --r0: ${r0}deg; --r1: ${r}deg; --d: ${[.08, 0, .14][i]}s`)).join('')}</div>
+  <div class="table">${['w', 'n', 'e', 's'].map((w, i) => part('parts/w-' + w, `--d: ${.1 + i * .12}s`, 'w-' + w)).join('')}${['n', 'w', 'e', 's'].map((w) => `<img class="dim" data-dim="${w}" alt="">`).join('')}<img class="hot" data-hot="a" alt=""><img class="hot hot-b" data-hot="b" alt=""></div>
+  <div class="dice">${[['16.7% 53%', 34, 2, 15, -260, -9], ['48.4% 39%', 2, -6, -21, 200, 7], ['81.7% 56%', -34, 1, 12, 300, 14]].map(([o, x0, x, y, r0, r], i) => `<img data-die="${i}" style="transform-origin: ${o}; --x0: ${x0}px; --x1: ${x}px; --y1: ${y}px; --r0: ${r0}deg; --r1: ${r}deg; --d: ${[.08, 0, .14][i]}s" alt="">`).join('')}</div>
   <div class="hand">${[[0, 23.8], [23.8, 46], [46, 67.9], [67.9, 100]].map(([a, b], i) => part('5', `${cut(a, b)} --d: ${.2 + i * .16}s`)).join('')}</div>
   <div class="bloom">${part('6', 'clip-path: polygon(0 0, 100% 0, 100% 47.5%, 60% 47.5%, 52% 62%, 52% 100%, 0 100%); --d: .15s')}${part('6', 'clip-path: polygon(100% 47.5%, 60% 47.5%, 52% 62%, 52% 100%, 100% 100%); transform-origin: 75% 71%; --d: 0s')}</div>
   <div class="seats"><div class="ring">${'東南西北'.split('').map((w, i) => `<span${i ? '' : ' class="on"'} style="--d: ${i ? .1 + i * .09 : .5}s">${w}</span>`).join('')}</div></div></div>`;
@@ -138,14 +149,14 @@ function say(move) {
     if (old) { if (move) { old.className = 'was'; setTimeout(() => old.remove(), 400); } else old.remove(); }
     const e = document.createElement(tag); e.innerHTML = html; if (move) e.className = 'now'; box.append(e);
   }
-  const box = L.querySelector('.btns'), html = at === ASK ? `<div class="who">${['b', 'c', 'd'].map((k) => `<button type="button" class="next" data-do="next" data-won="${k}">${esc(said(at, k))}</button>`).join('')}</div>` : `${at === 1 ? TOTAL : ''}<button type="button" class="next" data-do="next">${esc(said(at, 'b'))}</button>`;
+  const box = L.querySelector('.btns'), html = at === ASK ? `<div class="who">${['b', 'c', 'd'].map((k) => `<button type="button" class="next" data-do="next" data-won="${k}">${esc(said(at, k))}</button>`).join('')}</div>` : `${at === 1 ? totals() : ''}<button type="button" class="next" data-do="next">${esc(said(at, 'b'))}</button>`;
   if (box.dataset.html !== html) { const held = box.contains(document.activeElement); box.dataset.html = box.innerHTML = html; if (held) box.querySelector('button').focus(); }
 }
 function draw() {
   main.innerHTML = `<section class="live"><div class="island"><b></b><em></em></div><div class="card" data-s="${num(at)}">${livePic()}<div class="in"><div class="words"></div><div class="btns"></div></div></div><p class="hint">Tap the buttons to see it move</p></section>` + ORDER.map((i) => {
-    return `<section><div class="island"><b ${field(i, 'l')}>${left(i)}</b><em ${field(i, 'i')}>${esc(said(i, 'i'))}</em></div><p class="over" data-over="island" hidden>Too long to fit in the Dynamic Island</p><div class="card" data-s="${num(i)}" style="--t: ${seat(i)}">${livePic()}<div class="in"><div class="title" ${field(i, 't')}>${esc(said(i, 't'))}</div>${i === ASK ? `<div class="who">${['b', 'c', 'd'].map((k) => `<span class="next" ${field(i, k)}>${esc(said(i, k))}</span>`).join('')}</div>` : `<p class="say" ${field(i, 's')}>${esc(said(i, 's'))}</p>${i === 1 ? TOTAL : ''}<span class="next" ${field(i, 'b')}>${esc(said(i, 'b'))}</span>`}</div></div>${num(i) === 1 || i === 7 || i === 10 ? `<p class="note">${STEPS[i][5]}</p>` : ''}<p class="over" data-over="card" hidden>Too long to fit on the lock screen</p></section>`; }).join('')
+    return `<section><div class="island"><b ${field(i, 'l')}>${left(i)}</b><em ${field(i, 'i')}>${esc(said(i, 'i'))}</em></div><p class="over" data-over="island" hidden>Too long to fit in the Dynamic Island</p><div class="card" data-s="${num(i)}" style="--t: ${seat(i)}">${livePic()}<div class="in"><div class="title" ${field(i, 't')}>${esc(said(i, 't'))}</div>${i === ASK ? `<div class="who">${['b', 'c', 'd'].map((k) => `<span class="next" ${field(i, k)}>${esc(said(i, k))}</span>`).join('')}</div>` : `<p class="say" ${field(i, 's')}>${esc(said(i, 's'))}</p>${i === 1 ? totals() : ''}<span class="next" ${field(i, 'b')}>${esc(said(i, 'b'))}</span>`}</div></div>${num(i) === 1 || i === 7 || i === 10 ? `<p class="note">${STEPS[i][5]}</p>` : ''}<p class="over" data-over="card" hidden>Too long to fit on the lock screen</p></section>`; }).join('')
     + '<div class="tools"><button type="button" data-do="copy">Copy all the text</button><button type="button" data-do="reset">Undo my changes</button></div>';
-  say(); check();
+  say(); count(); check();
   const c = document.querySelector('.live .card'); c.dataset.s = 0; setTimeout(() => { c.dataset.s = num(at); }, 500);   // (it plays once as the page opens)
 }
 // (the lock screen gives it 160 points at most)
@@ -169,6 +180,7 @@ main.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.data
 main.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-do]'); if (!b) return;
   if (b.dataset.do === 'next') { at = at === ASK ? (b.dataset.won === 'd' ? 7 : 10) : at === 6 ? ASK : at > 6 ? 0 : at + 1; say(true); return; }
+  if (b.dataset.do === 'total') { total += +b.dataset.by; count(); return; }
   if (b.dataset.do === 'reset') { for (const k in mine) delete mine[k]; localStorage.removeItem(WORDS); draw(); show(); return; }
   const text = ORDER.map((i) => `${num(i)}. ${said(i, 't')}${STEPS[i][5] ? ` (${STEPS[i][5]})` : ''}\n${i === ASK ? `[${said(i, 'b')}] [${said(i, 'c')}] [${said(i, 'd')}]` : `${said(i, 's')}\n[${said(i, 'b')}]`}\nDynamic Island: ${said(i, 'l')} | ${said(i, 'i')}`).join('\n\n'), was = b.textContent;
   try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch (err) { b.textContent = 'Couldn’t copy'; } setTimeout(() => { b.textContent = was; }, 1600);
@@ -177,7 +189,8 @@ draw();
 function show() {
   const s = STYLES[pick];
   for (const k of ['card', 'ink', 'soft', 'btn', 'on', 'ring', 'hot', 'hotink']) if (s[k]) document.documentElement.style.setProperty('--' + k, s[k]); else document.documentElement.style.removeProperty('--' + k);
-  for (const im of document.querySelectorAll('[data-part]')) im.src = `steps/parts/${im.dataset.part}${s.dark ? '-dark' : ''}.png?8`;
+  for (const im of document.querySelectorAll('[data-dim]')) im.src = s.dark ? `steps/la/dim_${im.dataset.dim}.png` : `steps/parts/w-${im.dataset.dim}.png?8`;
+  main.style.setProperty('--dim', s.dark ? 1 : .3);
   [...nav.children].forEach((b, i) => b.setAttribute('aria-checked', String(i === pick)));
   history.replaceState(null, '', location.pathname + location.search + '#' + s.name.toLowerCase());
 }
