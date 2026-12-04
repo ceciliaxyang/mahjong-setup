@@ -8,7 +8,7 @@
 /* global NATIVE, HAPTICS, total, STEPS, save, render, picture, nudge, fading:writable, KEY, haptic, player, controls, ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 import { motion } from '../js/motion.js?v=1';
-import { film } from './scrub.js?v=3';
+import { film } from '../js/scrub.js?v=4';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -1024,7 +1024,7 @@ async function start(mine) {
     wake();
   }
 
-  /* ── scrubbing (preview/scrub.js): the whole picture played through unseen, noting where everything is every 40 ms ── */
+  /* ── scrubbing (js/scrub.js): the whole picture played through unseen, noting where everything is every 40 ms ── */
   const TICK = 40, N9 = 9;
   let tape = null, shownFrame = null;
   const drawFrame = (x, p) => { const a = [x.fr.s[0], x.fr.s[1], x.fr.dice || p.dice, x.fr.o || {}]; proto.render.apply(table, a); last = a; };
@@ -1034,6 +1034,7 @@ async function start(mine) {
     return { a, dice: throwing && { ...throwing, dice: [...(throwing.dice || state.dice)] }, fell, here, sky };
   };
   film.bake = (p, R) => {
+    if (cup) emptyCup();
     if (mode !== 'steps' || (tape && tape.p === p)) { film.on = mode === 'steps' ? p : null; return; }
     const S2 = [], frames = []; svg.classList.add('snap'); drop = null; seat = home();
     throwing = null; dice3.forEach((m) => { m.visible = false; }); here = 0; fell = 0; bloom.group.visible = false; spot = null; began = false;
