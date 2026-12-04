@@ -123,10 +123,9 @@
 @media (prefers-reduced-motion: reduce) { .sc-line, .scrub.open .sc-line { transition: none; } }
 /* (the flower sits on the part that slides, as tall as the tiles above it) */
 .switch { position: relative; flex: none; width: 60px; height: 36px; border-radius: 18px; background: #ddd; transition: background .2s var(--ease); }
-.switch svg { position: absolute; top: 3px; left: 3px; box-sizing: border-box; width: 30px; height: 30px; padding: 3px; border-radius: 50%; background: #fff; color: #a3a3a0; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .25s var(--ease), color .2s var(--ease); }
+.switch svg { position: absolute; top: 3px; left: 3px; box-sizing: border-box; width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: #fff; color: #6c6c6c; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .25s var(--ease), color .2s var(--ease); }
 .set-flowers[aria-checked="true"] .switch { background: var(--text); }
-.set-flowers[aria-checked="true"] .switch svg { transform: translateX(24px); color: #d3222c; }
-.switch .gold { color: #fff; transition: color .2s var(--ease); } .set-flowers[aria-checked="true"] .gold { color: #ffd05e; }
+.set-flowers[aria-checked="true"] .switch svg { transform: translateX(24px); color: var(--text); }
 .seg { flex: none; display: flex; padding: 3px; border-radius: 18px; background: rgba(0, 0, 0, .06); }
 .seg button { width: 42px; height: 30px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 15px; background: none; color: #6c6c6c; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
 .seg button[aria-checked="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
@@ -191,6 +190,6 @@
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=9"></script>
 <script>window.OPENED = performance.now();</script>
-<script type="module" src="preview/table3d.js?v=6"></script>
+<script type="module" src="preview/table3d.js?v=7"></script>
 </body>
 </html>

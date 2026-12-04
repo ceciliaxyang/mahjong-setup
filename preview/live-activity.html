@@ -29,8 +29,6 @@ main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(361px, 
 .tools { display: flex; gap: 8px; justify-content: center; grid-column: 1 / -1; } .tools button { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: rgba(255, 255, 255, .18); color: #fff; font: 500 14px/18px var(--sans); cursor: pointer; } .tools button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* the card: 361 wide, as on the lock screen, and under its 160 limit */
 .card { display: flex; align-items: center; gap: 14px; min-height: 140px; padding: 12px 16px 12px 14px; border-radius: 26px; background: var(--card); color: var(--ink); transition: background .3s, color .3s; }
-.pic { flex: none; width: 150px; height: 112px; display: grid; place-items: center; } .pic img { display: block; max-width: 150px; max-height: 112px; }
-.pic.small img { max-width: 124px; }
 .in { flex: 1; min-width: 0; }
 .title { font: 400 23px/24px var(--serif); letter-spacing: -.012em; } .say { margin-top: 3px; font-size: 14px; line-height: 17px; color: var(--soft); }
 .next { display: inline-block; margin-top: 9px; height: 30px; padding: 6px 14px; border-radius: 15px; background: var(--btn); color: var(--on); font: 500 14px/18px var(--sans); transition: background .3s, color .3s; }
@@ -52,21 +50,23 @@ main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(361px, 
 .stage img, .stage .seats span { opacity: 0; transition: opacity .24s ease-in, transform 0s .3s, filter 0s .3s; }
 .stage img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; }
 .table { width: 137.5px; height: 112px; } .dice { width: 124px; height: 52px; } .hand { width: 124px; height: 48px; } .bloom { width: 124px; height: 95px; }
-/* 1: the four walls slide into place */
-.w-w { transform: translateY(-22px); } .w-n { transform: translateX(-26px); } .w-e { transform: translateY(22px); } .w-s { transform: translateX(26px); }
-[data-s="1"] :is(.w-w, .w-n, .w-e, .w-s) { opacity: 1; transform: none; transition: opacity .3s var(--d), transform .8s var(--d) cubic-bezier(.2, 1.15, .35, 1); }
-/* 2: the dice tumble in */
-.dice img { transform: translate(-46px, -34px) rotate(-200deg); }
-[data-s="2"] .dice img { opacity: 1; transform: none; transition: opacity .16s var(--d), transform .8s var(--d) cubic-bezier(.2, 1.1, .35, 1); }
+/* 1: a square; then each wall's pushed in and along, its end passing the next one's */
+.w-w { transform: translate(-8.3px, -4.7px) scale(.983); transform-origin: 57.5% 8.7%; } .w-n { transform: translate(-12px, 4.8px) rotate(2deg); transform-origin: 18.1% 39.5%; }
+.w-e { transform: translate(8.2px, 8.4px) scale(1.023); transform-origin: 45.3% 79.7%; } .w-s { transform: translate(8.1px, -8.2px) rotate(-1.6deg); transform-origin: 88.1% 52%; }
+[data-s="1"] :is(.w-w, .w-n, .w-e, .w-s) { opacity: 1; transform: none; transition: opacity .3s .1s, transform .95s .8s cubic-bezier(.45, 0, .2, 1); }
+/* 2: the dice are thrown down from the top: together at first and nearer you, then scattering as they land and roll to a stop */
+@property --x { syntax: "<length>"; inherits: false; initial-value: 0px; } @property --y { syntax: "<length>"; inherits: false; initial-value: 0px; } @property --r { syntax: "<angle>"; inherits: false; initial-value: 0deg; } @property --k { syntax: "<number>"; inherits: false; initial-value: 1; }
+.dice img { --x: var(--x0); --y: -62px; --r: var(--r0); --k: 1.3; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--k)); transition: opacity .24s ease-in, --x 0s .3s, --y 0s .3s, --r 0s .3s, --k 0s .3s; }
+[data-s="2"] .dice img { opacity: 1; --x: var(--x1); --y: var(--y1); --r: var(--r1); --k: 1; transition: opacity .12s var(--d), --y .75s var(--d) cubic-bezier(.3, .8, .4, 1.12), --k .4s var(--d) cubic-bezier(.4, 0, .6, 1), --x 1.15s var(--d) cubic-bezier(.2, .7, .2, 1), --r 1.15s var(--d) cubic-bezier(.2, .7, .2, 1); }
 /* 3: the table, then the wall that was counted to lights up · 4: it splits */
 :is([data-s="3"], [data-s="4"]) .dim { opacity: 1; transition: opacity .4s .15s; } [data-s="3"] .dim-s { opacity: 1; transition: opacity .4s .15s; } [data-s="4"] .dim-s { transition: opacity 0s; }
-[data-s="3"] .hot { opacity: 1; transition: opacity .5s .7s; } [data-s="4"] .hot { opacity: 1; transition: transform .75s .2s cubic-bezier(.2, 1.15, .35, 1), filter .6s .2s; }
+[data-s="3"] .hot { opacity: 1; transition: opacity .5s .7s; } [data-s="4"] .hot { opacity: 1; transition: transform 1.6s .2s cubic-bezier(.45, 0, .2, 1), filter 1.2s .2s; }
 [data-s="4"] .hot-b { transform: translate(.6%, 5.2%); filter: brightness(.66); }
 /* 5: four tiles are dealt, one by one */
 .hand img { transform: translateX(54px); } [data-s="5"] .hand img { opacity: 1; transform: none; transition: opacity .25s var(--d), transform .6s var(--d) cubic-bezier(.2, .9, .3, 1); }
-/* 6: the flower tile, then its blossom comes down, turning */
+/* 6: the blossom starts down straight away, turning, as its tile appears */
 .bloom img:first-child { transform: translateY(8px); } .bloom img:last-child { transform: translateY(-52px) rotate(-170deg) scale(.45); }
-[data-s="6"] .bloom img { opacity: 1; transform: none; transition: opacity .35s var(--d), transform 1.3s var(--d) cubic-bezier(.25, .7, .3, 1); } [data-s="6"] .bloom img:first-child { transition-duration: .3s, .5s; }
+[data-s="6"] .bloom img { opacity: 1; transform: none; transition: opacity .2s var(--d), transform 1.8s var(--d) cubic-bezier(.3, .45, .4, 1); } [data-s="6"] .bloom img:first-child { transition-duration: .3s, .5s; }
 /* 7: the players, the dealer last · 8: the dealer moves on, so everyone's wind goes round one place */
 .stage .ring { transition: transform 0s .3s; } .stage .seats span { transform: scale(.5); }
 :is([data-s="7"], [data-s="8"]) .seats span { opacity: 1; transform: none; transition: opacity .3s var(--d), transform .6s var(--d) cubic-bezier(.2, 1.4, .4, 1); }
@@ -109,13 +109,13 @@ const said = (i, k) => mine[i + k] ?? { l: `${i + 1}/8`, i: STEPS[i][2], t: STEP
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), field = (i, k) => `contenteditable="plaintext-only" spellcheck="true" data-f="${i + k}" aria-label="${{ t: 'Title', s: 'Words', b: 'Button', l: 'Dynamic Island, left', i: 'Dynamic Island, right' }[k]}, step ${i + 1}"`;
 const left = (i) => esc(said(i, 'l')).replace(/\/.*/, '<span>$&</span>');   // (the “/8” is fainter)
 let at = 0;
-const part = (src, css, cls = '') => `<img class="${cls}" ${src.includes('*') ? `data-part="${src.replace('*', '')}"` : `src="steps/${src}.png?7"`} style="${css}" alt="">`;
+const part = (src, css, cls = '') => `<img class="${cls}" ${src.includes('*') ? `data-part="${src.replace('*', '')}"` : `src="steps/${src}.png?8"`} style="${css}" alt="">`;
 const cut = (a, b) => `clip-path: inset(0 ${(100 - b).toFixed(1)}% 0 ${a}%);`;
 const livePic = () => `<div class="stage" aria-hidden="true">
   <div class="table">${['w', 'n', 'e', 's'].map((w, i) => part('parts/w-' + w, `--d: ${.1 + i * .12}s`, 'w-' + w)).join('')}${part('*dim', '', 'dim')}${part('*dim-s', '', 'dim-s')}${part('parts/hot-a', '', 'hot')}${part('parts/hot-b', '', 'hot hot-b')}</div>
-  <div class="dice">${[[0, 36.3, '17% 55%'], [36.3, 68.5, '49% 39%'], [68.5, 100, '82% 57%']].map(([a, b, o], i) => part('2', `${cut(a, b)} transform-origin: ${o}; --d: ${.2 + (2 - i) * .1}s`)).join('')}</div>
+  <div class="dice">${[[0, 36.3, '17% 55%', 34, 2, 15, -260, -9], [36.3, 68.5, '49% 39%', 2, -6, -21, 200, 7], [68.5, 100, '82% 57%', -34, 1, 12, 300, 14]].map(([a, b, o, x0, x, y, r0, r], i) => part('2', `${cut(a, b)} transform-origin: ${o}; --x0: ${x0}px; --x1: ${x}px; --y1: ${y}px; --r0: ${r0}deg; --r1: ${r}deg; --d: ${[.08, 0, .14][i]}s`)).join('')}</div>
   <div class="hand">${[[0, 23.8], [23.8, 46], [46, 67.9], [67.9, 100]].map(([a, b], i) => part('5', `${cut(a, b)} --d: ${.2 + i * .16}s`)).join('')}</div>
-  <div class="bloom">${part('6', 'clip-path: polygon(0 0, 100% 0, 100% 47.5%, 60% 47.5%, 52% 62%, 52% 100%, 0 100%); --d: .15s')}${part('6', 'clip-path: polygon(100% 47.5%, 60% 47.5%, 52% 62%, 52% 100%, 100% 100%); transform-origin: 75% 71%; --d: .4s')}</div>
+  <div class="bloom">${part('6', 'clip-path: polygon(0 0, 100% 0, 100% 47.5%, 60% 47.5%, 52% 62%, 52% 100%, 0 100%); --d: .15s')}${part('6', 'clip-path: polygon(100% 47.5%, 60% 47.5%, 52% 62%, 52% 100%, 100% 100%); transform-origin: 75% 71%; --d: 0s')}</div>
   <div class="seats"><div class="ring">${'東南西北'.split('').map((w, i) => `<span${i ? '' : ' class="on"'} style="--d: ${i ? .1 + i * .09 : .5}s">${w}</span>`).join('')}</div></div></div>`;
 // its words: the old ones fade away as the new ones come (blurReplace, on the phone)
 function say(move) {
@@ -131,9 +131,10 @@ function say(move) {
 }
 function draw() {
   main.innerHTML = `<section class="live"><div class="island"><b></b><em></em></div><div class="card" data-s="${at + 1}">${livePic()}<div class="in"><div class="words"></div><button type="button" class="next" data-do="next"></button></div></div><p class="hint">Tap the button to see it move</p></section>` + STEPS.map((_, i) => { const n = i + 1;
-    return `<section><div class="island"><b ${field(i, 'l')}>${left(i)}</b><em ${field(i, 'i')}>${esc(said(i, 'i'))}</em></div><p class="over" data-over="island" hidden>Too long to fit in the Dynamic Island</p><div class="card"><div class="pic ${n === 2 || n === 5 || n === 6 ? 'small' : ''}">${n > 6 ? `<div class="seats">${(n === 8 ? '北東南西' : '東南西北').split('').map((w) => `<span${w === '東' ? ' class="on"' : ''}>${w}</span>`).join('')}</div>` : `<img data-n="${n}" alt="">`}</div><div class="in"><div class="title" ${field(i, 't')}>${esc(said(i, 't'))}</div><p class="say" ${field(i, 's')}>${esc(said(i, 's'))}</p><span class="next" ${field(i, 'b')}>${esc(said(i, 'b'))}</span></div></div><p class="over" data-over="card" hidden>Too long to fit on the lock screen</p></section>`; }).join('')
+    return `<section><div class="island"><b ${field(i, 'l')}>${left(i)}</b><em ${field(i, 'i')}>${esc(said(i, 'i'))}</em></div><p class="over" data-over="island" hidden>Too long to fit in the Dynamic Island</p><div class="card" data-s="${n}">${livePic()}<div class="in"><div class="title" ${field(i, 't')}>${esc(said(i, 't'))}</div><p class="say" ${field(i, 's')}>${esc(said(i, 's'))}</p><span class="next" ${field(i, 'b')}>${esc(said(i, 'b'))}</span></div></div><p class="over" data-over="card" hidden>Too long to fit on the lock screen</p></section>`; }).join('')
     + '<div class="tools"><button type="button" data-do="copy">Copy all the text</button><button type="button" data-do="reset">Undo my changes</button></div>';
   say(); check();
+  const c = document.querySelector('.live .card'); c.dataset.s = 0; setTimeout(() => { c.dataset.s = at + 1; }, 500);   // (it plays once as the page opens)
 }
 // (the lock screen gives it 160 points at most)
 const check = () => document.querySelectorAll('section:not(.live)').forEach((s) => {
@@ -164,8 +165,7 @@ draw();
 function show() {
   const s = STYLES[pick];
   for (const k of ['card', 'ink', 'soft', 'btn', 'on', 'ring', 'hot', 'hotink']) if (s[k]) document.documentElement.style.setProperty('--' + k, s[k]); else document.documentElement.style.removeProperty('--' + k);
-  for (const im of document.querySelectorAll('[data-part]')) im.src = `steps/parts/${im.dataset.part}${s.dark ? '-dark' : ''}.png?7`;
-  for (const im of document.querySelectorAll('[data-n]')) im.src = `steps/${im.dataset.n}${s.dark && /[34]/.test(im.dataset.n) ? '-dark' : ''}.png?5`;
+  for (const im of document.querySelectorAll('[data-part]')) im.src = `steps/parts/${im.dataset.part}${s.dark ? '-dark' : ''}.png?8`;
   [...nav.children].forEach((b, i) => b.setAttribute('aria-checked', String(i === pick)));
   history.replaceState(null, '', location.pathname + location.search + '#' + s.name.toLowerCase());
 }
