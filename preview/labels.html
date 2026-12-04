@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- TEST PAGE: outlines for the players' wind circles, to choose from, on the real page (in a frame). Not linked from anywhere -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Player label options</title>
+<style>
+:root { --text: #222; --ease: cubic-bezier(.2, .8, .2, 1); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: #f4f2ec; }
+body { display: flex; flex-direction: column; height: 100dvh; font: 500 14px/18px "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+nav { flex: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -8px 32px rgba(0, 0, 0, .08); }
+nav::-webkit-scrollbar { display: none; }
+nav::before, nav::after { content: ""; margin: auto; }
+button { flex: none; height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: rgba(0, 0, 0, .06); font: inherit; color: inherit; white-space: nowrap; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
+button[aria-checked="true"] { background: var(--text); color: #fff; }
+button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<iframe title="Mahjong Setup"></iframe>
+<nav role="radiogroup" aria-label="Player labels"></nav>
+<script>
+const RED = '#c8302c', BG = '#f4f2ec';
+// each: the circle's fill, its line, how thick (px), and the character, when it isn't this player's turn and when it is
+const red = [RED, RED, '#fff'];
+const OPTIONS = [
+  { name: 'Now', off: ['#ebe9e4', 'transparent', '#222'], on: red, w: 1 },
+  { name: '1. Fine', off: [BG, '#cfcbc1', '#222'], on: red, w: 1 },
+  { name: '2. Dark', off: [BG, '#222', '#222'], on: red, w: 1 },
+  { name: '3. Red line', off: [BG, '#222', '#222'], on: [BG, RED, RED], w: 1.5 },
+  { name: '4. Thick', off: [BG, '#dedad0', '#222'], on: red, w: 3 },
+  { name: '5. Dotted', off: [BG, '#8c8c8c', '#222'], on: red, w: 1.5, dots: '0 4.2' },
+];
+const frame = document.querySelector('iframe'), nav = document.querySelector('nav'), KEY = 'mahjong-setup:v3';
+let pick = OPTIONS[1], sheet = null;
+nav.innerHTML = OPTIONS.map((o, i) => `<button type="button" role="radio" data-i="${i}">${o.name}</button>`).join('');
+function show() {
+  [...nav.children].forEach((b, i) => b.setAttribute('aria-checked', String(OPTIONS[i] === pick)));
+  if (!sheet) return;
+  const dot = 'html #table .fixed .lbl circle:not(.pulse)', one = (at, [fill, line, ink], ch) => `${dot}${at} { fill: ${fill}; stroke: ${line}; } ${dot}${at} + text${ch} { fill: ${ink}; }`;
+  sheet.textContent = `${dot} { vector-effect: non-scaling-stroke; stroke-width: ${pick.w}px; } ${pick.dots ? `${dot}[fill^="rgba"] { stroke-dasharray: ${pick.dots}; stroke-linecap: round; }` : ''}
+    ${one('[fill][fill^="rgba"]', pick.off, '[fill]')} ${one('[fill][fill^="var"]', pick.on, '[fill]')}`;
+}
+nav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; pick = OPTIONS[b.dataset.i]; show(); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
+// your own place in the real page is kept as it was
+const mine = localStorage.getItem(KEY), putBack = () => { if (mine === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, mine); };
+localStorage.removeItem(KEY); addEventListener('pagehide', putBack);
+frame.addEventListener('load', () => {
+  const d = frame.contentDocument, w = frame.contentWindow;
+  sheet = d.head.appendChild(d.createElement('style')); show();
+  // the colours fade between turns as they do now (the page's own fade is for the filled circles)
+  new w.MutationObserver((list) => {
+    for (const m of list) {
+      const label = m.target.closest && m.target.closest('[data-k^="seat:"]'), b = label && label.querySelector('circle:not(.pulse)'); if (!b || !m.removedNodes.length) continue;
+      const was = label.was, is = b.getAttribute('fill').startsWith('var'); label.was = is;
+      const ch = b.nextElementSibling; for (const el of [b, ch]) el.getAnimations().forEach((a) => a.cancel());
+      if (was === undefined ? !is : was === is) continue;
+      const [f, t] = is ? [pick.off, pick.on] : [pick.on, pick.off];
+      b.animate({ fill: [f[0], t[0]], stroke: [f[1], t[1]] }, 380); ch.animate({ fill: [f[2], t[2]] }, 380);
+    }
+  }).observe(d.querySelector('#table .fixed'), { childList: true, subtree: true });
+  // straight to a step with all the players, taking turns
+  const go = () => [...d.querySelectorAll('#timeline button')].find((b) => /Start playing/.test(b.textContent)).click();
+  let n = 0; (function wait() { if (d.querySelector('#gl3d') || n++ > 30) setTimeout(go, 400); else setTimeout(wait, 150); })();
+});
+frame.src = '../?labels';
+</script>
+</body>
+</html>
