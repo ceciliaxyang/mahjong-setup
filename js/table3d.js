@@ -102,12 +102,11 @@ const settings = (() => {
     if (e.key === 'Escape') { open(false); gear.focus(); }
     else if (/^Arrow/.test(e.key) && view.contains(e.target) && me.above) { e.preventDefault(); e.stopPropagation(); me.above(null); view.querySelector('[tabindex="0"]').focus(); }
   }, true);
-  // the gear's top is level with the top of West's circle (y: the circle's middle, U: the drawing's scale)
+  // on a phone the gear's top is level with the top of West's circle (y: the circle's middle, U: the drawing's scale). On desktop it's in the window's corner
   me.level = (y, U) => {
-    const corner = getComputedStyle(box).position === 'fixed';   // (desktop: the window's corner. In a tall, narrow window West's far from it: the gear stays in the corner)
-    let top = y - 18.7 * Math.min(U, 16 / 14) - (corner ? 0 : visual.getBoundingClientRect().top);   // (the names stop growing at 16px: app.js sizeLabels)
-    if (corner && top > 100) top = 24;
-    if (!(Math.abs(top - me.top) < .1)) box.style.top = `${(me.top = top).toFixed(1)}px`;
+    if (getComputedStyle(box).position === 'fixed') { box.style.top = ''; me.top = null; return; }
+    const top = y - 18.7 * Math.min(U, 16 / 14) - visual.getBoundingClientRect().top;   // (the names stop growing at 16px: app.js sizeLabels)
+    if (me.top == null || Math.abs(top - me.top) >= .1) box.style.top = `${(me.top = top).toFixed(1)}px`;
   };
   new ResizeObserver(() => { if (scene3 || inStart()) return; const b = svg.getBoundingClientRect(), U = Math.min(b.width, b.height) / 368; me.level(b.top + b.height / 2 + (-24.5 - C) * U, U); }).observe(svg);   // (no 3D: words() does it)
   return me;
@@ -317,7 +316,7 @@ async function start(mine) {
   /* the words on the table (drawn by the page, flat) go where their spot on the table now appears; the players' names
      stay round the edge, close to the table */
   const onScreen = (x, y, z) => { v3a.set(x, y, z).project(camera); return [(v3a.x + 1) / 2 * box.w, (1 - v3a.y) / 2 * box.h + box.top]; };
-  // (West's name stays put from step to step, unless the table's much smaller than its space)
+  // (on a phone West's name stays put from step to step, unless the table's much smaller than its space)
   function words() {
     const flatWest = box.cy + (-24.5 - C) * box.k0;
     if (!seat && mode === 'steps') settings.level(flatWest, box.k0);
@@ -325,7 +324,7 @@ async function start(mine) {
     words.moved = seat > 0;
     const far = onScreen(0, .45, -4)[1], near = onScreen(0, 0, 4)[1], U = box.k0, side = (far + near) / 2 - 24 * U;   // (the side players' names: halfway down the table, over any tiles there)
     const more = innerWidth < 860 ? 9 : 0;   // (on a phone, a little more room between West's name and tiles)
-    const west = flatWest - more / 2 * U, top = west + Math.max(0, far - (62 + more) * U - west), low = Math.min(box.cy + (344.6 - C) * U, near + 34 * U);
+    const west = flatWest - more / 2 * U, top = west + Math.max(0, far - (more ? 62 + more : 52) * U - west), low = Math.min(box.cy + (344.6 - C) * U, near + 34 * U);
     const out = Math.min(box.cx - 33, Math.max(192.2 * U, box.cx - onScreen(-4.1, .45, 1.2)[0] + 18));   // (clear of their tiles where there's room)
     if (seat && mode === 'steps') settings.level(mixN(flatWest, top, seat), U);
     for (const layer of [table.over, table.fixed]) for (const el of layer.children) {
@@ -796,14 +795,14 @@ async function start(mine) {
     spot = el; began = first;
     if (el) {
       const a = parse(el.style.transform), x = (a.x - C) * S, z = (a.y - C) * S;
-      if (!here) {   // (from just out of sight, if that's not too near the camera)
+      if (!here) {   // (from just out of sight, if that's not too near the camera, and from nearer the middle: never from behind the gear)
         fell = 0; const top = Math.min(6.8, camera.position.y * .66);
         for (sky = 2.5; sky < top && onScreen(x, sky, z)[1] > box.top - 60; sky += .2);
       }
       fell = REDUCED ? FALL : Math.min(FALL, fell + ms);
       const up = 1 - fell / FALL, t = fell / 1000, sway = Math.min(1, up * 2.2), h = sky * Math.pow(up, 1.12);
       const lean = Math.min(.6, Math.asin(Math.min(1, h / BIG))) * sway;   // (never so far that a petal goes through the table)
-      g.position.set(x + (Math.sin(t * 4.6) * .42 - up * .5) * sway, h, z + Math.cos(t * 3.7) * .22 * sway);
+      g.position.set(x * (1 - .62 * up) + Math.sin(t * 4.6) * .42 * sway, h, z + Math.cos(t * 3.7) * .22 * sway);
       g.rotation.set(Math.sin(t * 3.7 + .6) * lean * .6, up * up * Math.PI * 4, -Math.cos(t * 4.6) * lean);
       bloom.open(Math.min(1, fell / BLOOM));
     }
