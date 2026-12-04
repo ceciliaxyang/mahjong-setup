@@ -122,13 +122,12 @@ leadIn();
 
 /* ── Settings: the gear and its card. Whether you play with flowers, and, when there's 3D, how you see the table ── */
 const settings = (() => {
-  const box = Object.assign(document.createElement('div'), { className: 'setting', innerHTML:
-    `<button type="button" class="gear" aria-label="Settings" aria-expanded="false" aria-controls="set-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <div class="set-menu" id="set-menu" role="group" aria-label="Settings" hidden>
+  const box = document.querySelector('.setting');   // (the gear's in the page itself, so it's there from the start and never goes: only its card's added)
+  box.insertAdjacentHTML('beforeend',
+    `<div class="set-menu" id="set-menu" role="group" aria-label="Settings" hidden>
       <div class="set-view" hidden><b id="set-view">Perspective</b><div class="seg" role="radiogroup" aria-labelledby="set-view"><button type="button" role="radio" data-above="0" aria-label="Tilted" title="Tilted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.1 3.5h7.8c.75 0 1.38.54 1.5 1.27l1.35 8.5c.14.9-.55 1.73-1.48 1.73H6.73c-.93 0-1.62-.83-1.48-1.73l1.35-8.5c.12-.73.75-1.27 1.5-1.27zM5.22 13.6v5.2c0 .94.76 1.7 1.7 1.7h10.16c.94 0 1.7-.76 1.7-1.7v-5.2"/><ellipse cx="12" cy="9.2" rx="2.3" ry="1.75"/></svg></button><button type="button" role="radio" data-above="1" aria-label="Bird’s eye" title="Bird’s eye"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.6" y="3" width="12.8" height="18" rx="2.2"/><circle cx="12" cy="12" r="2.4"/></svg></button></div></div>
       <button type="button" class="set-flowers" role="switch"><b>Play with flowers</b><i class="switch" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.09 6.61A3.95 3.95 0 0 1 15.91 6.61A3.95 3.95 0 0 1 18.33 14.06A3.95 3.95 0 0 1 12 18.66A3.95 3.95 0 0 1 5.67 14.06A3.95 3.95 0 0 1 8.09 6.61Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><g fill="#fff"><path d="M12 12L12 8.6M12 12L15.23 10.95M12 12L14 14.75M12 12L10 14.75M12 12L8.77 10.95" stroke="#fff" stroke-width=".9" stroke-linecap="round"/><circle cx="12" cy="8.3" r="1.1"/><circle cx="15.52" cy="10.86" r="1.1"/><circle cx="14.17" cy="14.99" r="1.1"/><circle cx="9.83" cy="14.99" r="1.1"/><circle cx="8.48" cy="10.86" r="1.1"/></g></svg></i></button>
-      <button type="button" class="set-over">Start over</button>${NATIVE ? '<a class="set-priv" href="https://ceciliayang.com/mahjong-setup/privacy/" target="_blank">Privacy</a>' : ''}</div>` });   // (Apple asks for it in the app; it opens in Safari)
-  visual.append(box);
+      <button type="button" class="set-over">Start over</button>${NATIVE ? '<a class="set-priv" href="https://ceciliayang.com/mahjong-setup/privacy/" target="_blank">Privacy</a>' : ''}</div>`);   // (Apple asks for it in the app; it opens in Safari)
   const gear = box.querySelector('.gear'), menu = box.querySelector('.set-menu'), view = box.querySelector('.set-view'), flowers = box.querySelector('.set-flowers');
   const me = { view, above: null }, open = (on) => { menu.hidden = !on; gear.setAttribute('aria-expanded', String(on)); };
   const lit = () => flowers.setAttribute('aria-checked', String(!window.NO_FLOWERS));
@@ -137,7 +136,7 @@ const settings = (() => {
   // back to the starting screen, with nothing picked up from this setup (app.js: resuming)
   box.querySelector('.set-over').addEventListener('click', () => {
     haptic(true); open(false);
-    document.querySelector('.app').animate({ opacity: [1, 0] }, { duration: REDUCED ? 0 : 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
+    Promise.all([...document.querySelector('.app').children].filter((c) => c !== box).map((c) => c.animate({ opacity: [1, 0] }, { duration: REDUCED ? 0 : 260, easing: 'ease-in', fill: 'forwards' }).finished)).then(() => {
       try { localStorage.removeItem(KEY); } catch (e) { /* (nothing kept) */ }
       history.scrollRestoration = 'manual'; page.scrollTop = 0; location.reload();
     });
@@ -149,14 +148,6 @@ const settings = (() => {
     if (e.key === 'Escape') { open(false); gear.focus(); }
     else if (/^Arrow/.test(e.key) && view.contains(e.target) && me.above) { e.preventDefault(); e.stopPropagation(); me.above(null); view.querySelector('[tabindex="0"]').focus(); }
   }, true);
-  // on a phone the gear's top is level with the top of West's circle (y: the circle's middle, U: the drawing's scale). On desktop it's in the window's corner
-  me.level = (y, U) => {
-    if (getComputedStyle(box).position === 'fixed') { box.style.top = ''; me.top = null; return; }
-    const top = y - 18.7 * Math.min(U, 16 / 14) - visual.getBoundingClientRect().top;   // (the names stop growing at 16px: app.js sizeLabels)
-    if (me.top == null || Math.abs(top - me.top) >= .1) box.style.top = `${(me.top = top).toFixed(1)}px`;
-  };
-  const sized = new ResizeObserver(() => { if (scene3 || inStart()) return; const b = svg.getBoundingClientRect(), U = Math.min(b.width, b.height) / 368; me.level(b.top + b.height / 2 + (-24.5 - C) * U, U); });
-  sized.observe(svg); sized.observe(visual);   // (with 3D, words() does it. The notch's room can come late, which moves the table but doesn't change its size)
   return me;
 })();
 
@@ -388,14 +379,12 @@ async function start(mine) {
   // (on a phone West's name stays put from step to step, unless the table's much smaller than its space)
   function words() {
     const flatWest = box.cy + (-24.5 - C) * box.k0;
-    if (!seat && mode === 'steps') settings.level(flatWest, box.k0);
     if (!seat && !words.moved) return;
     words.moved = seat > 0;
     const { far, near } = box, U = box.k0, side = (far + near) / 2 - 24 * U;   // (the side players' names: halfway down the table, over any tiles there)
     const more = innerWidth < 860 || innerWidth <= innerHeight ? 9 : 0;   // (on a phone, a little more room between West's name and tiles)
     const west = flatWest - more / 2 * U, top = west + Math.max(0, far - (more ? 62 + more : 52) * U - west), low = Math.min(box.cy + (344.6 - C) * U, near + 34 * U);
     const out = Math.min(box.cx - 33, Math.max(192.2 * U, box.cx - box.side + 18));   // (clear of their tiles where there's room)
-    if (seat && mode === 'steps') settings.level(mixN(flatWest, top, seat), U);
     for (const layer of [table.over, table.fixed]) for (const el of layer.children) {
       if (/^(top|h\d-|dc\d|dd\d|dr\d|rep\d|d\d$)/.test(el.dataset.k || '')) continue;
       const arrow = /^dealdir/.test(el.dataset.k);

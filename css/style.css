@@ -69,7 +69,8 @@ html, body { overflow: hidden; }
    the table is the picture's height less 95, and its labels reach .573 of that out from the middle); that last one wins, on
    narrow phones too.
    (svh, the screen with Safari's toolbar at its tallest: with dvh the table, and the players' names, moved as the toolbar came and went) */
-.visual.bare { --pic: min(max(410px, min(100svh - 300px, 465px)), 87.2vw + 67px); height: calc(var(--pic) + env(safe-area-inset-top)); min-height: 0; }
+.visual.bare, .setting { --pic: min(max(410px, min(100svh - 300px, 465px)), 87.2vw + 67px); }
+.visual.bare { height: calc(var(--pic) + env(safe-area-inset-top)); min-height: 0; }
 .visual.bare > svg { top: calc(50px + env(safe-area-inset-top)); bottom: 45px; height: calc(100% - 95px - env(safe-area-inset-top)); }
 
 /* the starting screen (.app.start), as in the Figma mock: on beige, the heap of tiles close up and cropped by the top
@@ -546,7 +547,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
    dice, about 172px at these widths, under 12px of space) still fits whole below it, and still never so big that
    North and South come within 16px of the sides */
 @media (min-width: 600px) and (orientation: portrait) {
-  .visual.bare { --pic: min(100svh - 260px, 87.2vw + 91px); }
+  .visual.bare, .setting { --pic: min(100svh - 260px, 87.2vw + 91px); }
   .visual.bare > svg { top: calc(74px + env(safe-area-inset-top)); height: calc(100% - 119px - env(safe-area-inset-top)); }   /* (West's circle is bigger here: room for it above) */
   .pane { padding-left: max(16px, (100% - 600px) / 2); padding-right: max(16px, (100% - 600px) / 2); }   /* (the steps in a column under the table) */
   #timeline > .tl { left: 0; transition: left .6s var(--ease); }

@@ -44,7 +44,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Klee+One:wght@600&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC%E7%A2%B0%E6%A7%93%E5%90%83%E4%B8%9C%E5%8F%91%E5%85%B0%E6%9D%A0%E8%90%AC">
 <!-- the starting screen's title and the step titles: Instrument Serif, as in Figma, and the counts and caption on the table -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 <style>
 /* 3D on: the drawn tiles and dice are hidden (the words on the table stay) */
 .gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
@@ -69,14 +69,16 @@
 /* the winds' circles: a faint line, so they don't look like buttons (those are filled); solid red on a player's turn */
 #table .fixed .lbl circle:not(.pulse) { stroke: var(--red); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 #table .fixed .lbl circle[fill^="rgba(223"] { fill: var(--bg); stroke: rgba(207, 203, 193, .35); }
-/* Settings: a gear that matches the pause button (its size, colours and right edge), top right, level with West's circle on a phone; and a small card under it */
-.setting { position: absolute; z-index: 20; top: calc(22px + env(safe-area-inset-top)); right: 19px; transition: opacity .3s var(--ease), visibility .3s; }
-/* (on the starting screen it can have tiles under it: frosted, like its card) */
-.app.arrive .setting { animation: rise .6s cubic-bezier(.2, .7, .2, 1) .2s both; }
-.gear { position: relative; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; color: var(--text); background: rgba(0, 0, 0, .06); border: 0; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* Settings: a gear that matches the pause button (its size and right edge), top right, and a small card under it. It's one button that
+   stays put: the same on the starting screen and every step, whatever the picture does. (Upright, its top's level with West's circle) */
+.setting { position: fixed; z-index: 20; right: 19px; --u: calc((var(--pic) - 95px) / 368); --west: 50px; top: calc(var(--west) + env(safe-area-inset-top) - 15 * var(--u) - min(18.7 * var(--u), 21.4px)); }
+@media (min-width: 600px) and (orientation: portrait) { .setting { --west: 74px; } }
+@media (orientation: landscape) { .setting { top: 24px; right: 24px; } }
+/* a phone on its side: the top left corner, over the play control */
+@media (orientation: landscape) and (max-height: 520px) { .setting { top: 14px; right: auto; left: calc(16px + env(safe-area-inset-left)); } .setting .set-menu { right: auto; left: 0; transform-origin: 16px -24px; } }
+.gear { position: relative; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; color: var(--text); background: rgba(228, 226, 220, .86); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); border: 0; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gear::before { content: ""; position: absolute; inset: -6px; }   /* (easier to tap) */
-.gear:hover { background: rgba(0, 0, 0, .1); }
-@media not all and (min-width: 860px) and (min-height: 521px) and (orientation: landscape) { .app.start .gear { background: rgba(240, 239, 234, .72); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); } }
+.gear:hover { background: rgba(218, 216, 210, .92); }
 .gear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .gear:focus-visible, .seg button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .set-menu { position: absolute; top: 40px; right: 0; width: 268px; padding: 16px; border-radius: 24px; background: rgba(255, 255, 255, .62); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: 0 12px 40px rgba(0, 0, 0, .14), inset 0 0 0 .5px rgba(255, 255, 255, .7);
@@ -108,8 +110,7 @@
 .seg button { width: 42px; height: 30px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 15px; background: none; color: #6c6c6c; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
 .seg button[aria-checked="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
 .seg svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
-@media (min-width: 860px) and (min-height: 521px) and (orientation: landscape) { .setting { position: fixed; top: 24px; right: 24px; } }
-@media (prefers-reduced-motion: reduce) { .app.arrive .setting { animation: none; } .set-menu, .set-menu[hidden], .set-menu > *, .set-menu[hidden] > *, .gear[aria-expanded] svg { transform: none; transition-property: opacity, visibility; } }
+@media (prefers-reduced-motion: reduce) { .set-menu, .set-menu[hidden], .set-menu > *, .set-menu[hidden] > *, .gear[aria-expanded] svg { transform: none; transition-property: opacity, visibility; } }
 @media (prefers-reduced-transparency: reduce) { .set-menu { background: #fff; } }
 </style>
 </head>
@@ -157,6 +158,7 @@
       <button class="btn">Done</button>
     </form>
   </dialog>
+  <div class="setting"><button type="button" class="gear" aria-label="Settings" aria-expanded="false" aria-controls="set-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 </main>
 <script src="js/content.js?v=4"></script>
 <script src="js/flowers.js"></script>
@@ -168,6 +170,6 @@
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=14"></script>
 <script>window.OPENED = performance.now();</script>
-<script type="module" src="js/table3d.js?v=24"></script>
+<script type="module" src="js/table3d.js?v=25"></script>
 </body>
 </html>
