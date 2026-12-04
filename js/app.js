@@ -184,7 +184,7 @@ function nudge() {
   const row = $('#timeline .vrow.on + .vrow');
   if (row) row.classList.add('wave');
   // the first time, on step 1: if nothing's been tapped a few seconds later, the next step's title pulses until one is
-  if (row && state.step === 0 && !knowsTaps) pulsing = setTimeout(() => row.classList.add('tap'), 3500);
+  if (row && state.step === 0 && !knowsTaps) pulsing = setTimeout(() => row.classList.add('tap'), 8000);
 }
 const TAPS_KEY = 'mahjong-setup:taps';
 let pulsing = null, knowsTaps = (() => { try { return !!localStorage.getItem(TAPS_KEY); } catch (e) { return false; } })();
