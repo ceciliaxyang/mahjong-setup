@@ -83,6 +83,36 @@ function scrollToTop(el, ms = 480) {
   };
   scrolling = requestAnimationFrame(step);
 }
+/* From one step to the next, in one movement: as the last card closes and the new one opens, the list scrolls along with them, so
+   the new card goes straight from where it was tapped to where it ends up. Where that is, is measured on a copy of the list as it
+   will be (a copy doesn't animate). y0: where the row was */
+const GLIDE = 420, curve = (x) => {   // (the cards' own easing, so they move as one: style.css --ease)
+  let t = x; for (let i = 0; i < 6; i++) { const u = 1 - t, f = 3 * u * u * t * .2 + 3 * u * t * t * .2 + t * t * t - x, d = 3 * u * u * .2 + 3 * t * t * .8; if (d < 1e-5) break; t -= f / d; }
+  const u = 1 - t; return 3 * u * u * t * .8 + 3 * u * t * t + t * t * t;
+};
+let gliding = false;
+function glide(row, y0) {
+  const tl = $('#timeline'), list = row.parentNode, sc = scroller(), page = sc !== tl, copy = list.cloneNode(true);
+  copy.inert = true; copy.style.cssText = `position:absolute;left:0;top:0;width:${list.offsetWidth}px;margin:0;visibility:hidden`;
+  list.after(copy); const at = copy.children[[...list.children].indexOf(row)].offsetTop, grows = copy.offsetHeight - list.offsetHeight; copy.remove();
+  const v = $('.visual').getBoundingClientRect(), t = tl.getBoundingClientRect(), base = !page ? t.top : v.right > t.left + 1 ? v.bottom : 0;
+  let top = list.getBoundingClientRect().top - base + sc.scrollTop, most = sc.scrollHeight - sc.clientHeight + grows;
+  if (!page) {   // (a list shorter than its space has nothing to scroll; on desktop it sits in the middle)
+    const cs = getComputedStyle(tl), m = parseFloat(getComputedStyle(list).marginTop) || 0;
+    const all = Math.max(...[...tl.children].map((e) => e.getBoundingClientRect().bottom)) - t.top + tl.scrollTop + parseFloat(cs.paddingBottom) - 2 * m + grows;
+    most = all - tl.clientHeight; if (DESKTOP.matches) top += Math.max(0, -most) / 2 - m;
+  }
+  const to = state.step === 0 ? 0 : Math.max(0, Math.min(top + at - 32, most)), y1 = base + top + at - to, t0 = performance.now();
+  cancelAnimationFrame(scrolling); gliding = true;
+  const frame = (now) => {
+    const p = Math.min(1, Math.max(0, (now - t0) / GLIDE));
+    sc.scrollTop += row.getBoundingClientRect().top - (y0 + (y1 - y0) * curve(p));
+    if (p < 1) scrolling = requestAnimationFrame(frame); else gliding = false;
+  };
+  frame(t0);
+}
+// (scrolled by hand meanwhile: it's yours)
+for (const e of ['wheel', 'touchmove']) addEventListener(e, () => { if (gliding) { cancelAnimationFrame(scrolling); gliding = false; } }, { passive: true });
 function act(name, arg) {
   if (name === 'pick') learntTaps();
   if (starting()) { if (name === 'pick') begin(arg); return; }   // (the starting screen's steps: style.css)
@@ -302,6 +332,7 @@ function render() {
   const hOn = handOpen && !opening;
   hr.classList.toggle('on', hOn); hr.querySelector('.full').inert = !hOn;
   hr.querySelector('.pick').setAttribute('aria-expanded', String(hOn));
+  const was = tl.querySelector('.vrow:not(.hrow).on'), next = tl.querySelectorAll('.vrow:not(.hrow)')[step], y0 = next.getBoundingClientRect().top;   // (before anything moves: glide)
   tl.querySelectorAll('.vrow:not(.hrow)').forEach((row, i) => {
     const on = !starting() && !opening && !shut && i === step, full = row.querySelector('.full');
     row.classList.toggle('on', on);
@@ -323,12 +354,14 @@ function render() {
   const showFab = !opening && !shut && step === last && view === 0;
   fab.classList.toggle('shown', showFab); fab.disabled = !state.winner;
   fab.tabIndex = showFab ? 0 : -1; fab.setAttribute('aria-hidden', String(!showFab));
-  // bring the open step up to the top of the list once it has finished opening: measured as it settles, so a card that's still growing isn't taken for its final size
+  if (view === 0 && was && was !== next && next.classList.contains('on') && !REDUCED && !resumed) glide(next, y0);
+  // and once it has finished opening, check it's at the top of the list: measured as it settles, so a card that's still growing isn't taken for its final size
   // (scrolled by hand, up and down only: scrollIntoView could also push the panel sideways on iPhone)
   if (view === 0) {
     const row = tl.querySelector('.vrow.on');
     const show = () => {
       if (!row || !row.classList.contains('on')) return;
+      if (gliding) { setTimeout(show, 120); return; }
       // the first step (as a new hand starts): right back to the top of the list, the hand note above it included
       const sc = scroller(), page = sc !== tl;
       if (state.step === 0) { if (sc.scrollTop > 0) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; }

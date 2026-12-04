@@ -136,18 +136,18 @@ html:has(.app.start) body { background: var(--beige); }
 /* As in Figma (step 2): rows 16 apart, the selected step a white card with a soft shadow */
 .tl::before { content: ""; position: absolute; left: 28.5px; top: 22px; bottom: 22px; width: 1px; background: #dfdcd6; }
 .tl > li + li { margin-top: 16px; }
-.vrow { position: relative; border-radius: 20px; transition: background .25s var(--ease), box-shadow .25s var(--ease), padding .25s var(--ease); }
+.vrow { position: relative; border-radius: 20px; transition: background .42s var(--ease), box-shadow .42s var(--ease), padding .42s var(--ease); }   /* (.42s: the list scrolls along with them, app.js glide) */
 .vrow.on { background: #fff; padding: 16px 0; box-shadow: 0 8px 24px rgba(0, 0, 0, .1), 0 2px 16px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .02); }
-.vrow .pick { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 16px; border-radius: 20px; }
+.vrow .pick { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 16px; border-radius: 20px; transition: padding .42s var(--ease); }
 .vrow.on .pick { padding: 8px 10px 4px 16px; }
 .vrow .dot { position: relative; z-index: 1; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--beige); box-shadow: inset 0 0 0 1px #dfdcd6;
              color: var(--muted); display: grid; place-items: center; font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums;
              transition: background .25s, color .25s, box-shadow .25s; }
 .vrow.on .dot { background: var(--text); color: #fff; box-shadow: none; }
 /* step titles in Instrument Serif, as in the Figma components (Setup/Step title, Setup/Step title selected) */
-.vrow b { font-family: "Instrument Serif", Georgia, serif; font-size: 18px; line-height: 20px; font-weight: 400; color: var(--text); }
+.vrow b { font-family: "Instrument Serif", Georgia, serif; font-size: 18px; line-height: 20px; font-weight: 400; color: var(--text); transition: font-size .42s var(--ease), line-height .42s var(--ease); }
 .vrow.on b { font-size: 24px; line-height: 22px; font-weight: 400; color: var(--text); letter-spacing: -.012em; }
-.vrow .full { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease); }
+.vrow .full { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .42s var(--ease); }
 /* the instruction lines up under the title */
 .vrow .full > div { overflow: hidden; padding: 0 32px 0 51px; }
 .vrow.on .full { grid-template-rows: 1fr; }
