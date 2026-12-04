@@ -1214,7 +1214,7 @@ const TABLE = (() => {
       }
       // where flowers are replaced from: Figma's flower marker by the end of the wall, just past the split, which stays
       // put for the rest of the hand (no outlines or arrows on the wall, as in Figma's steps 6 and 7)
-      if ((opt.flowers || (step === 7 && sub >= 1)) && opt.nextHand === undefined && !this.noFlowers) {   // (not once the hand is over)
+      if ((opt.flowers || (step === 7 && sub >= 1)) && !this.noFlowers) {
         const [cx, cy] = centre(bs, bi), cw = [[-1, 0], [0, 1], [1, 0], [0, -1]][bs];
         const k = (T + G) / 2, side = bs % 2 ? [E[0] * k, 0] : [0, E[1] * k];   // centred on the wall's green as it looks (its top and the green of its sides, which show down and to the right), across the wall
         o += K('flowerspot', cx + cw[0] * 17.3 + side[0], cy + cw[1] * 17.3 + side[1], `<g transform="translate(-12 -12)">${FLOWER}</g>`, { cls: 'bloom' });   // it blooms in (style.css)
