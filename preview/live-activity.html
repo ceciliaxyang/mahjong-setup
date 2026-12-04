@@ -32,7 +32,7 @@ main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(361px, 
 .in { flex: 1; min-width: 0; }
 .title { font: 400 23px/24px var(--serif); letter-spacing: -.012em; } .say { margin-top: 3px; font-size: 14px; line-height: 17px; color: var(--soft); }
 .next { display: inline-block; margin-top: 9px; height: 30px; padding: 6px 14px; border-radius: 15px; background: var(--btn); color: var(--on); font: 500 14px/18px var(--sans); transition: background .3s, color .3s; }
-.who { display: inline-grid; grid-template-columns: auto auto; gap: 6px; margin-top: 8px; } .who .next { margin: 0; text-align: center; white-space: nowrap; } .who .next:last-child { grid-column: 1 / -1; }
+.who { display: inline-grid; grid-template-columns: auto auto; gap: 6px; margin-top: 8px; } .who .next { margin: 0; text-align: center; white-space: nowrap; } .who .next:last-child { grid-column: 1 / -1; justify-self: start; }
 .total { display: inline-flex; align-items: center; margin: 9px 6px 0 0; vertical-align: top; } .total button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); font: 500 18px/1 var(--sans); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; } .total button:disabled { opacity: .4; cursor: default; } .total button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; } .total b { width: 24px; text-align: center; font: 600 15px/18px var(--sans); }
 .live .ask .words { height: 24px; }
 .note { margin: 8px 0 0 14px; font: 500 13px/18px var(--sans); }
@@ -53,7 +53,7 @@ main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(361px, 
 .stage { position: relative; flex: none; width: 150px; height: 112px; } .stage > div { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .stage img, .stage .seats span { opacity: 0; transition: opacity .24s ease-in, transform 0s .3s, filter 0s .3s; }
 .stage img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; }
-.table { width: 137.5px; height: 112px; } .dice { width: 124px; height: 52px; } .hand { width: 124px; height: 48px; } .bloom { width: 124px; height: 95px; }
+.table { width: 137.5px; height: 112px; } .dice { width: 124px; height: 52px; } .hand { width: 150px; height: 85.2px; } .bloom { width: 124px; height: 95px; }
 /* 1: a square; then each wall's pushed in and along, its end passing the next one's */
 .w-w { transform: translate(-8.3px, -4.7px) scale(.983); transform-origin: 57.5% 8.7%; } .w-n { transform: translate(-12px, 4.8px) rotate(2deg); transform-origin: 18.1% 39.5%; }
 .w-e { transform: translate(8.2px, 8.4px) scale(1.023); transform-origin: 45.3% 79.7%; } .w-s { transform: translate(8.1px, -8.2px) rotate(-1.6deg); transform-origin: 88.1% 52%; }
@@ -66,8 +66,8 @@ main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(361px, 
 :is([data-s="3"], [data-s="4"]) .dim { opacity: var(--dim); transition: opacity .4s .15s; } [data-s="4"] .dim.lit { opacity: 0; transition: opacity 0s; }
 [data-s="3"] .hot { opacity: 1; transition: opacity .5s .7s; } [data-s="4"] .hot { opacity: 1; transition: transform 1.6s .2s cubic-bezier(.45, 0, .2, 1), filter 1.2s .2s; }
 [data-s="4"] .hot-b { transform: translate(var(--gx), var(--gy)); filter: brightness(.66); }
-/* 5: four tiles are dealt, one by one */
-.hand img { transform: translateX(54px); } [data-s="5"] .hand img { opacity: 1; transform: none; transition: opacity .25s var(--d), transform .6s var(--d) cubic-bezier(.2, .9, .3, 1); }
+/* 5: the dealer's hand, as it's dealt: four tiles, four, four, then two */
+.hand img { transform: translateY(-16px); } [data-s="5"] .hand img { opacity: 1; transform: none; transition: opacity .22s var(--d), transform .5s var(--d) cubic-bezier(.2, .9, .3, 1); }
 /* 6: the blossom starts down straight away, turning, as its tile appears */
 .bloom img:first-child { transform: translateY(8px); } .bloom img:last-child { transform: translateY(-52px) rotate(-170deg) scale(.45); }
 [data-s="6"] .bloom img { opacity: 1; transform: none; transition: opacity .2s var(--d), transform 1.8s var(--d) cubic-bezier(.3, .45, .4, 1); } [data-s="6"] .bloom img:first-child { transition-duration: .3s, .5s; }
@@ -97,8 +97,8 @@ const STYLES = [
 const STEPS = [   // title, words, Dynamic Island (and, for the variants: the step it's on, where the dealer sits, what it's for)
   ['Build the wall', 'Each player builds a wall 18 long and 2 high', 'Build wall'],
   ['Roll the dice', 'The dealer rolls and adds up the numbers', 'Roll dice'],
-  ['Find the wall', 'The dice count determines your wall', 'Find wall'],
-  ['Break the wall', 'The dice count determines where', 'Break wall'],
+  ['Find the wall', 'The dice total determines your wall', 'Find wall'],
+  ['Break the wall', 'Count individual tiles until you hit your dice total', 'Break wall'],
   ['Deal', 'Dealer gets 14 tiles, everyone else gets 13', 'Deal'],
   ['Swap flowers', 'Replace them from where the wall was broken', 'Swap flowers'],
   ['Start playing', 'Dealer discards first, then go counter-clockwise', 'Play game'],
@@ -136,7 +136,7 @@ const cut = (a, b) => `clip-path: inset(0 ${(100 - b).toFixed(1)}% 0 ${a}%);`;
 const livePic = () => `<div class="stage" aria-hidden="true">
   <div class="table">${['w', 'n', 'e', 's'].map((w, i) => part('parts/w-' + w, `--d: ${.1 + i * .12}s`, 'w-' + w)).join('')}${['n', 'w', 'e', 's'].map((w) => `<img class="dim" data-dim="${w}" alt="">`).join('')}<img class="hot" data-hot="a" alt=""><img class="hot hot-b" data-hot="b" alt=""></div>
   <div class="dice">${[['16.7% 53%', 34, 2, 15, -260, -9], ['48.4% 39%', 2, -6, -21, 200, 7], ['81.7% 56%', -34, 1, 12, 300, 14]].map(([o, x0, x, y, r0, r], i) => `<img data-die="${i}" style="transform-origin: ${o}; --x0: ${x0}px; --x1: ${x}px; --y1: ${y}px; --r0: ${r0}deg; --r1: ${r}deg; --d: ${[.08, 0, .14][i]}s" alt="">`).join('')}</div>
-  <div class="hand">${[[0, 23.8], [23.8, 46], [46, 67.9], [67.9, 100]].map(([a, b], i) => part('5', `${cut(a, b)} --d: ${.2 + i * .16}s`)).join('')}</div>
+  <div class="hand">${[3, 2, 1, 0].map((i) => part('la/hand_' + i, `--d: ${.15 + i * .34}s`)).join('')}</div>
   <div class="bloom">${part('6', 'clip-path: polygon(0 0, 100% 0, 100% 47.5%, 60% 47.5%, 52% 62%, 52% 100%, 0 100%); --d: .15s')}${part('6', 'clip-path: polygon(100% 47.5%, 60% 47.5%, 52% 62%, 52% 100%, 100% 100%); transform-origin: 75% 71%; --d: 0s')}</div>
   <div class="seats"><div class="ring">${'東南西北'.split('').map((w, i) => `<span${i ? '' : ' class="on"'} style="--d: ${i ? .1 + i * .09 : .5}s">${w}</span>`).join('')}</div></div></div>`;
 // its words: the old ones fade away as the new ones come (blurReplace, on the phone)

@@ -22,8 +22,8 @@ extension SetupAttributes.ContentState {
         switch step {
         case 0: return "Each player builds a wall \(flowers ? 18 : 17) long and 2 high"
         case 1: return "The dealer rolls and adds up the numbers"
-        case 2: return "The dice count determines your wall"
-        case 3: return "The dice count determines where"
+        case 2: return "The dice total determines your wall"
+        case 3: return "Count individual tiles until you hit your dice total"
         case 4: return "Dealer gets 14 tiles, everyone else gets 13"
         case 5: return "Replace them from where the wall was broken"
         case 6: return "Dealer discards first, then go counter-clockwise"
@@ -93,7 +93,7 @@ struct Words: View {
             if s.asking {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) { who("Dealer", "you"); who("No one", "draw") }
-                    who("Someone else", "other", wide: true)
+                    who("Someone else", "other")
                 }
                 .fixedSize()
             } else {
@@ -119,10 +119,10 @@ struct Words: View {
         }
         .buttonStyle(.plain).disabled(off).accessibilityLabel(name)
     }
-    func who(_ name: String, _ winner: String, wide: Bool = false) -> some View { Button(intent: PickWinner(winner)) { pill(name, wide: wide) }.buttonStyle(.plain) }
-    func pill(_ name: String, wide: Bool = false) -> some View {
+    func who(_ name: String, _ winner: String) -> some View { Button(intent: PickWinner(winner)) { pill(name) }.buttonStyle(.plain) }
+    func pill(_ name: String) -> some View {
         Text(name).font(.system(size: 14, weight: .medium)).foregroundStyle(.white).lineLimit(1)
-            .padding(.horizontal, 14).frame(maxWidth: wide ? .infinity : nil).frame(height: tight ? 27 : 30).background(.white.opacity(0.14), in: Capsule())
+            .padding(.horizontal, 14).frame(height: tight ? 27 : 30).background(.white.opacity(0.14), in: Capsule())
     }
 }
 
@@ -210,12 +210,12 @@ struct Stage: View {
         }
     }
 
-    // 5: four tiles are dealt, one by one
+    // 5: the dealer's hand, as it's dealt: four tiles, four, four, then two (the nearest are drawn last, in front)
     var hand: some View {
         ZStack {
-            ForEach(0..<4, id: \.self) { i in
-                let after = 0.2 + Double(i) * 0.16
-                image("hand_\(i)", 124, 47.7).modifier(Part(on: s.step == 4, x: 54, fade: .easeOut(duration: 0.25).delay(after), move: Stage.curve(0.2, 0.9, 0.3, 1, 0.6, after: after)))
+            ForEach([3, 2, 1, 0], id: \.self) { i in
+                let after = 0.15 + Double(i) * 0.34
+                image("hand_\(i)", 150, 85.2).modifier(Part(on: s.step == 4, y: -16, fade: .easeOut(duration: 0.22).delay(after), move: Stage.curve(0.2, 0.9, 0.3, 1, 0.5, after: after)))
             }
         }
     }
