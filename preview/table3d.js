@@ -51,21 +51,29 @@ new MutationObserver((list) => {
 }).observe(table.fixed, { childList: true, subtree: true });
 
 /* ── the iPhone app: roll the dice again by tapping the table or shaking the phone, and tip it to slide the starting screen's
-   tiles. (Not the website: it would have to ask for permission. ?motion: there too, to try it out) ── */
+   tiles. (Not the website: it would have to ask for permission. ?motion: there too, to try it out.) On the website, tapping the
+   dice once they've landed rolls them again; nothing says so ── */
 const APP = NATIVE || Q.has('motion');
-let rollDice = null, counting = null;
+let rollDice = null, landed = null, counting = null;   // (landed: where the dice lie on the screen, once they've come to rest)
 const rolling = () => !inStart() && STEPS[state.step].tl === 'roll';
 motion.wanted = () => APP && !document.hidden && (inStart() || rolling());
 const knock = (hard) => { if (HAPTICS) HAPTICS.impact({ style: hard > 9 ? 'HEAVY' : hard > 5.5 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); };   // (felt as things bump)
+const flatDice = () => svg.querySelector('[data-k="sum"]') ? [...svg.querySelectorAll('[data-k="d0"], [data-k="d1"], [data-k="d2"]')].map((d) => { const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; }) : [];
+function onDice(e) {
+  const D = landed ? landed() : flatDice(); if (!D.length) return false;
+  const pad = Math.max(24, D[0][2] * .75), X = D.map((d) => d[0]), Y = D.map((d) => d[1]);   // (anywhere on the three of them, or just beside: they're small on a phone)
+  return e.clientX > Math.min(...X) - pad && e.clientX < Math.max(...X) + pad && e.clientY > Math.min(...Y) - pad && e.clientY < Math.max(...Y) + pad;
+}
+visual.addEventListener('click', (e) => {
+  if (!rolling() || e.target.closest('button, .setting, .here')) return;
+  const b = svg.getBoundingClientRect();
+  if (APP ? e.clientX < b.left + b.width * .12 || e.clientX > b.right - b.width * .12 || e.clientY < b.top + b.height * .1 || e.clientY > b.bottom - b.height * .12 : !onDice(e)) return;
+  haptic();
+  if (rollDice && (APP || !REDUCED)) return rollDice();
+  const was = total(); state.dice = [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6)); save(); render(); countTo(was); picture(state.step, 'glide');
+});
+document.addEventListener('click', (e) => { if (e.target.closest('[data-act="total"]')) clearInterval(counting); }, true);
 if (APP) {
-  visual.addEventListener('click', (e) => {
-    if (!rolling() || e.target.closest('button, .setting, .here')) return;
-    const b = svg.getBoundingClientRect(); if (e.clientX < b.left + b.width * .12 || e.clientX > b.right - b.width * .12 || e.clientY < b.top + b.height * .1 || e.clientY > b.bottom - b.height * .12) return;
-    haptic();
-    if (rollDice) return rollDice();
-    const was = total(); state.dice = [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6)); save(); render(); countTo(was); picture(state.step, 'glide');
-  });
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-act="total"]')) clearInterval(counting); }, true);
   // the hint, small, under the total on the table
   const place = table.place; table.place = function (markup, ...a) {
     return place.call(this, markup.replace(/(<g data-k="sum"[\s\S]*?<\/text>)/, (g) => `${g}<text class="reroll" x="0" y="17" text-anchor="middle">Tap or shake to reroll</text>`), ...a); };
@@ -944,7 +952,11 @@ async function start(mine) {
     throwing = { t: 0, dur: 420, s: 1, r: { rec, top: got }, dice: got };
     const was = total(); state.dice = [...got]; save(); render(); countTo(was); picture(state.step, 'redo'); haptic(true); setTimeout(nudge, 900); wake();
   }
-  motion.shaken = () => shake(false); rollDice = () => shake(true); undo.push(() => { motion.shaken = rollDice = null; if (cup) { cup.w.free(); cup = null; } });
+  motion.shaken = () => shake(false); rollDice = () => shake(true);
+  landed = () => { if (cup || !throwing || throwing.off || throwing.t < throwing.dur) return [];
+    const r = canvas.getBoundingClientRect(), at = (x, y, z) => { v3a.set(x, y, z).project(camera); return [r.left + (v3a.x + 1) / 2 * r.width, r.top + (1 - v3a.y) / 2 * r.height]; };
+    return dice3.map(({ position: p }) => { const [x, y] = at(p.x, p.y, p.z); return [x, y, Math.abs(at(p.x + DS, p.y, p.z)[0] - x)]; }); };
+  undo.push(() => { motion.shaken = rollDice = landed = null; if (cup) { cup.w.free(); cup = null; } });
   function moveDice(ms) {
     if (cup) { stepCup(ms); return true; }
     const w = throwing; if (!w) return false;
