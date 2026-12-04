@@ -18,11 +18,13 @@
 body { min-height: 100dvh; background: #a9b3ab; font: 400 15px/20px var(--sans); color: #fff; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; transition: background .3s; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(110% 60% at 10% 0, #5d9a82, transparent 70%), radial-gradient(110% 70% at 100% 70%, #2b6a53, transparent 70%), #1d4c3c; }   /* (a lock screen's picture) */
 main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(361px, 100%), 361px)); justify-content: center; gap: 32px; padding: calc(24px + env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom)); }
-.island { display: flex; align-items: center; justify-content: space-between; width: 240px; height: 37px; margin: 0 auto 12px; padding: 0 8px 0 4px; border-radius: 19px; background: #000; font: 600 14px/18px var(--sans); color: #8fd9b6; }
-.island b { width: 48px; text-align: center; font: 600 15px/18px var(--sans); color: #fff; } .island b span { opacity: .55; }
+.island { --ink: #fff; display: flex; align-items: center; justify-content: space-between; width: 240px; height: 37px; margin: 0 auto 12px; padding: 0 8px 0 4px; border-radius: 19px; background: #000; font: 600 14px/18px var(--sans); color: #8fd9b6; }
+.island [contenteditable]:hover { box-shadow: 0 0 0 3px rgba(255, 255, 255, .16); } .island [contenteditable]:focus { box-shadow: 0 0 0 3px rgba(255, 255, 255, .3); }
+.island b { width: 48px; white-space: nowrap; overflow: hidden; text-align: center; font: 600 15px/18px var(--sans); color: #fff; } .island b span { opacity: .55; }
 .island em { width: 56px; font: 600 11.5px/13px var(--sans); text-align: center; text-wrap: balance; max-height: 27px; overflow: hidden; }   /* (there's room for about this much beside the camera: a title goes on two lines) */
 [contenteditable] { border-radius: 6px; outline: 0; cursor: text; transition: box-shadow .15s; -webkit-user-select: text; user-select: text; } [contenteditable]:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 8%, transparent); } [contenteditable]:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 14%, transparent); }
 .next[contenteditable] { border-radius: 15px; cursor: text; }
+.over[data-over=island] { margin: -4px 0 12px; text-align: center; }
 .over { margin: 8px 0 0 14px; font: 500 13px/18px var(--sans); }
 .tools { display: flex; gap: 8px; justify-content: center; grid-column: 1 / -1; } .tools button { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: rgba(255, 255, 255, .18); color: #fff; font: 500 14px/18px var(--sans); cursor: pointer; } .tools button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* the card: 361 wide, as on the lock screen, and under its 160 limit */
@@ -65,27 +67,38 @@ let pick = STYLES.findIndex((s) => s.name.toLowerCase() === location.hash.slice(
 nav.innerHTML = STYLES.map((s, i) => `<button type="button" role="radio" data-i="${i}"><i style="background: ${s.card}"></i>${s.name}</button>`).join('');
 // the words, as you've changed them (kept on this device)
 const WORDS = 'mahjong-setup:la-words', mine = (() => { try { return JSON.parse(localStorage.getItem(WORDS)) || {}; } catch (e) { return {}; } })();
-const said = (i, k) => mine[i + k] ?? { t: STEPS[i][0], s: STEPS[i][1], b: i === 7 ? 'Next hand' : 'Next' }[k];
-const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), field = (i, k) => `contenteditable="plaintext-only" spellcheck="true" data-f="${i + k}" aria-label="${{ t: 'Title', s: 'Words', b: 'Button' }[k]}, step ${i + 1}"`;
+const said = (i, k) => mine[i + k] ?? { l: `${i + 1}/8`, i: mine[i + 't'] ?? STEPS[i][0], t: STEPS[i][0], s: STEPS[i][1], b: i === 7 ? 'Next hand' : 'Next' }[k];
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), field = (i, k) => `contenteditable="plaintext-only" spellcheck="true" data-f="${i + k}" aria-label="${{ t: 'Title', s: 'Words', b: 'Button', l: 'Dynamic Island, left', i: 'Dynamic Island, right' }[k]}, step ${i + 1}"`;
+const left = (i) => esc(said(i, 'l')).replace(/\/.*/, '<span>$&</span>');   // (the “/8” is fainter)
 function draw() {
   main.innerHTML = STEPS.map((_, i) => { const n = i + 1;
-    return `<section><div class="island"><b>${n}<span>/8</span></b><em>${esc(said(i, 't'))}</em></div><div class="card"><div class="pic ${n === 2 || n === 5 || n === 6 ? 'small' : ''}">${n > 6 ? `<div class="seats">${(n === 8 ? '北東南西' : '東南西北').split('').map((w) => `<span${w === '東' ? ' class="on"' : ''}>${w}</span>`).join('')}</div>` : `<img data-n="${n}" alt="">`}</div><div class="in"><div class="title" ${field(i, 't')}>${esc(said(i, 't'))}</div><p class="say" ${field(i, 's')}>${esc(said(i, 's'))}</p><span class="next" ${field(i, 'b')}>${esc(said(i, 'b'))}</span></div></div><p class="over" hidden>Too long to fit on the lock screen</p></section>`; }).join('')
+    return `<section><div class="island"><b ${field(i, 'l')}>${left(i)}</b><em ${field(i, 'i')}>${esc(said(i, 'i'))}</em></div><p class="over" data-over="island" hidden>Too long to fit in the Dynamic Island</p><div class="card"><div class="pic ${n === 2 || n === 5 || n === 6 ? 'small' : ''}">${n > 6 ? `<div class="seats">${(n === 8 ? '北東南西' : '東南西北').split('').map((w) => `<span${w === '東' ? ' class="on"' : ''}>${w}</span>`).join('')}</div>` : `<img data-n="${n}" alt="">`}</div><div class="in"><div class="title" ${field(i, 't')}>${esc(said(i, 't'))}</div><p class="say" ${field(i, 's')}>${esc(said(i, 's'))}</p><span class="next" ${field(i, 'b')}>${esc(said(i, 'b'))}</span></div></div><p class="over" data-over="card" hidden>Too long to fit on the lock screen</p></section>`; }).join('')
     + '<div class="tools"><button type="button" data-do="copy">Copy all the text</button><button type="button" data-do="reset">Undo my changes</button></div>';
   check();
 }
 // (the lock screen gives it 160 points at most)
-const check = () => document.querySelectorAll('section').forEach((s) => { s.querySelector('.over').hidden = s.querySelector('.card').offsetHeight <= 160; });
+const check = () => document.querySelectorAll('section').forEach((s) => {
+  const [b, em] = s.querySelector('.island').children;
+  s.querySelector('[data-over=card]').hidden = s.querySelector('.card').offsetHeight <= 160;
+  s.querySelector('[data-over=island]').hidden = em.scrollHeight <= 28 && em.scrollWidth <= em.clientWidth + 1 && b.scrollWidth <= b.clientWidth + 1;
+});
 main.addEventListener('input', (e) => {
   const f = e.target.dataset.f; if (!f) return;
   mine[f] = e.target.textContent; localStorage.setItem(WORDS, JSON.stringify(mine));
-  if (f.endsWith('t')) e.target.closest('section').querySelector('.island em').textContent = mine[f];
+  if (f.endsWith('t')) e.target.closest('section').querySelector('.island em').textContent = said(parseInt(f), 'i');   // (the island says the title too, until it's given words of its own)
   check();
+});
+// (the island's words, emptied, go back to the step's number and title)
+main.addEventListener('focusout', (e) => {
+  const f = e.target.dataset.f, k = f && f.slice(-1); if (k !== 'l' && k !== 'i') return;
+  if (!(mine[f] ?? 'x').trim()) { delete mine[f]; localStorage.setItem(WORDS, JSON.stringify(mine)); }
+  e.target.innerHTML = k === 'l' ? left(parseInt(f)) : esc(said(parseInt(f), 'i')); e.target.scrollTop = e.target.scrollLeft = 0; check();
 });
 main.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.f) { e.preventDefault(); e.target.blur(); } });
 main.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-do]'); if (!b) return;
   if (b.dataset.do === 'reset') { for (const k in mine) delete mine[k]; localStorage.removeItem(WORDS); draw(); show(); return; }
-  const text = STEPS.map((_, i) => `${i + 1}. ${said(i, 't')}\n${said(i, 's')}\n[${said(i, 'b')}]`).join('\n\n'), was = b.textContent;
+  const text = STEPS.map((_, i) => `${i + 1}. ${said(i, 't')}\n${said(i, 's')}\n[${said(i, 'b')}]\nDynamic Island: ${said(i, 'l')} | ${said(i, 'i')}`).join('\n\n'), was = b.textContent;
   try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch (err) { b.textContent = 'Couldn’t copy'; } setTimeout(() => { b.textContent = was; }, 1600);
 });
 draw();
