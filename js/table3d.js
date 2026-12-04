@@ -260,7 +260,7 @@ async function start(mine) {
   let fromAbove = false;   // (the view picked in Settings, for once past the starting screen; kept on this device)
   try { fromAbove = localStorage.getItem(VIEW) === 'above'; } catch (e) { /* (not kept) */ }
   const home = () => fromAbove ? 0 : 1;
-  // the starting screen in the tilted view (lean: 0 to 1): tipped about the edge of the heap nearest the words, which stays put
+  // the starting screen in the tilted view (lean: 0 to 1): tipped about the edge of the heap nearest the words, which stays put, and closer in (the tiles further off look smaller)
   const TIP = 0.86, pivot = new THREE.Vector3(); let lean = opening && !fromAbove ? 1 : 0, tipping = null;
   const v3a = new THREE.Vector3(), v3b = new THREE.Vector3(), box = { w: 0, h: 0, top: 0, k0: 1, cx: 0, cy: 0 };
   const aim = (pos, pitch) => { camera.position.copy(pos); camera.rotation.set(-pitch, 0, 0); camera.updateMatrixWorld(true); };
@@ -294,7 +294,7 @@ async function start(mine) {
       const edge = 4.9 * near, side = innerWidth > innerHeight; pivot.set(side ? edge : 0, TT, side ? 0 : edge);   // (the middle of the table, once the view's drawn back)
       pos.lerp(v3b.set(cx, TT + H * Math.sin(TIP), pivot.z + H * Math.cos(TIP)), lean); pitch = mixN(DOWN, TIP, lean); aim(pos, pitch);
       const P = tangent(pivot), O = tangent(ANCHOR);
-      f = k * P[2]; ax = mx + (pivot.x - (side ? .5 * lean * near : 0)) * k + f * (O[0] - P[0]); ay = my + pivot.z * k - f * (O[1] - P[1]);
+      f = k * P[2] * (1 + (side ? .25 : .45) * lean * near); ax = mx + (pivot.x - (side ? .4 * lean * near : 0)) * k + f * (O[0] - P[0]); ay = my + pivot.z * k - f * (O[1] - P[1]);
     }
     if (seat > 0) {
       // your seat: as big as fits between the players' names
