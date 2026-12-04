@@ -61,7 +61,7 @@ const STEPS = [
   ['Start playing', 'The dealer discards first', 'Play'], ['Next hand', 'Hand 2 is on. The dealer is on your right', 'Hand 2'],
 ];
 const main = document.querySelector('main'), nav = document.querySelector('nav');
-let pick = Math.max(0, STYLES.findIndex((s) => s.name.toLowerCase() === location.hash.slice(1)));
+let pick = STYLES.findIndex((s) => s.name.toLowerCase() === location.hash.slice(1)); if (pick < 0) pick = 3;   // (Forest)
 nav.innerHTML = STYLES.map((s, i) => `<button type="button" role="radio" data-i="${i}"><i style="background: ${s.card}"></i>${s.name}</button>`).join('');
 // the words, as you've changed them (kept on this device)
 const WORDS = 'mahjong-setup:la-words', mine = (() => { try { return JSON.parse(localStorage.getItem(WORDS)) || {}; } catch (e) { return {}; } })();
@@ -92,7 +92,7 @@ draw();
 function show() {
   const s = STYLES[pick];
   for (const k of ['card', 'ink', 'soft', 'btn', 'on', 'ring', 'hot', 'hotink']) if (s[k]) document.documentElement.style.setProperty('--' + k, s[k]); else document.documentElement.style.removeProperty('--' + k);
-  for (const im of document.querySelectorAll('img')) im.src = `steps/${im.dataset.n}${s.dark && /[34]/.test(im.dataset.n) ? '-dark' : ''}.png?3`;
+  for (const im of document.querySelectorAll('img')) im.src = `steps/${im.dataset.n}${s.dark && /[34]/.test(im.dataset.n) ? '-dark' : ''}.png?5`;
   [...nav.children].forEach((b, i) => b.setAttribute('aria-checked', String(i === pick)));
   history.replaceState(null, '', location.pathname + location.search + '#' + s.name.toLowerCase());
 }
