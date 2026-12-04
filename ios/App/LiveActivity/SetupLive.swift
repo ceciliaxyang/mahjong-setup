@@ -15,7 +15,8 @@ extension Color {
 }
 
 extension SetupAttributes.ContentState {
-    var title: String { ["Build the wall", "Roll the dice", "Find the wall", "Break the wall", "Deal", "Swap flowers", "Start playing", "Next hand"][step] }
+    var asking: Bool { step == 7 && winner == nil }   // who won?
+    var title: String { asking ? "Who won?" : ["Build the wall", "Roll the dice", "Find the wall", "Break the wall", "Deal", "Swap flowers", "Start playing", "Next hand"][step] }
     var short: String { ["Build wall", "Roll dice", "Find wall", "Break wall", "Deal", "Swap flowers", "Play game", "Next hand"][step] }
     var words: String {
         switch step {
@@ -27,7 +28,6 @@ extension SetupAttributes.ContentState {
         case 5: return "Replace them from where the wall was broken"
         case 6: return "Dealer discards first, then go counter-clockwise"
         default:
-            guard winner != nil else { return "Who won? That decides who deals next" }
             return "Hand \(hand + 1) is on. " + ["You’re the dealer", "The dealer is on your right", "The dealer is across from you", "The dealer is on your left"][nextDealer]
         }
     }
@@ -85,18 +85,25 @@ struct Words: View {
         VStack(alignment: .leading, spacing: tight ? 5 : 8) {
             VStack(alignment: .leading, spacing: tight ? 0 : 2) {
                 Text(s.title).font(.custom("InstrumentSerif-Regular", fixedSize: tight ? 21 : 23)).kerning(-0.28)
-                Text(s.words).font(.system(size: tight ? 13 : 14)).foregroundStyle(Color.ink.opacity(0.7)).lineLimit(2).minimumScaleFactor(0.85)
-                    .fixedSize(horizontal: false, vertical: true)
+                if !s.asking { Text(s.words).font(.system(size: tight ? 13 : 14)).foregroundStyle(Color.ink.opacity(0.7)).lineLimit(2).minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true) }
             }
             .foregroundStyle(Color.ink)
             .contentTransition(.opacity)
-            if s.canGoOn { Button(intent: NextStep()) { pill }.buttonStyle(.plain) } else { pill }   // (who won is picked in the app: tapping opens it)
+            if s.asking {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) { who("Dealer", "you"); who("No one", "draw") }
+                    who("Someone else", "other", wide: true)
+                }
+                .fixedSize()
+            } else { Button(intent: NextStep()) { pill(s.button) }.buttonStyle(.plain) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-    var pill: some View {
-        Text(s.button).font(.system(size: 14, weight: .medium)).foregroundStyle(Color.card)
-            .padding(.horizontal, 14).frame(height: tight ? 27 : 30).background(Color.ink, in: Capsule())
+    func who(_ name: String, _ winner: String, wide: Bool = false) -> some View { Button(intent: PickWinner(winner)) { pill(name, wide: wide) }.buttonStyle(.plain) }
+    func pill(_ name: String, wide: Bool = false) -> some View {
+        Text(name).font(.system(size: 14, weight: .medium)).foregroundStyle(Color.card).lineLimit(1)
+            .padding(.horizontal, 14).frame(maxWidth: wide ? .infinity : nil).frame(height: tight ? 27 : 30).background(Color.ink, in: Capsule())
     }
 }
 

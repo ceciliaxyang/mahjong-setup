@@ -556,12 +556,12 @@ if (resuming) {
   setTimeout(() => app.classList.remove('instant'), 100);   // (a timer, not a frame: frames wait while a page is hidden)
   picture(state.step); stayAwake();
 } else { render(); intro(); }
-// (the iPhone app: Next tapped on the lock screen while the app was away, so the page goes to that step too)
+// (the iPhone app: a button tapped on the lock screen while the app was away, so the page goes to that step too)
 if (PHONE) {
   window.fromPhone = (s) => {
     if (starting()) return false;
     const i = STEPS.findIndex(x => x.tl === ALL_STEPS[s.step].tl);
-    if (i < 0 || (i === state.step && s.hand === state.hand)) return true;
+    if (i < 0 || (i === state.step && s.hand === state.hand && (s.winner || null) === state.winner)) return true;
     Object.assign(state, { step: i, hand: s.hand, dealerSeat: s.dealer, winner: s.winner || null, prev: s.prev || null });
     openTimers.forEach(clearTimeout); openTimers = []; opening = 0; shut = false; handOpen = false;
     save(); render(); picture(i);
