@@ -30,7 +30,7 @@ function fadeLabel(label, old) {
   const now = performance.now(), was = lit.get(label) || {}, col = (c) => [c.getAttribute('fill').replace(/^rgba\(223.*/, 'var(--bg)'), c.nextElementSibling.getAttribute('fill')];   // (only an outline when it isn't their turn: index.html)
   const is = { ...was, to: col(b) };
   if (is.to[0] !== col(a)[0]) { is.from = col(a); is.t = now; }
-  if (is.from && now - is.t < FADE) [b, b.nextElementSibling].forEach((n, i) => { n.animate({ fill: [is.from[i], is.to[i]], ...(i ? {} : { stroke: [is.from, is.to].map(([f]) => f === 'var(--bg)' ? 'rgba(207, 203, 193, .5)' : f) }) }, { duration: FADE, easing: 'ease-in-out' }).currentTime = now - is.t; });
+  if (is.from && now - is.t < FADE) [b, b.nextElementSibling].forEach((n, i) => { n.animate({ fill: [is.from[i], is.to[i]], ...(i ? {} : { stroke: [is.from, is.to].map(([f]) => f === 'var(--bg)' ? 'rgba(207, 203, 193, .35)' : f) }) }, { duration: FADE, easing: 'ease-in-out' }).currentTime = now - is.t; });
   const ring = old.querySelector('.pulse'), next = label.querySelector('.pulse');
   if (next && !ring) { is.ring = now; next.animate({ fillOpacity: [0, 1] }, { duration: FADE }); }
   if (ring && !next) {

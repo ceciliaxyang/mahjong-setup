@@ -65,8 +65,8 @@
 /* the players' names can lie over tiles: the page's colour shows round the words, and the circles aren't see-through */
 .gl3 #table .fixed .edge, .gl3 #table .fixed .edge tspan { fill: var(--bg); stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
 /* the winds' circles: a faint line, so they don't look like buttons (those are filled); solid red on a player's turn */
-#table .fixed .lbl circle:not(.pulse) { stroke: var(--red); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-#table .fixed .lbl circle[fill^="rgba(223"] { fill: var(--bg); stroke: rgba(207, 203, 193, .5); }
+#table .fixed .lbl circle:not(.pulse) { stroke: var(--red); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+#table .fixed .lbl circle[fill^="rgba(223"] { fill: var(--bg); stroke: rgba(207, 203, 193, .35); }
 /* Settings: a gear that matches the pause button (its size, colours and right edge), top right, level with West's circle on a phone; and a small card under it */
 .setting { position: absolute; z-index: 20; top: calc(22px + env(safe-area-inset-top)); right: 19px; transition: opacity .3s var(--ease), visibility .3s; }
 /* (on the starting screen it can have tiles under it: frosted, like its card) */
@@ -159,6 +159,6 @@
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=5"></script>
 <script>window.OPENED = performance.now();</script>
-<script type="module" src="js/table3d.js?v=8"></script>
+<script type="module" src="js/table3d.js?v=9"></script>
 </body>
 </html>
