@@ -271,8 +271,7 @@ function extra(i) {
 // a step's words and its inputs; on the next hand, who won comes first
 const say = (i, again = false) => STEPS[i].winner
   ? `${extra(i)}${state.winner ? `<p class="after aside">${STEPS[i].byWinner[state.winner]}</p>` : ''}` +   // (nothing under the choice until someone's picked)
-    // (on a phone Start the next hand floats at the bottom instead: render, #next-fab; on desktop it's here, in the card: style.css)
-    (again ? `<button class="next-step again in-card" data-act="newHand"${state.winner ? '' : ' disabled'}>Start the next hand</button>` : '')
+    (again ? `<button class="next-step again" data-act="newHand"${state.winner ? '' : ' disabled'}>Start the next hand</button>` : '')
   : `<p>${stepText(i)}</p>${STEPS[i].note ? `<p class="aside"><b>Note:</b> ${STEPS[i].note}</p>` : ''}${extra(i)}` +
     (again ? '<button class="next-step" data-act="next">Next step</button>' : '');   // in the step list: on to the next step
 // a step's words, as they read in this hand (after the first, some steps already know who deals)
@@ -344,16 +343,6 @@ function render() {
     }
     full.inert = !on;
   });
-  // Start the next hand: a floating button in the lower right while the last step is open (off, grey, until someone's
-  // picked under Who won?)
-  let fab = $('#next-fab');
-  if (!fab) {
-    fab = document.createElement('button'); fab.id = 'next-fab'; fab.className = 'next-fab'; fab.dataset.act = 'newHand';
-    fab.textContent = 'Start the next hand'; $('.panel').appendChild(fab);
-  }
-  const showFab = !opening && !shut && step === last && view === 0;
-  fab.classList.toggle('shown', showFab); fab.disabled = !state.winner;
-  fab.tabIndex = showFab ? 0 : -1; fab.setAttribute('aria-hidden', String(!showFab));
   if (view === 0 && was && was !== next && next.classList.contains('on') && !REDUCED && !resumed) glide(next, y0);
   // and once it has finished opening, check it's at the top of the list: measured as it settles, so a card that's still growing isn't taken for its final size
   // (scrolled by hand, up and down only: scrollIntoView could also push the panel sideways on iPhone)
@@ -370,7 +359,10 @@ function render() {
       const v = $('.visual').getBoundingClientRect(), t = tl.getBoundingClientRect();
       const base = !page ? t.top : v.right > t.left + 1 ? v.bottom : 0;
       const top = row.getBoundingClientRect().top - base + sc.scrollTop;
-      const to = Math.max(0, Math.min(top - 32, sc.scrollHeight - sc.clientHeight));
+      // (a short screen: once who won is picked, far enough for Start the next hand to show whole)
+      const go = state.winner && row.querySelector('.next-step.again');
+      const low = go ? go.getBoundingClientRect().bottom + 16 - (page ? innerHeight : Math.min(t.bottom, innerHeight)) + sc.scrollTop : 0;
+      const to = Math.max(0, Math.min(Math.max(top - 32, low), sc.scrollHeight - sc.clientHeight));
       if (Math.abs(to - sc.scrollTop) > 1) sc.scrollTo({ top: to, behavior: resumed ? 'instant' : 'smooth' });
       // (only when it has moved sideways: setting it at all would stop the smooth scroll above)
       if ($('.panel').scrollLeft) $('.panel').scrollLeft = 0;

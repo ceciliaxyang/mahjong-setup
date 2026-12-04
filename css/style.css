@@ -197,18 +197,6 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
 /* Start the next hand: Next step's pill, a little larger and in the main red */
 .next-step.again { padding: 12px 20px; font-size: 16px; line-height: 20px; background: var(--red); }
 .next-step.again:disabled { opacity: 1; background: #e4e2dc; color: #a19d94; }   /* (off until someone's picked under Who won?: grey, not a faded red) */
-/* Start the next hand: floats in the lower right of the steps while the last step is open, clear of Safari's bar */
-.next-fab { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: calc(16px + env(safe-area-inset-bottom) + var(--under, 0px)); z-index: 4;
-            padding: 14px 22px; border-radius: 999px; background: var(--red); color: #fff; font-size: 16px; line-height: 20px; font-weight: 500;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .08);
-            opacity: 0; transform: translateY(14px) scale(.96); pointer-events: none;
-            transition: opacity .3s var(--ease), transform .45s var(--spring), background-color .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease); }
-.next-fab.shown { opacity: 1; transform: none; pointer-events: auto; }
-/* the phone has it floating at the bottom; desktop keeps it in the last card (app.js say), as before */
-@media (max-width: 859px), (orientation: portrait) { .next-step.again.in-card { display: none; } }
-@media (min-width: 860px) and (orientation: landscape) { .next-fab { display: none; } }
-.next-fab:active { transform: scale(.97); }
-.next-fab:disabled { background: #e4e2dc; color: #a19d94; box-shadow: 0 2px 8px rgba(0, 0, 0, .04); pointer-events: none; }   /* (until someone's picked under Who won?) */
 /* from the second hand on, the hand's row at the top of the timeline (app.js handRow): a step row with the dealer's 東
    (outlined in red) for its number, "Hand 2" over its title as Up next is, and the line running on from it. It opens
    like a step. Coming in with a new hand, it grows open (.shown) */
@@ -496,9 +484,6 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
   .pane { padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
   #timeline { display: block; padding-top: 20px; padding-bottom: 40px; }   /* (room above the first step's card, clear of the screen's top edge) */
   #timeline > .note-slot, #timeline > .tl { margin: 0; }
-  /* Start the next hand in the last card, as on desktop (there's no room under the steps for it to float) */
-  .next-fab { display: none; }
-  .next-step.again.in-card { display: inline-flex; }
   /* the starting screen, as Figma's Mobile landscape · 0 Start (852 × 393): the heap close up (1110 square, its middle
      42 left of the screen's edge), cut off at 470 across, and the name, line and Get started in a 393-wide column
      from 410 across, its middle 20 below the screen's */
@@ -527,7 +512,6 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
   html:not(.native) .panel { flex: none; overflow: visible; overflow-x: clip; }
   html:not(.native) .pane { flex: none; overflow: visible; }
   html:not(.native) #timeline { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  html:not(.native) .next-fab { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); }
   /* steps scrolled up fade out at the picture's edge (only once the page has been scrolled: app.js .scrolled) */
   html:not(.native) .pane.scrolled { -webkit-mask-image: none; mask-image: none; }
   html:not(.native) .app { --pich: calc(min(max(410px, min(100svh - 300px, 465px)), 87.2vw + 67px) + env(safe-area-inset-top)); }   /* (the picture's height upright: .visual.bare) */
