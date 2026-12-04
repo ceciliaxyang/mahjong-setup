@@ -3,7 +3,7 @@
 const FLOWERS_KEY = 'mahjong-setup:flowers', ALL_STEPS = [...STEPS];
 window.NO_FLOWERS = (() => { try { return localStorage.getItem(FLOWERS_KEY) === 'off'; } catch (e) { return false; } })();
 function setSteps() {
-  const short = (s) => ({ ...s, s: s.s.replace('18', '17'), text: s.text.replace('18 long', '17 long') });
+  const short = (s) => ({ ...s, s: s.s.replace('18', '17'), text: s.text.replace('18 tiles long', '17 tiles long') });
   STEPS.splice(0, STEPS.length, ...(window.NO_FLOWERS ? ALL_STEPS.filter((s) => s.tl !== 'flowers').map(short) : ALL_STEPS));
 }
 if (window.NO_FLOWERS) setSteps();

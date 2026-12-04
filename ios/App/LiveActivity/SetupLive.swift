@@ -20,13 +20,13 @@ extension SetupAttributes.ContentState {
     var short: String { ["Build wall", "Roll dice", "Find wall", "Break wall", "Deal", "Swap flowers", "Play game", "Next hand"][step] }
     var words: String {
         switch step {
-        case 0: return "Each player builds a wall \(flowers ? 18 : 17) long and 2 high"
+        case 0: return "Each player builds a wall \(flowers ? 18 : 17) tiles long and 2 high"
         case 1: return "The dealer rolls and adds up the numbers"
-        case 2: return "The dice total determines your wall"
-        case 3: return "Count individual tiles until you hit your dice total"
+        case 2: return "Count the walls counter-clockwise until you reach the dice total"
+        case 3: return "On that wall, count the same number of stacks to find the split"
         case 4: return "Dealer gets 14 tiles, everyone else gets 13"
-        case 5: return "Replace them from where the wall was broken"
-        case 6: return "Dealer discards first, then go counter-clockwise"
+        case 5: return "Put them face up and replace from where the wall was broken"
+        case 6: return "Dealer discards first, then players go counter-clockwise"
         default:
             return winner == "other" ? "The dealer moves to the right" : "The dealer stays the same"
         }
@@ -85,7 +85,7 @@ struct Words: View {
         VStack(alignment: .leading, spacing: tight ? 5 : 8) {
             VStack(alignment: .leading, spacing: tight ? 0 : 2) {
                 Text(s.title).font(.custom("InstrumentSerif-Regular", fixedSize: tight ? 21 : 23)).kerning(-0.28)
-                if !s.asking { Text(s.words).font(.system(size: tight ? 13 : 14)).foregroundStyle(Color.ink.opacity(0.64)).lineLimit(2).minimumScaleFactor(0.85)
+                if !s.asking { Text(s.words).font(.system(size: tight ? 13 : 14)).foregroundStyle(Color.ink.opacity(0.64)).lineLimit(3).minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true) }
             }
             .foregroundStyle(Color.ink)

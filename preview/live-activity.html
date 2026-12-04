@@ -95,15 +95,15 @@ const STYLES = [
   { name: 'Lacquer', dark: true, card: '#6d1d1a', ink: '#fdf6ea', soft: 'rgba(253, 246, 234, .74)', btn: '#fdf6ea', on: '#6d1d1a', ring: 'rgba(253, 246, 234, .34)', hot: '#fdf6ea', hotink: '#a3241f' },
 ];
 const STEPS = [   // title, words, Dynamic Island (and, for the variants: the step it's on, where the dealer sits, what it's for)
-  ['Build the wall', 'Each player builds a wall 18 long and 2 high', 'Build wall'],
+  ['Build the wall', 'Each player builds a wall 18 tiles long and 2 high', 'Build wall'],
   ['Roll the dice', 'The dealer rolls and adds up the numbers', 'Roll dice'],
-  ['Find the wall', 'The dice total determines your wall', 'Find wall'],
-  ['Break the wall', 'Count individual tiles until you hit your dice total', 'Break wall'],
+  ['Find the wall', 'Count the walls counter-clockwise until you reach the dice total', 'Find wall'],
+  ['Break the wall', 'On that wall, count the same number of stacks to find the split', 'Break wall'],
   ['Deal', 'Dealer gets 14 tiles, everyone else gets 13', 'Deal'],
-  ['Swap flowers', 'Replace them from where the wall was broken', 'Swap flowers'],
-  ['Start playing', 'Dealer discards first, then go counter-clockwise', 'Play game'],
+  ['Swap flowers', 'Put them face up and replace from where the wall was broken', 'Swap flowers'],
+  ['Start playing', 'Dealer discards first, then players go counter-clockwise', 'Play game'],
   ['Next hand', 'The dealer moves to the right', 'Next hand', 8, 1, 'Someone else won'],
-  ['Build the wall', 'Each player builds a wall 17 long and 2 high', 'Build wall', 1, 0, 'Without flowers'],
+  ['Build the wall', 'Each player builds a wall 17 tiles long and 2 high', 'Build wall', 1, 0, 'Without flowers'],
   ['Who won?', null, 'Next hand', 8, 0, 'Asking who won'],
   ['Next hand', 'The dealer stays the same', 'Next hand', 8, 0, 'The dealer or no one won'],
 ];

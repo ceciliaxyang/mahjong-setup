@@ -7,14 +7,14 @@ const SEATS = ['East', 'South', 'West', 'North'];   // counter-clockwise from th
 
 const STEPS = [
   { t: 'Build the wall', s: '18 stacks, 2 high, in a square', tl: 'build',
-    text: 'After shuffling, each player builds a wall 18 long and 2 high.' },
+    text: 'After shuffling, each player builds a wall 18 tiles long and 2 high.' },
   { t: 'Roll the dice', s: 'Three dice, added up', tl: 'roll', dice: true,
     text: 'Decide who deals: they’re East. The dealer rolls three dice and adds up the total.',
     // from the second hand on, the dealer is already decided by how the last hand ended
     later: { same: 'The dealer deals again. They roll three dice and add them up.',
-             new: 'The new dealer (East) rolls three dice and adds them up.' } },
+             new: 'The new dealer rolls three dice and adds them up.' } },
   { t: 'Find the wall', s: 'Count round from the dealer', tl: 'wall',
-    text: 'Count the players counter-clockwise, starting with the dealer as 1, until the count reaches the dice total.' },
+    text: 'Count the walls counter-clockwise, starting with the dealer’s as 1, until the count reaches the dice total.' },
   { t: 'Break the wall', s: 'Count stacks from the right end', tl: 'split',
     text: 'On that wall, count the same number of stacks from its right end, and split it there.' },
   { t: 'Deal', s: '2 stacks at a time: 14 and 13', tl: 'deal',
@@ -24,7 +24,7 @@ const STEPS = [
     text: 'If anyone has a flower, put it face up and replace it with a tile from where we first broke the wall.',
     note: 'You’ll do this anytime a flower is drawn during the game.' },
   { t: 'Start playing', s: 'The dealer discards first', tl: 'start',
-    text: 'The dealer discards first. Then turns go counter-clockwise: each player draws the next tile from the wall and discards one.' },
+    text: 'The dealer discards first, then turns go counter-clockwise. Each player draws the next tile from the wall and discards one.' },
   { t: 'Next hand', s: 'Who deals next', tl: 'next', winner: true,
     text: 'Depending on who won, the next dealer might change.',
     // the app shows just the case picked under “Who won?”
