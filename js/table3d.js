@@ -471,7 +471,7 @@ async function start(mine) {
   /* spilled from directly over the table, for real: each tile is let go high up over its own spot, turning a little, and the
      rest is physics. They're heavy: they hit on an edge, tip over, skid and knock into each other, but hardly bounce. You see
      the table at a slant, so they come in past the top of the screen, large, and get smaller as they fall away from you */
-  const DROP = 38, TOP = 0.88;
+  const DROP = 52, TOP = 0.88;
   function letGo(t) {
     t.shown = true; t.col.setEnabled(true);
     if (t.at < -1) { t.body.setTranslation(t.slot, true); return; }   // (out of sight: already lying there)
@@ -481,8 +481,15 @@ async function start(mine) {
     t.body.setTranslation({ x: t.slot.x, y: high, z: t.slot.z }, true);
     t.body.setRotation(tmpQ.setFromEuler(tmpE.set((rnd() - .5) * .9, 0, (rnd() - .5) * .9)).multiply(rnd() < .28 ? flat(t) : t.q), true);   // (about a quarter of them the other way up)
     t.body.setGravityScale(DROP / G, true); t.body.setAngularDamping(.6);
-    t.body.setLinvel({ x: (rnd() - .5) * .5, y: -3, z: (rnd() - .5) * .5 }, true);
+    t.body.setLinvel({ x: (rnd() - .5) * .5, y: -4, z: (rnd() - .5) * .5 }, true);
     t.body.setAngvel({ x: (rnd() - .5) * 4, y: (rnd() - .5) * 5, z: (rnd() - .5) * 4 }, true);
+  }
+  // once it's hit the table its weight keeps it there: it can tip over and skid a little, but not spring back up
+  function thud(t) {
+    const p = t.body.translation(); if (p.y > .5 || time < (t.tipped || 0)) return;
+    const v = t.body.linvel(); if (!t.hit && v.y < -2) return;
+    if (!t.hit) { t.hit = true; t.body.setAngularDamping(3); t.body.setLinearDamping(2.5); }
+    if (v.y > .15) t.body.setLinvel({ x: v.x * .8, y: .15, z: v.z * .8 }, true);
   }
   // one left standing on its side or end doesn't stay there (real tiles have rounded edges): it topples the way it's leaning
   function topple(t) {
@@ -510,7 +517,8 @@ async function start(mine) {
     for (const t of low) {
       const done = [...level.keys()], near = new Set(done.filter((o) => Math.min(by(t, o), Math.hypot(o.slot.x - t.slot.x, o.slot.z - t.slot.z)) < .58).map((o) => level.get(o)));
       let n = Math.max(0, ...done.filter((o) => on(t, o)).map((o) => level.get(o) + 1)); while (near.has(n)) n++;
-      level.set(t, n); t.hop = .32 + n * .4;
+      const room = tiles.every((o) => o === t || Math.min(by(t, o), Math.hypot(o.slot.x - t.slot.x, o.slot.z - t.slot.z)) > .58);
+      level.set(t, n); t.hop = room ? .1 : .3 + n * .27;   // (they're heavy: lifted no higher than it takes to turn, or to clear the ones beside it)
     }
     for (const t of low.reverse()) for (const o of tiles) if (o !== t && on(t, o)) o.turn = Math.max(o.turn, t.turn + .16);
   }
@@ -526,9 +534,9 @@ async function start(mine) {
   const smooth = (x) => x * x * x * (x * (x * 6 - 15) + 10), tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3();
   function stepAnim(t, dt) {
     const a = t.anim; a.t = Math.min(a.ms, a.t + dt * 1000);
-    const k = a.t / a.ms, e = smooth(Math.min(1, Math.max(0, (k - .14) / .72)));   // (up first, over, then down)
+    const k = a.t / a.ms, e = smooth(Math.min(1, Math.max(0, (k - .14) / .66))), d = 1 - Math.min(1, (1 - k) / .24);   // (up first, over, then dropped: it lands with its weight)
     tmpQ.copy(a.q0).slerp(a.to, e).multiply(tmpQ2.setFromAxisAngle(LONG, a.half * e));
-    tmpV.copy(a.from).lerp(t.slot, e); tmpV.y += a.hop * smooth(Math.min(1, k / .42)) * smooth(Math.min(1, (1 - k) / .42));
+    tmpV.copy(a.from).lerp(t.slot, e); tmpV.y += a.hop * smooth(Math.min(1, k / .46)) * (1 - d * d);
     t.body.setNextKinematicTranslation(tmpV); t.body.setNextKinematicRotation(tmpQ);
     if (k >= 1) t.anim = null;
   }
@@ -550,7 +558,7 @@ async function start(mine) {
       t.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
       t.body.setTranslation(t.slot, true); t.body.setRotation(flat(t), true);
       t.body.setEnabledTranslations(true, false, true, true); t.body.setEnabledRotations(false, true, false, true);
-      t.body.setLinearDamping(7); t.body.setAngularDamping(7); t.body.setLinvel({ x: 0, y: 0, z: 0 }, true); t.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      t.body.setLinearDamping(10); t.body.setAngularDamping(10); t.body.setLinvel({ x: 0, y: 0, z: 0 }, true); t.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       t.col.setFriction(0.15);
     }
   }
@@ -610,7 +618,7 @@ async function start(mine) {
       const c = Math.cos(h.a), n = Math.sin(h.a), x = h.cx + c * h.r, z = h.cz + n * h.r, vx = -n * h.r * w, vz = c * h.r * w;
       for (const t of tiles) {
         const q = t.body.translation(), dx = q.x - x, dz = q.z - z, far = Math.hypot(dx, dz) / h.palm; if (far > 1) continue;
-        const hold = press * Math.min(1, (1 - far) * 2.5) * Math.min(1, dt * 16), v = t.body.linvel(), g = t.body.angvel(), spin = ((t.i % 5) - 2) * .35 - w * .25;
+        const hold = press * Math.min(1, (1 - far) * 2.5) * Math.min(1, dt * 12), v = t.body.linvel(), g = t.body.angvel(), spin = ((t.i % 5) - 2) * .35 - w * .25;
         t.body.setLinvel({ x: v.x + (vx - v.x) * hold, y: 0, z: v.z + (vz - v.z) * hold }, true);
         t.body.setAngvel({ x: 0, y: g.y + (spin - g.y) * hold, z: 0 }, true);
       }
@@ -645,7 +653,7 @@ async function start(mine) {
     if (phase === 'throw' && !placed3 && time >= TURN) { placed3 = true; takePlaces(); }
     if (phase === 'throw') for (const t of tiles) {
       if (!t.shown && time >= t.at) letGo(t);
-      if (!placed3 && t.shown && t.at > -1) topple(t);
+      if (!placed3 && t.shown && t.at > -1) { thud(t); topple(t); }
       if (!t.down && time >= t.turn) turnOver(t, FLIP_MS, t.hop);
     }
     if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); }

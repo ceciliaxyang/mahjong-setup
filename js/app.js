@@ -226,8 +226,8 @@ function extra(i) {
   const tl = STEPS[i].tl;
   if (tl === 'roll')
     return `<div class="choose"><span class="clbl">Your total (optional)</span><div class="stepper">
-      <button data-act="total" data-arg="-1" aria-label="Lower" ${total() === 3 ? 'disabled' : ''}>−</button><output aria-live="polite">${total()}</output>
-      <button data-act="total" data-arg="1" aria-label="Higher" ${total() === 18 ? 'disabled' : ''}>+</button></div></div>`;
+      <button data-act="total" data-arg="-1" aria-label="Lower" ${total() === 3 ? 'disabled' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><output aria-live="polite">${total()}</output>
+      <button data-act="total" data-arg="1" aria-label="Higher" ${total() === 18 ? 'disabled' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h9M6 1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div></div>`;
   // the roll as three little dice (a loose heap, tipped a little), then where the count lands, the seat in red
   if (tl === 'wall') return `<div class="roll"><span class="mini-dice" aria-hidden="true">${state.dice.map(d => `<span class="die sm">${TABLE.diePips(d)}</span>`).join('')}</span>
     <span class="roll-t">${total()} lands on <span class="seat">${lands}</span></span></div>`;

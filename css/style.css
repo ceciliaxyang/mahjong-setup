@@ -171,6 +171,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
 /* a number to step up and down (the dice total) */
 .stepper { display: flex; align-items: center; background: var(--pill); border-radius: 32px; }
 .stepper button { width: 40px; height: 40px; font-size: 20px; line-height: 1; text-align: center; color: var(--text); border-radius: 50%; }
+.stepper button { display: grid; place-items: center; padding: 0; } .stepper button svg { display: block; width: 12px; height: 12px; pointer-events: none; }   /* (drawn, so they're in the middle of their circles: − and + as text sit a little off) */
 .stepper button:hover { background: var(--pill-hover); }
 .stepper button:disabled { opacity: .3; cursor: default; background: none; }
 .stepper output { min-width: 30px; text-align: center; font-size: 17px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
