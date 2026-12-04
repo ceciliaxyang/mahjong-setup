@@ -396,6 +396,9 @@ p.after { margin-top: 14px; }
                                                   font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: 0; color: #6c6c6c; white-space: nowrap; }
 .vrow .up i, .vrow .ttl i { display: inline-block; font-style: normal; }
 .vrow.wave .up i, .vrow.wave .ttl i { animation: undulate .6s cubic-bezier(.4, 0, .3, 1) calc(.8s + var(--k) * 40ms); }   /* (a beat after the picture stops) */
+/* the first time, when nobody's tapped a step yet: a soft ring swells out of the next one's circle twice, stops for a while, and comes back (app.js nudge) */
+.vrow.tap .dot::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--red); opacity: 0; animation: tapHere 7s cubic-bezier(.2, .6, .4, 1) infinite; }
+@keyframes tapHere { 0%, 20% { transform: scale(1); opacity: .42; } 19.9%, 39.9%, 100% { transform: scale(2); opacity: 0; } }
 @keyframes undulate { 0%, 100% { transform: none; } 40% { transform: translateY(-3px); } }
 
 /* the iPhone app (app.js NATIVE): like an app, not a page: nothing to select or press and hold for a menu, and no
@@ -611,6 +614,7 @@ p.after { margin-top: 14px; }
   .over .pop, .over .slide { animation: none; }
   .over .deal-arrow, .over .deal-arrow path { animation: none; stroke-dashoffset: 0; }
   .over .pulse { display: none; }
+  .vrow.tap .dot::after { animation: none; transform: scale(1.4); opacity: .2; }
   .vrow.wave .up i, .vrow.wave .ttl i { animation: none; }   /* (no wave: Up next is just there) */   /* (just there, still) */
 }
 

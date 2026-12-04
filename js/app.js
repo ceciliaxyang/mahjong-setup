@@ -80,6 +80,7 @@ function scrollToTop(el, ms = 480) {
   scrolling = requestAnimationFrame(step);
 }
 function act(name, arg) {
+  if (name === 'pick') learntTaps();
   if (starting()) { if (name === 'pick') begin(arg); return; }   // (the starting screen's steps: style.css)
   if (name in HAPTIC_ACTS && !(name === 'newHand' && !state.winner)) haptic(HAPTIC_ACTS[name]);   // (not for Start the next hand while it's off)
   openTimers.forEach(clearTimeout); openTimers = []; opening = 0; cancelAnimationFrame(scrolling);
@@ -143,7 +144,7 @@ function picture(i, how) {
   if (afterFlip || flipper) settleFlip();
   sizeLabels();
   document.querySelectorAll('#timeline .vrow.wave').forEach(r => r.classList.remove('wave'));   // (the up-next wave waits for this picture to end: nudge)
-  stopReshuffle();
+  stopPulse(); stopReshuffle();
   table.dealer = state.dealerSeat; table.laterHand = state.hand > 1;   // from the second hand on, the seats are known from the start
   table.noFlowers = !!window.NO_FLOWERS;   // (js/flowers.js)
   clearTimeout(fading); fading = null;
@@ -182,6 +183,15 @@ const UP_NEXT = letters('Up next').replace(' ', '&nbsp;');
 function nudge() {
   const row = $('#timeline .vrow.on + .vrow');
   if (row) row.classList.add('wave');
+  // the first time, on step 1: if nothing's been tapped a few seconds later, the next step's circle pulses until one is
+  if (row && state.step === 0 && !knowsTaps) pulsing = setTimeout(() => row.classList.add('tap'), 3500);
+}
+const TAPS_KEY = 'mahjong-setup:taps';
+let pulsing = null, knowsTaps = (() => { try { return !!localStorage.getItem(TAPS_KEY); } catch (e) { return false; } })();
+const stopPulse = () => { clearTimeout(pulsing); document.querySelectorAll('#timeline .vrow.tap').forEach(r => r.classList.remove('tap')); };
+function learntTaps() {   // (they've tapped a step: never shown again on this device)
+  stopPulse(); if (knowsTaps) return;
+  knowsTaps = true; try { localStorage.setItem(TAPS_KEY, '1'); } catch (e) { /* (not kept: until the page closes) */ }
 }
 function controls() {
   const b = $('#pp'), kind = !player ? 'play' : player.playing ? 'pause' : player.atEnd() ? 'replay' : 'play';
