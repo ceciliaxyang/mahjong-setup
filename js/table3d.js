@@ -94,7 +94,7 @@ const settings = (() => {
   const me = { view, above: null }, open = (on) => { menu.hidden = !on; gear.setAttribute('aria-expanded', String(on)); };
   const lit = () => flowers.setAttribute('aria-checked', String(!window.NO_FLOWERS));
   lit(); gear.addEventListener('click', () => open(menu.hidden));
-  flowers.addEventListener('click', () => { playFlowers(!!window.NO_FLOWERS); lit(); });
+  flowers.addEventListener('click', () => { document.querySelector('.app').classList.remove('arrive');   /* (the steps, written again, don't make their entrance again) */ playFlowers(!!window.NO_FLOWERS); lit(); });
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-above]'); if (b && me.above) me.above(b.dataset.above === '1'); });
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !box.contains(e.target)) open(false); });
   document.addEventListener('keydown', (e) => {
@@ -829,6 +829,7 @@ async function start(mine) {
     if (above === fromAbove) return;
     fromAbove = above; marked();
     try { localStorage.setItem(VIEW, above ? 'above' : 'tilted'); } catch (e) { /* (not kept) */ }
+    if (mode === 'start') return;   // (the starting screen keeps its own view: this is for the steps, from Get started on)
     const to = home();
     if (opening) opened();
     if (REDUCED) { seat = to; drop = null; } else drop = { t: 0, ms: 900, from: seat, to };
