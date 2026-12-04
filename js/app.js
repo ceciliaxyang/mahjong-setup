@@ -124,7 +124,7 @@ const table = new TABLE.TableView(svg);
 // the names' size, for Replay to match: style.css)
 // On desktop the steps' table also leaves room under it for the wall's caption (table.js: "18 across × 2 high"), which
 // hangs about 6 to 33 of the table's 368 units below it, growing with it: at least 36px between it and the bottom (--cb)
-const DESKTOP = matchMedia('(min-width: 860px) and (min-height: 521px), (min-width: 860px) and (orientation: portrait)');   // (not a big phone on its side: style.css)
+const DESKTOP = matchMedia('(min-width: 860px) and (min-height: 521px) and (orientation: landscape)');   // (not a big phone on its side: style.css)
 function captionRoom() {
   const v = $('.visual').getBoundingClientRect();
   if (!DESKTOP.matches || !v.height) return;
@@ -343,6 +343,7 @@ function render() {
       if ($('.panel').scrollLeft) $('.panel').scrollLeft = 0;
       if (tl.scrollLeft) tl.scrollLeft = 0;
     };
+    turned = show;
     // watch the cards while one opens and the last one closes (a card closing above it moves it up): each time any of
     // them changes size, check again once they've all held still a moment
     if (row) {
@@ -488,7 +489,10 @@ document.addEventListener('visibilitychange', () => { if (!starting()) stayAwake
 // stop mixing and glide into that step's picture, which then plays
 $('#go').addEventListener('click', () => begin(0));
 // where the starting screen's words go: over the steps on a phone held upright and on desktop, over the tiles on a phone held sideways
-const LEAD = matchMedia('(max-width: 859px) and (orientation: portrait), (min-width: 860px) and (min-height: 521px)');
+// the screen turned, or its window made upright or wide: the steps are laid out again, so the open one's brought back into view
+var turned;
+for (const m of [DESKTOP, matchMedia('(orientation: portrait)')]) m.addEventListener('change', () => setTimeout(() => { if (turned && !starting()) turned(); }, 350));
+const LEAD = matchMedia('(orientation: portrait), (min-width: 860px) and (min-height: 521px)');
 const placeCopy = () => (LEAD.matches ? $('#lead') : $('#intro')).appendChild($('.copy'));
 placeCopy(); LEAD.addEventListener('change', placeCopy);
 function begin(first) {

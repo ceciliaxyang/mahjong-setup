@@ -44,7 +44,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Klee+One:wght@600&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC%E7%A2%B0%E6%A7%93%E5%90%83%E4%B8%9C%E5%8F%91%E5%85%B0%E6%9D%A0%E8%90%AC">
 <!-- the starting screen's title and the step titles: Instrument Serif, as in Figma, and the counts and caption on the table -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
 <style>
 /* 3D on: the drawn tiles and dice are hidden (the words on the table stay) */
 .gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
@@ -57,11 +57,11 @@
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 @media (prefers-reduced-motion: reduce) { .app.arrive .copy > *, .app.arrive.start .tl { animation: none; } }
 /* where the words belong with the steps (app.js LEAD), they're not seen until they've been moved there */
-@media (max-width: 859px) and (orientation: portrait), (min-width: 860px) and (min-height: 521px) { .intro .copy { display: none; } }
+@media (orientation: portrait), (min-width: 860px) and (min-height: 521px) and (orientation: landscape) { .intro .copy { display: none; } }
 /* the tiles are never cut off by the picture's edge (on a phone only the screen's sides) */
 .visual { overflow: visible !important; }
 .gl3 .app.start .panel { background: none; }
-@media (max-width: 859px) { .visual { overflow: clip visible !important; } }
+@media (max-width: 859px), (orientation: portrait) { .visual { overflow: clip visible !important; } }
 /* the players' names can lie over tiles: the page's colour shows round the words, and the circles aren't see-through */
 .gl3 #table .fixed .edge, .gl3 #table .fixed .edge tspan { fill: var(--bg); stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
 /* the deal's arrow, lying flat on the table (table3d.js) */
@@ -76,7 +76,7 @@
 .gear { position: relative; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; color: var(--text); background: rgba(0, 0, 0, .06); border: 0; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gear::before { content: ""; position: absolute; inset: -6px; }   /* (easier to tap) */
 .gear:hover { background: rgba(0, 0, 0, .1); }
-@media not all and (min-width: 860px) and (min-height: 521px) { .app.start .gear { background: rgba(240, 239, 234, .72); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); } }
+@media not all and (min-width: 860px) and (min-height: 521px) and (orientation: landscape) { .app.start .gear { background: rgba(240, 239, 234, .72); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); } }
 .gear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .gear:focus-visible, .seg button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .set-menu { position: absolute; top: 40px; right: 0; width: 268px; padding: 16px; border-radius: 24px; background: rgba(255, 255, 255, .62); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: 0 12px 40px rgba(0, 0, 0, .14), inset 0 0 0 .5px rgba(255, 255, 255, .7);
@@ -108,7 +108,7 @@
 .seg button { width: 42px; height: 30px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 15px; background: none; color: #6c6c6c; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
 .seg button[aria-checked="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
 .seg svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
-@media (min-width: 860px) and (min-height: 521px) { .setting { position: fixed; top: 24px; right: 24px; } }
+@media (min-width: 860px) and (min-height: 521px) and (orientation: landscape) { .setting { position: fixed; top: 24px; right: 24px; } }
 @media (prefers-reduced-motion: reduce) { .app.arrive .setting { animation: none; } .set-menu, .set-menu[hidden], .set-menu > *, .set-menu[hidden] > *, .gear[aria-expanded] svg { transform: none; transition-property: opacity, visibility; } }
 @media (prefers-reduced-transparency: reduce) { .set-menu { background: #fff; } }
 </style>
@@ -166,8 +166,8 @@
 <script src="js/table.js?v=4"></script>
 <script src="js/anim.js"></script>
 <script src="js/shuffle.js"></script>
-<script src="js/app.js?v=13"></script>
+<script src="js/app.js?v=14"></script>
 <script>window.OPENED = performance.now();</script>
-<script type="module" src="js/table3d.js?v=23"></script>
+<script type="module" src="js/table3d.js?v=24"></script>
 </body>
 </html>

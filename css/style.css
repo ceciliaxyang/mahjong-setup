@@ -204,8 +204,8 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
             transition: opacity .3s var(--ease), transform .45s var(--spring), background-color .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease); }
 .next-fab.shown { opacity: 1; transform: none; pointer-events: auto; }
 /* the phone has it floating at the bottom; desktop keeps it in the last card (app.js say), as before */
-@media (max-width: 859px) { .next-step.again.in-card { display: none; } }
-@media (min-width: 860px) { .next-fab { display: none; } }
+@media (max-width: 859px), (orientation: portrait) { .next-step.again.in-card { display: none; } }
+@media (min-width: 860px) and (orientation: landscape) { .next-fab { display: none; } }
 .next-fab:active { transform: scale(.97); }
 .next-fab:disabled { background: #e4e2dc; color: #a19d94; box-shadow: 0 2px 8px rgba(0, 0, 0, .04); pointer-events: none; }   /* (until someone's picked under Who won?) */
 /* from the second hand on, the hand's row at the top of the timeline (app.js handRow): a step row with the dealer's 東
@@ -423,7 +423,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
 .dev .btn { width: 100%; }
 
 /* ═════════ desktop: picture on the left, steps on the right ═════════ */
-@media (min-width: 860px) {
+@media (min-width: 860px) and (orientation: landscape) {
   body { background: var(--beige); }
   .app { flex-direction: row; max-width: none; margin: 0; }   /* (the picture takes everything left of the steps, so the table stays in the middle of it) */
   /* on very wide windows the steps' layout stops growing at 1440 across, centred, with the page's beige either side,
@@ -517,7 +517,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
    and tabs as you scroll, as on any site. The picture stays put while they go by (sticky): at the top when upright,
    on the left when sideways. The starting screen doesn't scroll. (On desktop the step list scrolls on its own, as
    before: app.js scroller() tells which. Not in the iPhone app, which has no Safari bars and keeps the step list scrolling on its own) */
-@media (max-width: 859px), (orientation: landscape) and (max-height: 520px) {
+@media (max-width: 859px), (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
   html:not(.native), html:not(.native) body { height: auto; overflow: visible; }
   html:not(.native):has(.app.start), html:not(.native):has(.app.start) body { height: 100%; overflow: hidden; }
   html:not(.native) .app { height: auto; min-height: 100lvh; }
@@ -541,13 +541,17 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
   html:not(.native) .app.start .visual.bare { width: 100vw; }
   html:not(.native) .panel::before { top: 0; }
 }
-/* ═════════ iPad upright (and other wide upright screens under 860px) ═════════
+/* ═════════ iPad upright (and other wide upright screens) ═════════
    The phone's rules, without its 465px cap: the picture as big as it can be while the tallest step card (Roll the
    dice, about 172px at these widths, under 12px of space) still fits whole below it, and still never so big that
    North and South come within 16px of the sides */
-@media (min-width: 600px) and (max-width: 859px) and (orientation: portrait) {
-  .visual.bare { --pic: min(100svh - 260px, 87.2vw + 67px); }
-  html:not(.native) .app { --pich: calc(min(100svh - 260px, 87.2vw + 67px) + env(safe-area-inset-top)); }
+@media (min-width: 600px) and (orientation: portrait) {
+  .visual.bare { --pic: min(100svh - 260px, 87.2vw + 91px); }
+  .visual.bare > svg { top: calc(74px + env(safe-area-inset-top)); height: calc(100% - 119px - env(safe-area-inset-top)); }   /* (West's circle is bigger here: room for it above) */
+  .pane { padding-left: max(16px, (100% - 600px) / 2); padding-right: max(16px, (100% - 600px) / 2); }   /* (the steps in a column under the table) */
+  #timeline > .tl { left: 0; transition: left .6s var(--ease); }
+  .app.start #timeline > .tl { left: 120px; }   /* (starting: in line with the name above) */
+  html:not(.native) .app { --pich: calc(min(100svh - 260px, 87.2vw + 91px) + env(safe-area-inset-top)); }
   /* Replay as the players' names here (--lf, capped at 16px), level with East · Dealer's */
   .visual.bare .here .pp.word { font-size: var(--lf, 12px); }
   .visual.bare .here { bottom: 7px; }
@@ -562,7 +566,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
    the wall). Get started or a step starts its picture; the words fold away as the steps move up */
 .lead { display: none; }
 .app.instant, .app.instant * { transition: none !important; }   /* (picking up where you left off: app.js) */
-@media (max-width: 859px) and (orientation: portrait) {
+@media (orientation: portrait) {
   .app.start .visual.bare { height: calc(var(--pic) + env(safe-area-inset-top)); min-height: 0; }
   /* the heap's lowest tiles (171dvh down the drawing) about 30 above the picture's bottom edge, as in Figma */
   .app.start .visual.bare > svg { top: calc(var(--pic) + env(safe-area-inset-top) + 10px - 171dvh); }
@@ -589,7 +593,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
    steps' column (440 on the right, the margins on wide windows) holds the name, the line, Get started and the steps
    (fading), left-aligned with the steps' numbers, the group in the middle top to bottom; the heap fills the picture
    on its left, close up, running out past the window's left edge */
-@media (min-width: 860px) and (min-height: 521px) {
+@media (min-width: 860px) and (min-height: 521px) and (orientation: landscape) {
   .app.start { padding-left: max(0px, (100% - 1440px) / 2); padding-right: max(0px, (100% - 1440px) / 2); }
   .app.start .panel { width: 440px; }
   .app.start .visual.bare { overflow: visible; }   /* (the panel, after it and on beige, covers any tiles running under it) */

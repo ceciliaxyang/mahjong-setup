@@ -74,7 +74,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-act="tot
 if (APP) {
   // the hint, small, under the total on the table
   const place = table.place; table.place = function (markup, ...a) {
-    return place.call(this, markup.replace(/(<g data-k="sum"[\s\S]*?<\/text>)/, (g) => `${g}<text class="reroll" x="0" y="17" text-anchor="middle">Tap or shake to reroll</text>`), ...a); };
+    return place.call(this, markup.replace(/(<g data-k="sum"[\s\S]*?<\/text>)/, (g) => `${g}<text class="reroll" x="0" y="17" text-anchor="middle">${Math.min(screen.width, screen.height) < 700 ? 'Tap or shake' : 'Tap'} to reroll</text>`), ...a); };
 }
 // the number in the card counts up or down to the new roll
 function countTo(from) {
@@ -315,7 +315,7 @@ async function start(mine) {
   const tangent = (p) => { v3a.copy(p).applyMatrix4(camera.matrixWorldInverse); return [v3a.x / -v3a.z, v3a.y / -v3a.z, -v3a.z]; };
   const mixN = (a, b, t) => a + (b - a) * t;
   function layout() {
-    const v = visual.getBoundingClientRect(), wide = innerWidth >= 860 && innerHeight > 520;
+    const v = visual.getBoundingClientRect(), wide = innerWidth >= 860 && innerHeight > 520 && innerWidth > innerHeight;
     const left = -Math.round(v.left), w = Math.round(wide ? v.right + 40 : innerWidth), h = Math.round(v.height + (wide ? 0 : 150));
     const tall = opening ? Math.max(h, innerHeight) : h, broad = opening ? Math.max(w, innerWidth) : w;
     if (size !== (size = [left, broad, tall, lead, fine].join())) {
@@ -392,7 +392,7 @@ async function start(mine) {
     if (!seat && !words.moved) return;
     words.moved = seat > 0;
     const { far, near } = box, U = box.k0, side = (far + near) / 2 - 24 * U;   // (the side players' names: halfway down the table, over any tiles there)
-    const more = innerWidth < 860 ? 9 : 0;   // (on a phone, a little more room between West's name and tiles)
+    const more = innerWidth < 860 || innerWidth <= innerHeight ? 9 : 0;   // (on a phone, a little more room between West's name and tiles)
     const west = flatWest - more / 2 * U, top = west + Math.max(0, far - (more ? 62 + more : 52) * U - west), low = Math.min(box.cy + (344.6 - C) * U, near + 34 * U);
     const out = Math.min(box.cx - 33, Math.max(192.2 * U, box.cx - box.side + 18));   // (clear of their tiles where there's room)
     if (seat && mode === 'steps') settings.level(mixN(flatWest, top, seat), U);
