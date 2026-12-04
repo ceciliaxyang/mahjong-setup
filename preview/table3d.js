@@ -5,7 +5,7 @@
    wall is the same tile that lands in a hand.
    The starting screen (spilled from overhead, turned over, mixed) and the dice are real physics; the steps are choreographed.
    If 3D can't load, takes too long, or stops, the drawn page plays as it always does (toDrawing). ?fps shows the frame rate; ?slow acts like a slow connection. */
-/* global STEPS, save, render, picture, nudge, fading:writable, KEY, haptic, player, controls, ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
+/* global total, STEPS, save, render, picture, nudge, fading:writable, KEY, haptic, player, controls, ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 import { motion } from './motion.js?v=1';
 const Q = new URLSearchParams(location.search);
@@ -48,26 +48,39 @@ new MutationObserver((list) => {
   }
 }).observe(table.fixed, { childList: true, subtree: true });
 
-/* ── Roll the dice: a button to roll them, or shake the phone (an iPhone asks first) ── */
-let rollDice = null;
-const extra0 = window.extra;
-window.extra = (i) => {
-  const was = extra0(i); if (STEPS[i].tl !== 'roll') return was;
-  const asking = motion.asks && !motion.on, say = asking ? 'Shake to roll' : 'Roll the dice', hint = motion.on ? '<span class="clbl">or shake your phone</span>' : '';
-  return `<div class="choose roll-it"><button type="button" data-roll>${say}</button>${hint}</div>${was}`;
-};
-document.addEventListener('click', async (e) => {
-  if (!e.target.closest('[data-roll]')) return;
-  e.preventDefault(); e.stopPropagation(); haptic();
-  if (motion.asks && !motion.on && await motion.ask()) return;   // (said yes: now shake it)
-  if (rollDice) rollDice(); else { state.dice = [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6)); save(); render(); picture(state.step, 'glide'); }
+/* ── Roll the dice again: tap the table, or shake the phone (an iPhone asks about that as the step opens) ── */
+let rollDice = null, counting = null;
+const rolling = () => !inStart() && STEPS[state.step].tl === 'roll';
+const REROLL = () => motion.can ? 'Tap or shake to reroll' : navigator.maxTouchPoints ? 'Tap to reroll' : 'Click to reroll';
+visual.addEventListener('click', (e) => {
+  if (!rolling() || e.target.closest('button, .setting, .here')) return;
+  const b = svg.getBoundingClientRect(); if (e.clientX < b.left + b.width * .12 || e.clientX > b.right - b.width * .12 || e.clientY < b.top + b.height * .1 || e.clientY > b.bottom - b.height * .12) return;
+  haptic(); if (motion.asks && !motion.on) motion.ask();
+  if (rollDice) return rollDice();
+  const was = total(); state.dice = [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6)); save(); render(); countTo(was); picture(state.step, 'glide');
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'total') clearInterval(counting);
+  if (b.dataset.act === 'pick' && STEPS[+b.dataset.arg].tl === 'roll' && motion.asks && !motion.on) motion.ask();
 }, true);
+// the number in the card counts up or down to the new roll
+function countTo(from) {
+  clearInterval(counting);
+  const to = total(), put = (n) => { const o = document.querySelector('.vrow.on .stepper output'); if (o) { o.setAttribute('aria-live', n === to ? 'polite' : 'off'); o.textContent = n; } };
+  if (from === to) return;
+  let n = from; put(n);
+  counting = setInterval(() => { n += Math.sign(to - from); put(n); if (n === to) clearInterval(counting); }, Math.min(110, 700 / Math.abs(to - from)));
+}
 /* the starting screen, on an iPhone: a button to let the tiles move with the phone */
 const tipAsk = Object.assign(document.createElement('button'), { type: 'button', className: 'tip-ask', textContent: 'Tilt to move the tiles', hidden: !motion.asks });
 tipAsk.addEventListener('click', async () => { haptic(); if (await motion.ask()) tipAsk.textContent = 'Now tip your phone'; setTimeout(() => { tipAsk.classList.add('gone'); }, motion.asks && motion.can ? 2600 : 0); });
 visual.append(tipAsk);
-motion.changed = () => { if (tipAsk.textContent[0] === 'T') tipAsk.hidden = true; render(); };
-render();
+motion.changed = () => { if (tipAsk.textContent[0] === 'T') tipAsk.hidden = true; };
+
+// the hint, small, under the total on the table
+{ const place = table.place; table.place = function (markup, ...a) {
+  return place.call(this, markup.replace(/(<g data-k="sum"[\s\S]*?<\/text>)/, (g) => `${g}<text class="reroll" x="0" y="17" text-anchor="middle">${REROLL()}</text>`), ...a); }; }
 
 /* ── hold the drawn heap: still, face down, out of sight ── */
 function holdDrawing() {
@@ -911,7 +924,7 @@ async function start(mine) {
     const rec = Array.from({ length: 25 }, (_, i) => { const e = i / 24, k = e * e * (3 - 2 * e); return from.map((d, n) => { const p = d.p.clone().lerp(to[n].p, k), q = d.q.clone().slerp(to[n].q, k); return [p.x, p.y, p.z, q.x, q.y, q.z, q.w]; }); });
     const got = from.map((d) => d.n); cup.w.free(); cup = null;
     throwing = { t: 0, dur: 420, s: 1, r: { rec, top: got }, dice: got };
-    state.dice = [...got]; save(); render(); picture(state.step, 'redo'); haptic(true); setTimeout(nudge, 900); wake();
+    const was = total(); state.dice = [...got]; save(); render(); countTo(was); picture(state.step, 'redo'); haptic(true); setTimeout(nudge, 900); wake();
   }
   motion.shaken = () => shake(false); rollDice = () => shake(true); undo.push(() => { motion.shaken = rollDice = null; if (cup) { cup.w.free(); cup = null; } });
   function moveDice(ms) {
