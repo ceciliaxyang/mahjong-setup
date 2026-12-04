@@ -187,7 +187,8 @@ function nudge() {
   if (row && state.step === 0 && !knowsTaps) pulsing = setTimeout(() => row.classList.add('tap'), 8000);
 }
 const TAPS_KEY = 'mahjong-setup:taps';
-let pulsing = null, knowsTaps = (() => { try { return !!localStorage.getItem(TAPS_KEY); } catch (e) { return false; } })();
+let pulsing = null, knowsTaps = (() => { try { return !/[?&]pulse\b/.test(location.search) && !!localStorage.getItem(TAPS_KEY); }   /* (?pulse: as if it were the first time) */
+  catch (e) { return false; } })();
 const stopPulse = () => { clearTimeout(pulsing); document.querySelectorAll('#timeline .vrow.tap').forEach(r => r.classList.remove('tap')); };
 function learntTaps() {   // (they've tapped a step: never shown again on this device)
   stopPulse(); if (knowsTaps) return;
