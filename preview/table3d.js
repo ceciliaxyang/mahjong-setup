@@ -390,7 +390,7 @@ async function start(mine) {
     for (const layer of [table.over, table.fixed]) for (const el of layer.children) {
       if (/^(top|h\d-|dc\d|dd\d|dr\d|rep\d|d\d$)/.test(el.dataset.k || '')) continue;
       const arrow = /^dealdir/.test(el.dataset.k);
-      if (!seat) { el.style.translate = ''; if (arrow) el.style.removeProperty('--lay'); continue; }
+      if (!seat) { el.style.translate = ''; if (arrow) el.style.removeProperty('--lay'); el.style.removeProperty('--nudge'); continue; }
       const M = new DOMMatrix(getComputedStyle(el).transform), x = M.e, y = M.f;
       if (arrow) {   // (the deal's arrow lies flat on the table: how the table round it looks from here, as a matrix. Kept on the arrow's holder: on the arrow itself it would look changed at the next picture, and start over)
         const at = (dx, dz) => onScreen((x + dx - C) * S, TT, (y + dz - C) * S), k = 8 * U * zoom, [x0, y0] = at(-4, 0), [x1, y1] = at(4, 0), [x2, y2] = at(0, -4), [x3, y3] = at(0, 4);
@@ -407,6 +407,8 @@ async function start(mine) {
       } else [X, Y] = onScreen((x - C) * S, TT, (y - C) * S);
       if (/^lit:\d+:2/.test(el.dataset.k)) Y = Math.max(Y, onScreen((x - C) * S, 0, -2.625)[1] + 12 * U * zoom * seat);   // (the far wall's count: below the front of its tiles, which you see from here)
       const u = U * (layer === table.fixed ? 1 : zoom);
+      // (the caption's words take it, not their holder: "18 across" slides over for "× 2 high", and Chrome drops a holder's own translate while it slides)
+      if (/^cap:/.test(el.dataset.k)) { el.style.setProperty('--nudge', `${(((X - box.cx) / u + C - x) / M.a).toFixed(2)}px ${(((Y - box.cy) / u + C - y) / M.a).toFixed(2)}px`); continue; }
       el.style.translate = `${((X - box.cx) / u + C - x).toFixed(2)}px ${((Y - box.cy) / u + C - y).toFixed(2)}px`;
     }
   }

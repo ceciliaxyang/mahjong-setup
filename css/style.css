@@ -626,3 +626,6 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
     inset 0 0 calc(var(--w) * .15) rgba(90, 200, 155, .22),
     0 calc(var(--w) * var(--depth)) 0 #08493a, 0 calc(var(--w) * var(--depth) + 1px) 0 #053628, 0 calc(var(--w) * (var(--depth) + .04)) calc(var(--w) * .3) rgba(0, 0, 0, .12);
 }
+/* the wall's caption: "× 2 high" comes in once "18 across" has slid over to make room for it */
+[data-k="cap:layers"] text { animation: cap-in .3s .35s var(--ease) both; }
+@keyframes cap-in { from { opacity: 0; } }
