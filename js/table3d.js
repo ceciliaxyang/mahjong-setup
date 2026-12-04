@@ -309,10 +309,15 @@ async function start(mine) {
       // your seat: as big as fits between the players' names
       const low = new THREE.Vector3(0, SEAT.far * Math.sin(SEAT.pitch), SEAT.far * Math.cos(SEAT.pitch)), R = zoom > 1 ? mixN(4.15, 3.85, (zoom - 1) / 0.3) : 4.15;
       aim(low, SEAT.pitch);
-      const A = tangent(ANCHOR), P = [[-R, 0, R], [R, 0, R], [-R, .4, -R], [R, .4, -R]].map((p) => tangent(new THREE.Vector3(...p)));
-      const us = P.map((p) => p[0]), vs = P.map((p) => p[1]), U = [Math.min(...us), Math.max(...us)], V = [Math.min(...vs), Math.max(...vs)];
-      const fs = Math.min(Math.min(v.width - 20, b.width * 1.17) / (U[1] - U[0]), b.height * 0.84 / (V[1] - V[0]));
-      const sx = mx - fs * ((U[0] + U[1]) / 2 - A[0]), sy = my + fs * ((V[0] + V[1]) / 2 - A[1]);
+      const A = tangent(ANCHOR), see = (p) => tangent(v3b.set(...p)), fit = (R) => {
+        const P = [[-R, 0, R], [R, 0, R], [-R, .4, -R], [R, .4, -R]].map(see), us = P.map((p) => p[0]), vs = P.map((p) => p[1]), U = [Math.min(...us), Math.max(...us)], V = [Math.min(...vs), Math.max(...vs)];
+        const fs = Math.min(Math.min(v.width - 20, b.width * 1.17) / (U[1] - U[0]), b.height * 0.84 / (V[1] - V[0]));
+        return [fs, mx - fs * ((U[0] + U[1]) / 2 - A[0]), my + fs * ((V[0] + V[1]) / 2 - A[1])];
+      };
+      const [fs, sx, sy] = fit(R);
+      // (where the players' names go by: the table as it lies once the deal starts, so they stay put from step to step)
+      const [f1, x1s, y1s] = fit(4.15), onY = (p) => y1s - f1 * (see(p)[1] - A[1]) + v.top;
+      box.far = onY([0, .45, -4]); box.near = onY([0, 0, 4]); box.side = x1s + f1 * (see([-4.1, .45, 1.2])[0] - A[0]);
       pos = above.lerp(low, seat); pitch = mixN(pitch, SEAT.pitch, seat); f = Math.exp(mixN(Math.log(f), Math.log(fs), seat)); ax = mixN(ax, sx, seat); ay = mixN(ay, sy, seat);
     }
     aim(pos, pitch);
@@ -347,10 +352,10 @@ async function start(mine) {
     if (!seat && mode === 'steps') settings.level(flatWest, box.k0);
     if (!seat && !words.moved) return;
     words.moved = seat > 0;
-    const far = onScreen(0, .45, -4)[1], near = onScreen(0, 0, 4)[1], U = box.k0, side = (far + near) / 2 - 24 * U;   // (the side players' names: halfway down the table, over any tiles there)
+    const { far, near } = box, U = box.k0, side = (far + near) / 2 - 24 * U;   // (the side players' names: halfway down the table, over any tiles there)
     const more = innerWidth < 860 ? 9 : 0;   // (on a phone, a little more room between West's name and tiles)
     const west = flatWest - more / 2 * U, top = west + Math.max(0, far - (more ? 62 + more : 52) * U - west), low = Math.min(box.cy + (344.6 - C) * U, near + 34 * U);
-    const out = Math.min(box.cx - 33, Math.max(192.2 * U, box.cx - onScreen(-4.1, .45, 1.2)[0] + 18));   // (clear of their tiles where there's room)
+    const out = Math.min(box.cx - 33, Math.max(192.2 * U, box.cx - box.side + 18));   // (clear of their tiles where there's room)
     if (seat && mode === 'steps') settings.level(mixN(flatWest, top, seat), U);
     for (const layer of [table.over, table.fixed]) for (const el of layer.children) {
       if (/^(top|h\d-|dc\d|dd\d|dr\d|rep\d|d\d$)/.test(el.dataset.k || '')) continue;
