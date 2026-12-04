@@ -23,7 +23,11 @@ try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved) Object.assign(state, { begun: !!saved.begun, step: saved.step || 0, view: 0, dice: saved.dice || state.dice, winner: null, hand: saved.hand || 1, prev: saved.prev ?? null, dealerSeat: saved.dealerSeat || 0 });
 } catch (e) { /* start fresh */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...state, at: Date.now() })); } catch (e) { /* storage blocked: progress just isn't kept */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...state, at: Date.now() })); } catch (e) { /* storage blocked: progress just isn't kept */ } tellPhone(); };
+// The iPhone app's Live Activity (the lock screen and Dynamic Island: ios/App/App/LivePhone.swift) is told where the setup has
+// got to. On the website there's no one to tell.
+const PHONE = NATIVE && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.live;
+const tellPhone = () => { if (PHONE && !starting()) PHONE.postMessage({ begun: true, step: ALL_STEPS.findIndex(s => s.tl === STEPS[state.step].tl), flowers: !window.NO_FLOWERS, dice: [...state.dice], dealer: state.dealerSeat, hand: state.hand, winner: state.winner, prev: state.prev }); };
 // Picking up where you left off: opened again within RESUME_MS of the last move in a setup (the app closed, the page
 // reloaded), it goes straight back to that step, same hand, dealer and dice; any later, the starting screen as usual
 const RESUME_MS = 3 * 60 * 60 * 1000;
@@ -508,6 +512,7 @@ function begin(first) {
   }
   else picture(first, 'glide');
   render();   // (now off the starting screen: the step opens)
+  tellPhone();
   stayAwake();
   scrollToTop(scroller());
 }
@@ -551,6 +556,19 @@ if (resuming) {
   setTimeout(() => app.classList.remove('instant'), 100);   // (a timer, not a frame: frames wait while a page is hidden)
   picture(state.step); stayAwake();
 } else { render(); intro(); }
+// (the iPhone app: Next tapped on the lock screen while the app was away, so the page goes to that step too)
+if (PHONE) {
+  window.fromPhone = (s) => {
+    if (starting()) return false;
+    const i = STEPS.findIndex(x => x.tl === ALL_STEPS[s.step].tl);
+    if (i < 0 || (i === state.step && s.hand === state.hand)) return true;
+    Object.assign(state, { step: i, hand: s.hand, dealerSeat: s.dealer, winner: s.winner || null, prev: s.prev || null });
+    openTimers.forEach(clearTimeout); openTimers = []; opening = 0; shut = false; handOpen = false;
+    save(); render(); picture(i);
+    return true;
+  };
+  PHONE.postMessage(resuming ? { ask: true } : { begun: false });
+}
 // Safari draws text in an svg in the fallback font if the web font arrives after it, and doesn't redraw it when the
 // font comes in: once Instrument Serif (the counts and the caption on the table) has loaded, every bit of the table's
 // text is laid out again (style.css: a property that changes nothing visible, so it has to be redone)

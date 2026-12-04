@@ -147,7 +147,8 @@ const settings = (() => {
     const top = y - 18.7 * Math.min(U, 16 / 14) - visual.getBoundingClientRect().top;   // (the names stop growing at 16px: app.js sizeLabels)
     if (me.top == null || Math.abs(top - me.top) >= .1) box.style.top = `${(me.top = top).toFixed(1)}px`;
   };
-  new ResizeObserver(() => { if (scene3 || inStart()) return; const b = svg.getBoundingClientRect(), U = Math.min(b.width, b.height) / 368; me.level(b.top + b.height / 2 + (-24.5 - C) * U, U); }).observe(svg);   // (no 3D: words() does it)
+  const sized = new ResizeObserver(() => { if (scene3 || inStart()) return; const b = svg.getBoundingClientRect(), U = Math.min(b.width, b.height) / 368; me.level(b.top + b.height / 2 + (-24.5 - C) * U, U); });
+  sized.observe(svg); sized.observe(visual);   // (with 3D, words() does it. The notch's room can come late, which moves the table but doesn't change its size)
   return me;
 })();
 
