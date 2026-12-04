@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- TEST PAGE: Live Activity designs for the iPhone app, to choose from. Not linked from anywhere. (preview/steps: the site's own 3D table, photographed) -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" type="image/png" sizes="16x16" href="../icons/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<title>Live Activity designs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
+<style>
+:root { --text: #222; --soft: #6c6c6c; --red: #c8302c; --bg: #f4f2ec; --sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; --serif: "Instrument Serif", Georgia, serif; --cjk: "PingFang TC", "PingFang SC", sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { min-height: 100dvh; background: radial-gradient(120% 60% at 20% 0, #3f7f67, transparent 70%), radial-gradient(100% 60% at 100% 60%, #1c5a45, transparent 70%), #123c2f; background-attachment: fixed; font: 400 15px/20px var(--sans); color: #fff; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(361px, 100%), 361px)); justify-content: center; gap: 44px 32px; padding: calc(28px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom)); }
+h2 { margin: 0 0 14px 4px; font: 500 15px/20px var(--sans); opacity: .85; }
+/* the Dynamic Island, when you're in another app */
+.island { display: flex; align-items: center; justify-content: space-between; width: 236px; height: 37px; margin: 0 auto 16px; padding: 0 9px; border-radius: 19px; background: #000; font: 600 14px/18px var(--sans); }
+.island .w { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--red); font: 500 13px/1 var(--cjk); }
+.island .n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #000; font-size: 13px; }
+.island em { font-style: normal; padding-right: 4px; color: #8fd9b6; }
+.island .g { padding-left: 4px; font: 400 24px/30px var(--serif); } .island .g.cjk { font: 500 17px/30px var(--cjk); }
+.island img { height: 25px; margin: 0 -2px; }
+/* the lock screen card: never taller than 160, as iOS has it */
+.card { position: relative; min-height: 132px; max-height: 160px; border-radius: 26px; background: var(--bg); color: var(--text); overflow: hidden; }
+.title { font: 400 24px/26px var(--serif); letter-spacing: -.012em; }
+.say { color: var(--soft); letter-spacing: -.002em; }
+.next { flex: none; height: 34px; padding: 0 15px; border-radius: 17px; background: var(--text); color: #fff; font: 500 14px/18px var(--sans); white-space: nowrap; }
+.dot { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--text); color: #fff; font: 500 13px/1 var(--sans); }
+.dot.w { background: var(--red); font: 500 14px/1 var(--cjk); }
+/* 1 */
+.one { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+.one header { display: flex; align-items: center; gap: 10px; } .one header .title { flex: 1; }
+.one .say { flex: 1; }
+.bar { display: flex; gap: 4px; } .bar i { flex: 1; height: 3px; border-radius: 2px; background: rgba(0, 0, 0, .1); } .bar i.on { background: #1f8a5b; }
+/* 2 */
+.two { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 10px; height: 136px; }
+.two .pic { flex: none; width: 150px; } .two img { display: block; width: 150px; }
+.two .in { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.two .say { font-size: 14px; line-height: 17px; } .two .title { font-size: 22px; line-height: 23px; } .two .next { margin-top: 6px; height: 30px; padding: 0 13px; }
+.seats { position: relative; width: 112px; height: 112px; margin: 0 19px; }
+.seats span { position: absolute; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #dedad0; font: 500 14px/1 var(--cjk); }
+.seats .on { background: var(--red); color: #fff; box-shadow: none; }
+.seats span:nth-child(1) { left: 39px; bottom: 0; } .seats span:nth-child(2) { right: 0; top: 39px; } .seats span:nth-child(3) { left: 39px; top: 0; } .seats span:nth-child(4) { left: 0; top: 39px; }
+/* 3 */
+.three { display: flex; align-items: center; gap: 16px; padding: 14px 16px 14px 20px; height: 132px; background: #103729; color: #fbf9f2; }
+.three .big { flex: none; min-width: 76px; text-align: center; font: 400 68px/64px var(--serif); letter-spacing: -.03em; color: #a9e3c6; } .three .big.cjk { font: 500 52px/64px var(--cjk); }
+.three .in { flex: 1; min-width: 0; } .three .say { margin-top: 3px; font-size: 14px; line-height: 18px; color: rgba(251, 249, 242, .72); }
+.three .next { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #fbf9f2; color: #103729; } .three .next svg { width: 16px; height: 16px; }
+/* the step shown in all three */
+nav { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 27px; background: #fff; color: var(--text); box-shadow: 0 10px 32px rgba(0, 0, 0, .28); font: 500 15px/20px var(--sans); white-space: nowrap; }
+nav button { width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, .06); display: grid; place-items: center; } nav svg { width: 16px; height: 16px; } nav output { min-width: 172px; text-align: center; }
+</style>
+</head>
+<body>
+<main></main>
+<nav aria-label="Step"><button type="button" data-go="-1" aria-label="Back"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><output aria-live="polite"></output><button type="button" data-go="1" aria-label="Next"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></nav>
+<script>
+// t: title · say: the instruction, as it would be with a roll of 10 · short: for the small spaces · big: the one thing to remember · tiny: in the Dynamic Island
+const STEPS = [
+  { t: 'Build the wall', say: 'After shuffling, each player builds a wall 18 long and 2 high.', short: '18 long and 2 high, for each player', big: '18', tiny: '18 long' },
+  { t: 'Roll the dice', say: 'The dealer rolls three dice and adds up the total.', short: 'The dealer rolls three and adds them up', big: '3', tiny: '3 dice' },
+  { t: 'Find the wall', say: 'Count the players counter-clockwise, starting with the dealer. 10 lands on South.', short: '10 lands on South', big: '10', tiny: 'South' },
+  { t: 'Break the wall', say: 'On South’s wall, count 10 stacks from the right end and split it there.', short: 'South’s wall, 10 stacks from the right', big: '10', tiny: '10 stacks' },
+  { t: 'Deal', say: 'Everyone takes 4 tiles, three times. Then the dealer takes 2 and everyone else takes 1.', short: '4 tiles, three times. Then 2 for the dealer, 1 each', big: '4', tiny: '4 × 3' },
+  { t: 'Swap flowers', say: 'Put any flower face up and replace it from where we first broke the wall.', short: 'Replace them from where the wall was broken', big: '花', tiny: 'Flowers' },
+  { t: 'Start playing', say: 'The dealer discards first. Then turns go counter-clockwise.', short: 'The dealer discards first', big: '東', tiny: 'Play' },
+  { t: 'Hand 2', playing: true, say: 'East, the dealer, is on your right. When this hand ends, set up the next one.', short: 'The dealer is on your right', big: '東', tiny: 'Hand 2' },
+];
+let at = 3;
+const ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function show() {
+  const s = STEPS[at], n = at + 1, label = s.playing ? 'Next hand' : n === 7 ? 'Playing' : 'Next', cjk = /[^\x00-\x7f]/.test(s.big);
+  const dot = s.playing ? '<span class="dot w">東</span>' : `<span class="dot">${n}</span>`, isle = (a, b = s.tiny) => `<div class="island">${a}<em>${b}</em></div>`, words = ['long', 'dice', 'South', 'stacks', 'tiles', 'Flowers', 'starts', 'Hand 2'], lead = s.playing ? '<span class="w">東</span>' : `<span class="n">${n}</span>`;
+  const pic = s.playing ? '<div class="seats"><span>北</span><span class="on">東</span><span>南</span><span>西</span></div>' : `<div class="pic"><img src="steps/${n}.png" alt=""></div>`;
+  document.querySelector('main').innerHTML = `
+    <section><h2>1. The whole instruction</h2>${isle(lead)}<div class="card one"><header>${dot}<span class="title">${s.t}</span><button class="next" data-go="1">${label}</button></header><p class="say">${s.say}</p>${s.playing ? '' : `<div class="bar">${STEPS.slice(0, 7).map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`}</div></section>
+    <section><h2>2. The table</h2>${isle(s.playing ? lead : `<img src="steps/${n}.png" alt="">`)}<div class="card two">${pic}<div class="in"><span class="title">${s.t}</span><p class="say">${s.short}</p><button class="next" data-go="1">${label}</button></div></div></section>
+    <section><h2>3. The one thing to remember</h2>${isle(`<span class="g ${cjk ? 'cjk' : ''}">${s.big}</span>`, words[at])}<div class="card three"><span class="big ${cjk ? 'cjk' : ''}">${s.big}</span><div class="in"><span class="title">${s.t}</span><p class="say">${s.short}</p></div><button class="next" data-go="1" aria-label="${label}">${ARROW}</button></div></section>`;
+  document.querySelector('output').textContent = s.playing ? 'Between hands' : `Step ${n} of 7`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { at = (at + +b.dataset.go + STEPS.length) % STEPS.length; show(); } });
+show();
+</script>
+</body>
+</html>
