@@ -390,11 +390,12 @@ async function start(mine) {
     for (const layer of [table.over, table.fixed]) for (const el of layer.children) {
       if (/^(top|h\d-|dc\d|dd\d|dr\d|rep\d|d\d$)/.test(el.dataset.k || '')) continue;
       const arrow = /^dealdir/.test(el.dataset.k);
-      if (!seat) { el.style.translate = ''; if (arrow) el.style.removeProperty('--slant'); continue; }
+      if (!seat) { el.style.translate = ''; if (arrow) el.style.removeProperty('--lay'); continue; }
       const M = new DOMMatrix(getComputedStyle(el).transform), x = M.e, y = M.f;
-      if (arrow && Math.abs(M.b) > Math.abs(M.a)) {   // (the deal's arrow beside a side wall slants as the wall does. Kept on the arrow's holder: on the arrow itself it would look changed at the next picture, and start over)
-        const X = (x - C) * S * 1.3, Z = (y - C) * S, a = onScreen(X, TT * 2, Z - .6), b = onScreen(X, TT * 2, Z + .6);
-        el.style.setProperty('--slant', `${(-Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI).toFixed(2)}deg`);
+      if (arrow) {   // (the deal's arrow lies flat on the table: how the table round it looks from here, as a matrix. Kept on the arrow's holder: on the arrow itself it would look changed at the next picture, and start over)
+        const at = (dx, dz) => onScreen((x + dx - C) * S, TT, (y + dz - C) * S), k = 8 * U * zoom, [x0, y0] = at(-4, 0), [x1, y1] = at(4, 0), [x2, y2] = at(0, -4), [x3, y3] = at(0, 4);
+        const J = new DOMMatrix([(x1 - x0) / k, (y1 - y0) / k, (x3 - x2) / k, (y3 - y2) / k, 0, 0]), turn = new DOMMatrix([M.a, M.b, M.c, M.d, 0, 0]), L = turn.inverse().multiply(J).multiply(turn);
+        el.style.setProperty('--lay', `matrix(${[L.a, L.b, L.c, L.d].map((n) => n.toFixed(4)).join()}, 0, 0)`);
       }
       let X, Y;
       if (layer === table.fixed) {
@@ -790,7 +791,7 @@ async function start(mine) {
   const place2d = table.place;
   undo.push(() => {
     Object.assign(table, proto, { place: place2d });
-    for (const layer of [table.over, table.fixed]) for (const el of layer.children) { el.style.translate = ''; el.style.removeProperty('--slant'); }
+    for (const layer of [table.over, table.fixed]) for (const el of layer.children) { el.style.translate = ''; el.style.removeProperty('--lay'); }
     svg.querySelectorAll('.edge').forEach((el) => el.remove());
   });
   table.place = function (markup, ...a) {
