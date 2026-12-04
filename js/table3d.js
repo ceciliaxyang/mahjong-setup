@@ -255,12 +255,14 @@ async function start(mine) {
   const camera = new THREE.PerspectiveCamera(), ANCHOR = new THREE.Vector3(0, TT, 0), DOWN = Math.PI / 2, SEAT = { pitch: 0.82, far: 13.5 };
   let size = '', shape = '', zoom = 1, seat = 0, drop = null, view = { x0: 0, x1: 0, z0: 0, z1: 0 };
   let opening = inStart(), near = opening ? 1 : 0;   // (the starting screen, until the view's come down to the table: closer in, and the picture fills the screen so no tile is cut off)
-  function opened() { opening = false; near = 0; leadOut(); }
+  function opened() { opening = false; near = lean = 0; tipping = null; leadOut(); }
   const VIEW = 'mahjong-setup:view';
   let fromAbove = false;   // (the view picked in Settings, for once past the starting screen; kept on this device)
   try { fromAbove = localStorage.getItem(VIEW) === 'above'; } catch (e) { /* (not kept) */ }
   const home = () => fromAbove ? 0 : 1;
-  const v3a = new THREE.Vector3(), box = { w: 0, h: 0, top: 0, k0: 1, cx: 0, cy: 0 };
+  // the starting screen in the tilted view (lean: 0 to 1): tipped about the edge of the heap nearest the words, which stays put
+  const TIP = 0.86, pivot = new THREE.Vector3(); let lean = opening && !fromAbove ? 1 : 0, tipping = null;
+  const v3a = new THREE.Vector3(), v3b = new THREE.Vector3(), box = { w: 0, h: 0, top: 0, k0: 1, cx: 0, cy: 0 };
   const aim = (pos, pitch) => { camera.position.copy(pos); camera.rotation.set(-pitch, 0, 0); camera.updateMatrixWorld(true); };
   const tangent = (p) => { v3a.copy(p).applyMatrix4(camera.matrixWorldInverse); return [v3a.x / -v3a.z, v3a.y / -v3a.z, -v3a.z]; };
   const mixN = (a, b, t) => a + (b - a) * t;
@@ -280,7 +282,7 @@ async function start(mine) {
       const q = 1 + .32 * near, side = innerWidth > innerHeight, X = side ? mx + 4.9 * k : mx, Y = side ? my : my + 4.9 * k;
       k *= q; mx = X + (mx - X) * q; my = Y + (my - Y) * q;
     }
-    const now = [k, mx, my, w, h, broad, tall, lead, seat].map((n) => n.toFixed(4)).join();
+    const now = [k, mx, my, w, h, broad, tall, lead, seat, lean].map((n) => n.toFixed(4)).join();
     if (shape === now || !k) return false;
     shape = now;
     Object.assign(box, { w: broad, h: tall + lead, top: v.top - lead, k0, cx: mx, cy: my + v.top });
@@ -288,6 +290,12 @@ async function start(mine) {
     const x0 = -mx / k, x1 = (w - mx) / k, z0 = -my / k, z1 = (h - my) / k, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = Math.max(x1 - x0, z1 - z0) * 1.5;
     const above = new THREE.Vector3(cx + H * 0.22, H + TT, cz + H * 0.5);
     let pos = above, pitch = DOWN, f = k * H, ax = mx, ay = my;
+    if (lean > 0) {
+      const edge = 4.9 * near, side = innerWidth > innerHeight; pivot.set(side ? edge : 0, TT, side ? 0 : edge);   // (the middle of the table, once the view's drawn back)
+      pos.lerp(v3b.set(cx, TT + H * Math.sin(TIP), pivot.z + H * Math.cos(TIP)), lean); pitch = mixN(DOWN, TIP, lean); aim(pos, pitch);
+      const P = tangent(pivot), O = tangent(ANCHOR);
+      f = k * P[2]; ax = mx + (pivot.x - (side ? .5 * lean * near : 0)) * k + f * (O[0] - P[0]); ay = my + pivot.z * k - f * (O[1] - P[1]);
+    }
     if (seat > 0) {
       // your seat: as big as fits between the players' names
       const low = new THREE.Vector3(0, SEAT.far * Math.sin(SEAT.pitch), SEAT.far * Math.cos(SEAT.pitch)), R = zoom > 1 ? mixN(4.15, 3.85, (zoom - 1) / 0.3) : 4.15;
@@ -296,18 +304,26 @@ async function start(mine) {
       const us = P.map((p) => p[0]), vs = P.map((p) => p[1]), U = [Math.min(...us), Math.max(...us)], V = [Math.min(...vs), Math.max(...vs)];
       const fs = Math.min(Math.min(v.width - 20, b.width * 1.17) / (U[1] - U[0]), b.height * 0.84 / (V[1] - V[0]));
       const sx = mx - fs * ((U[0] + U[1]) / 2 - A[0]), sy = my + fs * ((V[0] + V[1]) / 2 - A[1]);
-      pos = above.lerp(low, seat); pitch = mixN(DOWN, SEAT.pitch, seat); f = Math.exp(mixN(Math.log(f), Math.log(fs), seat)); ax = mixN(mx, sx, seat); ay = mixN(my, sy, seat);
+      pos = above.lerp(low, seat); pitch = mixN(pitch, SEAT.pitch, seat); f = Math.exp(mixN(Math.log(f), Math.log(fs), seat)); ax = mixN(ax, sx, seat); ay = mixN(ay, sy, seat);
     }
     aim(pos, pitch);
     const A = tangent(ANCHOR), n = 1;
     camera.projectionMatrix.makePerspective((A[0] - ax / f) * n, (A[0] + (broad - ax) / f) * n, (A[1] + (ay + lead) / f) * n, (A[1] - (tall - ay) / f) * n, n, 60);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    const r = Math.min(8, Math.hypot(x1 - x0, z1 - z0) / 2 + 0.6), sc = sun.shadow.camera;
-    const tx = r < 8 ? cx : 0, tz = r < 8 ? cz : 0;
-    // (the light comes round to your side as you sit down, so the tiles facing you aren't in shade)
-    sun.target.position.set(tx, 0, tz); sun.position.set(tx - mixN(3.2, 3.6, seat), 9, tz + mixN(0.6, 3, seat));   // (never opposite you: it'd glare off the tiles' backs)
-    Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 24 }); sc.updateProjectionMatrix();
     view = { x0, x1, z0: z0 - lead / k, z1 };
+    if (lean > 0) {   // (tipped, more of the table shows further off)
+      for (const px of [0, w]) {
+        v3a.set((px - ax) / f + A[0], A[1] + (ay + lead) / f, -1).transformDirection(camera.matrixWorld);
+        const d = Math.min(60, v3a.y < -.05 ? -pos.y / v3a.y : 60); view.x0 = Math.min(view.x0, pos.x + v3a.x * d); view.x1 = Math.max(view.x1, pos.x + v3a.x * d); view.z0 = Math.max(-5.4, Math.min(view.z0, pos.z + v3a.z * d));
+      }
+      view.x0 = Math.max(view.x0, Math.min(x0, -5.4)); view.x1 = Math.min(view.x1, Math.max(x1, 5.4));
+    }
+    const lx = lean > 0 ? (view.x0 + view.x1) / 2 : cx, lz = lean > 0 ? (view.z0 + view.z1) / 2 : cz;
+    const r = Math.min(8, (lean > 0 ? Math.hypot(view.x1 - view.x0, view.z1 - view.z0) : Math.hypot(x1 - x0, z1 - z0)) / 2 + 0.6), sc = sun.shadow.camera;
+    const tx = r < 8 ? lx : 0, tz = r < 8 ? lz : 0, low = Math.max(seat, lean);
+    // (the light comes round to your side as you sit down, so the tiles facing you aren't in shade)
+    sun.target.position.set(tx, 0, tz); sun.position.set(tx - mixN(3.2, 3.6, low), 9, tz + mixN(0.6, 3, low));   // (never opposite you: it'd glare off the tiles' backs)
+    Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 24 }); sc.updateProjectionMatrix();
     return true;
   }
   undo.push(() => { if (!inStart()) leadOut(); });
@@ -386,7 +402,7 @@ async function start(mine) {
 
   // (the tiles' material takes the graphics chip a while to get ready: done while the rest arrives)
   const [RAPIER, sheet] = await Promise.all([physics, faces, renderer.compileAsync(scene, camera)]);
-  if (!root.classList.contains('gl3')) { await calm(mine); opening = false; near = 0; }   // (the drawn tiles came out meanwhile)
+  if (!root.classList.contains('gl3')) { await calm(mine); opening = false; near = lean = 0; }   // (the drawn tiles came out meanwhile)
   if (mine !== run) return;
   tex.image = sheet; tex.needsUpdate = true; layout();
 
@@ -413,7 +429,9 @@ async function start(mine) {
     t.shown = true; t.col.setEnabled(true);
     if (t.at < -1) { t.body.setTranslation(t.slot, true); return; }   // (out of sight: already lying there)
     t.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
-    t.body.setTranslation({ x: t.slot.x, y: TT / 2 + TOP * camera.position.y, z: t.slot.z }, true);
+    let high = TT / 2 + TOP * camera.position.y;
+    if (lean > .5) { const top = high; for (high = 1.5; high < top && onScreen(t.slot.x, high, t.slot.z)[1] > box.top - 130; high += .25); }   // (from just past the top of the screen)
+    t.body.setTranslation({ x: t.slot.x, y: high, z: t.slot.z }, true);
     t.body.setRotation(tmpQ.setFromEuler(tmpE.set((rnd() - .5) * .9, 0, (rnd() - .5) * .9)).multiply(rnd() < .28 ? flat(t) : t.q), true);   // (about a quarter of them the other way up)
     t.body.setGravityScale(DROP / G, true); t.body.setAngularDamping(.6);
     t.body.setLinvel({ x: (rnd() - .5) * .5, y: -3, z: (rnd() - .5) * .5 }, true);
@@ -814,6 +832,7 @@ async function start(mine) {
 
   /* ── the two views: from your seat, or straight down. Picked in Settings ── */
   function moveView(ms) {
+    if (tipping) { tipping.t += ms; const k = Math.min(1, tipping.t / 1000); lean = mixN(tipping.from, tipping.to, smooth(k)); if (k >= 1) tipping = null; if (!drop) return true; }
     if (!drop) return false;
     drop.t += ms;
     const k = Math.min(1, Math.max(0, drop.t / drop.ms));
@@ -829,7 +848,7 @@ async function start(mine) {
     if (above === fromAbove) return;
     fromAbove = above; marked();
     try { localStorage.setItem(VIEW, above ? 'above' : 'tilted'); } catch (e) { /* (not kept) */ }
-    if (mode === 'start') return;   // (the starting screen keeps its own view: this is for the steps, from Get started on)
+    if (mode === 'start') { if (REDUCED) lean = home(); else tipping = { t: 0, from: lean, to: home() }; wake(); return; }
     const to = home();
     if (opening) opened();
     if (REDUCED) { seat = to; drop = null; } else drop = { t: 0, ms: 900, from: seat, to };
