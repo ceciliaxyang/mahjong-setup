@@ -215,7 +215,7 @@ struct Stage: View {
         ZStack {
             ForEach([3, 2, 1, 0], id: \.self) { i in
                 let after = 0.15 + Double(i) * 0.34
-                image("hand_\(i)", 150, 85.2).modifier(Part(on: s.step == 4, y: -16, fade: .easeOut(duration: 0.22).delay(after), move: Stage.curve(0.2, 0.9, 0.3, 1, 0.5, after: after)))
+                image("hand_\(i)", 150, 77.3).modifier(Part(on: s.step == 4, y: -16, fade: .easeOut(duration: 0.22).delay(after), move: Stage.curve(0.2, 0.9, 0.3, 1, 0.5, after: after)))
             }
         }
     }
