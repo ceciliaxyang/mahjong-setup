@@ -83,7 +83,7 @@
   transform-origin: calc(100% - 16px) 0; animation: set-in .2s var(--ease); }
 .set-menu[hidden] { display: none; }
 @keyframes set-in { from { opacity: 0; transform: scale(.94) translateY(-4px); } }
-.set-menu b { flex: 1; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--text); white-space: nowrap; }
+.set-menu b { flex: 1; font: 400 16px/18px "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; letter-spacing: -.002em; color: #6c6c6c; white-space: nowrap; }   /* (the steps' text, and "Who won?": style.css) */
 .set-view:not([hidden]), .set-flowers { display: flex; align-items: center; gap: 16px; }
 .set-view:not([hidden]) + .set-flowers { margin-top: 12px; }
 .set-flowers { width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; border-radius: 18px; }
