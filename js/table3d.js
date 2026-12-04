@@ -389,12 +389,12 @@ async function start(mine) {
     if (seat && mode === 'steps') settings.level(mixN(flatWest, top, seat), U);
     for (const layer of [table.over, table.fixed]) for (const el of layer.children) {
       if (/^(top|h\d-|dc\d|dd\d|dr\d|rep\d|d\d$)/.test(el.dataset.k || '')) continue;
-      const arrow = /^dealdir/.test(el.dataset.k) ? el.firstElementChild : null;
-      if (!seat) { el.style.translate = ''; if (arrow) arrow.style.rotate = ''; continue; }
+      const arrow = /^dealdir/.test(el.dataset.k);
+      if (!seat) { el.style.translate = ''; if (arrow) el.style.removeProperty('--slant'); continue; }
       const M = new DOMMatrix(getComputedStyle(el).transform), x = M.e, y = M.f;
-      if (arrow && Math.abs(M.b) > Math.abs(M.a)) {   // (the deal's arrow beside a side wall slants as the wall does)
+      if (arrow && Math.abs(M.b) > Math.abs(M.a)) {   // (the deal's arrow beside a side wall slants as the wall does. Kept on the arrow's holder: on the arrow itself it would look changed at the next picture, and start over)
         const X = (x - C) * S * 1.3, Z = (y - C) * S, a = onScreen(X, TT * 2, Z - .6), b = onScreen(X, TT * 2, Z + .6);
-        arrow.style.rotate = `${(-Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI).toFixed(2)}deg`;
+        el.style.setProperty('--slant', `${(-Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI).toFixed(2)}deg`);
       }
       let X, Y;
       if (layer === table.fixed) {
@@ -790,11 +790,10 @@ async function start(mine) {
   const place2d = table.place;
   undo.push(() => {
     Object.assign(table, proto, { place: place2d });
-    for (const layer of [table.over, table.fixed]) for (const el of layer.children) { el.style.translate = ''; if (/^dealdir/.test(el.dataset.k) && el.firstElementChild) el.firstElementChild.style.rotate = ''; }
+    for (const layer of [table.over, table.fixed]) for (const el of layer.children) { el.style.translate = ''; el.style.removeProperty('--slant'); }
     svg.querySelectorAll('.edge').forEach((el) => el.remove());
   });
   table.place = function (markup, ...a) {
-    for (const el of table.over.children) if (/^dealdir/.test(el.dataset.k) && el.firstElementChild) el.firstElementChild.removeAttribute('style');   // (its slant, put back in words(): left on, the arrow would look changed and start over)
     return place2d.call(this, markup.replace(/<g data-k="seat:[\s\S]*?<\/g><\/g>/g, (g) => g.replace('<circle', g.match(/<text[\s\S]*?<\/text>/g).slice(1).map((t) => t.replace('<text', '<text class="edge"')).join('') + '<circle')), ...a);
   };
   table.render = function (...a) { proto.render.apply(this, a); last = a; sync(); };

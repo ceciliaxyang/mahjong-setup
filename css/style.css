@@ -177,7 +177,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
 /* Who won? in the card: a question in the body's grey, 12 under the title, the choices 8 under it */
 .vrow .full .choose.who { margin-top: 12px; gap: 8px; }
 .vrow .choose.who .clbl { font-size: 16px; line-height: 18px; font-weight: 400; letter-spacing: -.002em; color: #6c6c6c; }
-p.after { margin-top: 14px; }
+.vrow .full p.after, p.after { margin-top: 14px; }   /* (who deals next, in an aside's type) */
 /* the roll, small, as in Figma's Setup / Roll: in a beige box, three little dice in a loose heap (overlapping, each
    tipped a little) and where the count lands, the seat in red */
 .roll { display: flex; width: fit-content; align-items: center; gap: 8px; margin-top: 14px; padding: 16px 20px 16px 16px; border-radius: 16px;

@@ -236,7 +236,7 @@ function extra(i) {
 /* ═════════ render ═════════ */
 // a step's words and its inputs; on the next hand, who won comes first
 const say = (i, again = false) => STEPS[i].winner
-  ? `${extra(i)}${state.winner ? `<p class="after">${STEPS[i].byWinner[state.winner]}</p>` : ''}` +   // (nothing under the choice until someone's picked)
+  ? `${extra(i)}${state.winner ? `<p class="after aside">${STEPS[i].byWinner[state.winner]}</p>` : ''}` +   // (nothing under the choice until someone's picked)
     // (on a phone Start the next hand floats at the bottom instead: render, #next-fab; on desktop it's here, in the card: style.css)
     (again ? `<button class="next-step again in-card" data-act="newHand"${state.winner ? '' : ' disabled'}>Start the next hand</button>` : '')
   : `<p>${stepText(i)}</p>${STEPS[i].note ? `<p class="aside"><b>Note:</b> ${STEPS[i].note}</p>` : ''}${extra(i)}` +
