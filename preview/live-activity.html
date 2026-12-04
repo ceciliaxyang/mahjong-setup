@@ -101,14 +101,12 @@ const STEPS = [   // title, words, Dynamic Island (and, for the variants: the st
   ['Deal', 'Dealer gets 14 tiles, everyone else gets 13', 'Deal'],
   ['Swap flowers', 'Replace them from where the wall was broken', 'Swap flowers'],
   ['Start playing', 'Dealer discards first, then go counter-clockwise', 'Play game'],
-  ['Next hand', 'Hand 2 is on. The dealer is on your right', 'Next hand', 8, 1, 'The dealer is on your right'],
+  ['Next hand', 'Hand 2 is on. The dealer moves to the right', 'Next hand', 8, 1, 'Someone else won'],
   ['Build the wall', 'Each player builds a wall 17 long and 2 high', 'Build wall', 1, 0, 'Without flowers'],
   ['Who won?', null, 'Next hand', 8, 0, 'Asking who won'],
-  ['Next hand', 'Hand 2 is on. You’re the dealer', 'Next hand', 8, 0, 'You’re the dealer'],
-  ['Next hand', 'Hand 2 is on. The dealer is across from you', 'Next hand', 8, 2, 'The dealer is across from you'],
-  ['Next hand', 'Hand 2 is on. The dealer is on your left', 'Next hand', 8, 3, 'The dealer is on your left'],
+  ['Next hand', 'Hand 2 is on. The dealer stays the same', 'Next hand', 8, 0, 'The dealer or no one won'],
 ];
-const ORDER = [0, 8, 1, 2, 3, 4, 5, 6, 9, 10, 7, 11, 12], ASK = 9;   // (the variants come last in the list, so words changed before still go with their step)
+const ORDER = [0, 8, 1, 2, 3, 4, 5, 6, 9, 10, 7], ASK = 9;   // (the variants come last in the list, so words changed before still go with their step)
 STEPS[0][5] = 'With flowers';
 const num = (i) => STEPS[i][3] || i + 1, seat = (i) => STEPS[i][4] || 0;
 const main = document.querySelector('main'), nav = document.querySelector('nav');
@@ -143,7 +141,7 @@ function say(move) {
 }
 function draw() {
   main.innerHTML = `<section class="live"><div class="island"><b></b><em></em></div><div class="card" data-s="${num(at)}">${livePic()}<div class="in"><div class="words"></div><div class="btns"></div></div></div><p class="hint">Tap the buttons to see it move</p></section>` + ORDER.map((i) => {
-    return `<section><div class="island"><b ${field(i, 'l')}>${left(i)}</b><em ${field(i, 'i')}>${esc(said(i, 'i'))}</em></div><p class="over" data-over="island" hidden>Too long to fit in the Dynamic Island</p><div class="card" data-s="${num(i)}" style="--t: ${seat(i)}">${livePic()}<div class="in"><div class="title" ${field(i, 't')}>${esc(said(i, 't'))}</div>${i === ASK ? `<div class="who">${['b', 'c', 'd'].map((k) => `<span class="next" ${field(i, k)}>${esc(said(i, k))}</span>`).join('')}</div>` : `<p class="say" ${field(i, 's')}>${esc(said(i, 's'))}</p><span class="next" ${field(i, 'b')}>${esc(said(i, 'b'))}</span>`}</div></div>${num(i) === 1 ? `<p class="note">${STEPS[i][5]}</p>` : ''}<p class="over" data-over="card" hidden>Too long to fit on the lock screen</p></section>`; }).join('')
+    return `<section><div class="island"><b ${field(i, 'l')}>${left(i)}</b><em ${field(i, 'i')}>${esc(said(i, 'i'))}</em></div><p class="over" data-over="island" hidden>Too long to fit in the Dynamic Island</p><div class="card" data-s="${num(i)}" style="--t: ${seat(i)}">${livePic()}<div class="in"><div class="title" ${field(i, 't')}>${esc(said(i, 't'))}</div>${i === ASK ? `<div class="who">${['b', 'c', 'd'].map((k) => `<span class="next" ${field(i, k)}>${esc(said(i, k))}</span>`).join('')}</div>` : `<p class="say" ${field(i, 's')}>${esc(said(i, 's'))}</p><span class="next" ${field(i, 'b')}>${esc(said(i, 'b'))}</span>`}</div></div>${num(i) === 1 || i === 7 || i === 10 ? `<p class="note">${STEPS[i][5]}</p>` : ''}<p class="over" data-over="card" hidden>Too long to fit on the lock screen</p></section>`; }).join('')
     + '<div class="tools"><button type="button" data-do="copy">Copy all the text</button><button type="button" data-do="reset">Undo my changes</button></div>';
   say(); check();
   const c = document.querySelector('.live .card'); c.dataset.s = 0; setTimeout(() => { c.dataset.s = num(at); }, 500);   // (it plays once as the page opens)
