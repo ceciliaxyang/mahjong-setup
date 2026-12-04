@@ -1,11 +1,11 @@
-/* TEST: the whole of Mahjong Setup in 3D (Three.js + Rapier), laid over the real page.
+/* The whole of Mahjong Setup in 3D (Three.js + Rapier), laid over the real page.
    The page's own table (js/table.js) still works out every picture, and still draws the words on it: names, counts,
    captions. Its tiles and dice are hidden, and 144 solid tiles stand in for them: after each picture is drawn, every
    tile finds where it now belongs (want) and is carried there, in the drawing's own time (sync). A tile dealt from the
    wall is the same tile that lands in a hand.
    The starting screen (spilled from overhead, turned over, mixed) and the dice are real physics; the steps are choreographed.
    If 3D can't load, takes too long, or stops, the drawn page plays as it always does (toDrawing). ?fps shows the frame rate; ?slow acts like a slow connection. */
-/* global ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
+/* global player, controls, ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
@@ -112,9 +112,21 @@ const WAIT = 2000, since = () => performance.now() - (window.OPENED || 0);
 if (inStart() && since() < 500) { root.classList.add('gl3'); holdDrawing(); }
 function drawnStart() { root.classList.remove('gl3'); flipped = false; SPILL.after = 0; intro(); }
 let arrived = false;   // (3D's all downloaded, and only getting ready: worth waiting a little longer for)
-const late = () => { if (!scene3 && inStart() && root.classList.contains('gl3')) drawnStart(); };
+const late = () => { if (scene3 || !root.classList.contains('gl3')) return; if (inStart()) drawnStart(); else { root.classList.remove('gl3'); letPlay(); } };
 setTimeout(() => { if (arrived) setTimeout(late, 2500); else late(); }, WAIT - since());
 const begin2d = window.begin, picture2d = window.picture;
+// opened straight on a step (picking up where you left off): it waits for 3D the same way, out of sight, and then plays
+let held = !inStart() && since() < 500;
+if (held) {
+  root.classList.add('gl3'); svg.style.opacity = 0;
+  if (!REDUCED) { picture2d(state.step, 'glide'); svg.classList.remove('fade'); player.pause(); }
+}
+function letPlay() {
+  if (!held) return;
+  held = false; svg.style.opacity = '';
+  for (const el of [svg, document.querySelector('#gl3d')]) if (el) el.animate({ opacity: [0, 1] }, 300);
+  if (!REDUCED) { player.play(); controls(); }
+}
 // from the starting screen into step 1: the wall is built straight from where the tiles lie, once the view has drawn back
 window.picture = (i, how) => {
   clearTimeout(later);
@@ -133,6 +145,7 @@ function toDrawing() {
   run++; scene3 = null;
   for (const f of undo.splice(0).reverse()) try { f(); } catch (e) { console.error(e); }
   if (inStart() && root.classList.contains('gl3')) drawnStart(); else root.classList.remove('gl3');
+  letPlay();
 }
 // a step whose picture has finished playing: 3D can take over without anything jumping
 const calm = (mine) => new Promise((ok) => { const look = () => {
@@ -325,7 +338,7 @@ async function start(mine) {
     }
   }
 
-  /* ── the tiles ── milky resin (preview/material.js: what they're made of, picked on preview/tiles.html) */
+  /* ── the tiles ── milky resin (js/material.js: what they're made of, picked on preview/tiles.html) */
   // (all 144, from where they lie in the starting screen's heap. Opened in the middle of a step, they're placed by the picture)
   const ps = inStart() ? table.pieces(MIXES[0], SPREAD) : Array.from({ length: 144 }, (_, i) => ({ kind: i < 72 ? 'stack' : 'top', n: i, x: 170, y: 170, rot: 0, hw: 5, hh: 7.5 })), N = ps.length;
   const stuff = tileMaterial(THREE, { TW, TT, TL, sun: new THREE.Vector3(0, 1, 0) }), mat = stuff.mat; stuff.set(PICK);
@@ -758,7 +771,7 @@ async function start(mine) {
     return w.t < w.dur || w.s < 1 || !!w.off;
   }
 
-  /* ── the flower marking where flowers are replaced from: a plum blossom (preview/bloom.js). It comes down from above the
+  /* ── the flower marking where flowers are replaced from: a plum blossom (js/bloom.js). It comes down from above the
      screen the way blossoms fall, swaying, tipping into each sway and turning, and opens on the way down; it lands where
      the drawing's flat flower is ── */
   const bloom = makeFlower(THREE, 'plum'), BIG = 0.33; bloom.group.visible = false; bloom.group.rotation.order = 'XZY'; scene.add(bloom.group);   // (it turns about its own stalk, then tips)
@@ -930,7 +943,7 @@ async function start(mine) {
   } };
   if (mode === 'start' && REDUCED) for (const t of tiles) { t.shown = t.down = true; t.body.setTranslation(t.slot); t.body.setRotation(flat(t)); }
   if (mode === 'steps') {   // (a step was opened before 3D was ready: it takes over where the drawing is, then comes down to your seat)
-    if (REDUCED) seat = home(); else drop = { t: -200, ms: 1200, from: 0, to: home() };
+    if (REDUCED || held) seat = home(); else drop = { t: -200, ms: 1200, from: 0, to: home() };
     for (const t of tiles) t.shown = true; sync(true);
   }
   // the fall begins just as the first tile's about to come into view
@@ -939,7 +952,7 @@ async function start(mine) {
     if (tiles.some((t) => { if (t.at < -1 || !t.shown) return false; const p = t.body.translation(), [x, y] = onScreen(p.x, p.y, p.z); return p.y < camera.position.y - .5 && y > -90 && y < innerHeight && x > -60 && x < innerWidth + 60; })) break;
   }
   root.classList.add('gl3');
-  wake();
+  letPlay(); wake();
   if (Q.has('debug')) window.__3d = { tiles, sim, place, want, moveTiles, moveDice, layout, get last() { return last; }, get phase() { return phase; }, get view() { return view; }, get mode() { return mode; }, get time() { return time; }, get throwing() { return throwing; }, renderer, scene, camera, TT, dice3,
     get seat() { return seat; }, set seat(v) { seat = v; drop = null; }, run(ms) { for (let m = 0; m < ms; m += 16) { if (mode === 'start') { sim(1 / 60); } else { moveView(16); moveTiles(16); moveDice(16); moveFlower(16); } } layout(); place(); words(); renderer.render(scene, camera); } };
 }

@@ -1,5 +1,5 @@
-/* TEST: what the 3D tiles are made of. One material with settings, so looks can be tried out (preview/tiles.html);
-   the 3D test page uses the one picked there (PICK).
+/* What the 3D tiles are made of. One material with settings, so looks can be tried out (preview/tiles.html);
+   the table (js/table3d.js) uses the one picked there (PICK).
    Light goes into the tile: each point on the surface looks a little way in, through milky white to the green underneath,
    and near the edges out the other side. trans 0 is solid, as they were at first. */
 export const LOOKS = {

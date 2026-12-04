@@ -1,4 +1,4 @@
-/* TEST: flowers whose petals unfurl, layer by layer (preview/flowers.html). Soft and matte, like real petals: deeper at the
+/* Flowers whose petals unfurl, layer by layer (preview/flowers.html). Soft and matte, like real petals: deeper at the
    heart, paler at the edge, finely veined, and lit through from behind. Each is about 1 across from its middle to a petal's tip.
    A layer: n petals, L long, W half as wide · open: how far it has folded down at the base once open (0 flat, 90 straight up)
    · curl: how much it lifts again towards the tip · cup: its sides raised · frill: a wavy edge · y, r: where it starts */

@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { PICK, tileMaterial, shadowOf } from './material.js?v=10';
-import { FLOWERS, makeFlower, petalMaterial } from './bloom.js?v=6';
+import { PICK, tileMaterial, shadowOf } from '../js/material.js?v=10';
+import { FLOWERS, makeFlower, petalMaterial } from '../js/bloom.js?v=6';
 
 const $ = (s) => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = $('#stage'), canvas = $('#scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0, 0);
