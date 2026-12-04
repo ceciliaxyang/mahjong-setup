@@ -22,8 +22,8 @@ extension SetupAttributes.ContentState {
         switch step {
         case 0: return "Each player builds a wall \(flowers ? 18 : 17) long and 2 high"
         case 1: return "The dealer rolls and adds up the numbers"
-        case 2: return "Count counter-clockwise to find the right wall"
-        case 3: return "Count to the right tile and split the wall"
+        case 2: return "The dice count determines your wall"
+        case 3: return "The dice count determines where"
         case 4: return "Dealer gets 14 tiles, everyone else gets 13"
         case 5: return "Replace them from where the wall was broken"
         case 6: return "Dealer discards first, then go counter-clockwise"
