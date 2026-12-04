@@ -5,8 +5,9 @@
    wall is the same tile that lands in a hand.
    The starting screen (spilled from overhead, turned over, mixed) and the dice are real physics; the steps are choreographed.
    If 3D can't load, takes too long, or stops, the drawn page plays as it always does (toDrawing). ?fps shows the frame rate; ?slow acts like a slow connection. */
-/* global KEY, haptic, player, controls, ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
+/* global NATIVE, HAPTICS, total, STEPS, save, render, picture, nudge, fading:writable, KEY, haptic, player, controls, ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
+import { motion } from './motion.js?v=1';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -46,6 +47,35 @@ new MutationObserver((list) => {
     const old = document.createElementNS('http://www.w3.org/2000/svg', 'g'); old.append(...m.removedNodes); fadeLabel(label, old);
   }
 }).observe(table.fixed, { childList: true, subtree: true });
+
+/* ── the iPhone app: roll the dice again by tapping the table or shaking the phone, and tip it to slide the starting screen's
+   tiles. (Not the website: it would have to ask for permission. ?motion: there too, to try it out) ── */
+const APP = NATIVE || Q.has('motion');
+let rollDice = null, counting = null;
+const rolling = () => !inStart() && STEPS[state.step].tl === 'roll';
+motion.wanted = () => APP && !document.hidden && (inStart() || rolling());
+const knock = (hard) => { if (HAPTICS) HAPTICS.impact({ style: hard > 9 ? 'HEAVY' : hard > 5.5 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); };   // (felt as things bump)
+if (APP) {
+  visual.addEventListener('click', (e) => {
+    if (!rolling() || e.target.closest('button, .setting, .here')) return;
+    const b = svg.getBoundingClientRect(); if (e.clientX < b.left + b.width * .12 || e.clientX > b.right - b.width * .12 || e.clientY < b.top + b.height * .1 || e.clientY > b.bottom - b.height * .12) return;
+    haptic();
+    if (rollDice) return rollDice();
+    const was = total(); state.dice = [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6)); save(); render(); countTo(was); picture(state.step, 'glide');
+  });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-act="total"]')) clearInterval(counting); }, true);
+  // the hint, small, under the total on the table
+  const place = table.place; table.place = function (markup, ...a) {
+    return place.call(this, markup.replace(/(<g data-k="sum"[\s\S]*?<\/text>)/, (g) => `${g}<text class="reroll" x="0" y="17" text-anchor="middle">Tap or shake to reroll</text>`), ...a); };
+}
+// the number in the card counts up or down to the new roll
+function countTo(from) {
+  clearInterval(counting);
+  const to = total(), put = (n) => { const o = document.querySelector('.vrow.on .stepper output'); if (o) { o.setAttribute('aria-live', n === to ? 'polite' : 'off'); o.textContent = n; } };
+  if (from === to) return;
+  let n = from; put(n);
+  counting = setInterval(() => { n += Math.sign(to - from); put(n); if (n === to) clearInterval(counting); }, Math.min(110, 700 / Math.abs(to - from)));
+}
 
 /* ── hold the drawn heap: still, face down, out of sight ── */
 function holdDrawing() {
@@ -527,6 +557,32 @@ async function start(mine) {
     Object.assign(h, { t: 0, dur: 3 + Math.random() * .8, turns: 1 + Math.random() * .3, palm: Math.min(1.5, Math.max(.8, Math.min(w, d) * .36)), r: Math.min(w, d) * (.17 + Math.random() * .05),
       cx: x0 + w * (h.at[0] + (Math.random() - .5) * .3), cz: z0 + d * (h.at[1] + (Math.random() - .5) * .4) });
   }
+  // the phone's tipped: the tiles you can see slide that way, as on a tray: the screen's edges are its sides, and the words its near side
+  let tipped = 0, tray = null, bumped = 0;
+  const ground = (px, py) => { v3a.set(px / box.w * 2 - 1, 1 - (py - box.top) / box.h * 2, .5).unproject(camera).sub(camera.position); const d = (TT - camera.position.y) / Math.min(-.02, v3a.y); return [camera.position.x + v3a.x * d, camera.position.z + v3a.z * d]; };
+  function makeTray() {
+    const side = innerWidth > innerHeight, [ex, ey] = onScreen(side ? 4.9 : 0, TT, side ? 0 : 4.9), r = side ? Math.min(innerWidth, ex) : innerWidth, low = side ? innerHeight : ey, top = visual.getBoundingClientRect().top;
+    const P = [[0, top], [r, top], [r, low], [0, low]].map(([x, y]) => ground(x, y));
+    const sides = P.map(([x, z], i) => { const [x2, z2] = P[(i + 1) % 4], l = Math.hypot(x2 - x, z2 - z) || 1; return [x, z, -(z2 - z) / l, (x2 - x) / l]; });   // (a point on it, and the way in)
+    tray = { sides, in: tiles.filter((t) => { const p = t.body.translation(); return sides.every(([x, z, nx, nz]) => (p.x - x) * nx + (p.z - z) * nz > -.05); }) };
+  }
+  function slide(dt) {
+    const { x, y } = motion.tip, s = Math.hypot(x, y), going = motion.on && s > .7; tipped -= dt;
+    if (going && tipped <= 0 && !tipping) makeTray();
+    if (going) tipped = 1.6;
+    if (tipped <= 0 || !tray) return;
+    const k = going ? (s - .7) / s * 13 * dt : 0;
+    for (const t of tray.in) {
+      const v = t.body.linvel(), w = t.body.angvel(), p = t.body.translation(), own = .8 + (t.i % 7) * .06;   // (no two quite alike)
+      let vx = v.x + x * k * own, vz = v.z - y * k * own;
+      for (const [ax, az, nx, nz] of tray.sides) {
+        const gap = (p.x - ax) * nx + (p.z - az) * nz - .17; if (gap > 0) continue;
+        const into = vx * nx + vz * nz; if (into < -1.4 && time - bumped > .07) { bumped = time; knock(-into); } if (into < 0) { vx -= nx * into * 1.3; vz -= nz * into * 1.3; }
+        const back = Math.min(2.5, -gap * 12) * Math.min(1, dt * 30); vx += nx * back; vz += nz * back;
+      }
+      t.body.setLinvel({ x: vx, y: 0, z: vz }, true); if (going) t.body.setAngvel({ x: 0, y: w.y + ((t.i % 5) - 2) * s * .5 * dt, z: 0 }, true);
+    }
+  }
   function stepHands(dt) {
     if (!hands.length) {   // a pair, going round opposite ways, as your own two hands do
       hands = [{ at: [.27, .52], dir: 1, a: 2.4 }, { at: [.73, .6], dir: -1, a: .9 }]; hands.forEach(sweep); hands[1].t = -.25;
@@ -539,6 +595,7 @@ async function start(mine) {
       const ex = (q.x - heap.x) / heap.rx, ez = (q.z - heap.z) / heap.rz, edge = Math.max(0, Math.hypot(ex, ez) - .85) * 8;
       t.body.setLinvel({ x: v.x + (x - ex * edge) * 7 * dt, y: 0, z: v.z + (z - ez * edge) * 7 * dt }, true);
     }
+    if (tipped > 0) return;   // (you're moving them yourself)
     for (const h of hands) {
       h.t += dt; if (h.t > h.dur + .12) sweep(h);
       const k = h.t / h.dur; if (k <= 0 || k >= 1) continue;
@@ -587,7 +644,7 @@ async function start(mine) {
     }
     if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); }
     for (const t of tiles) if (t.anim) stepAnim(t, dt);
-    if (phase === 'mix') stepHands(dt);
+    if (phase === 'mix') { slide(dt); stepHands(dt); }
     world.step();
   }
 
@@ -793,12 +850,80 @@ async function start(mine) {
   let throwing = null;   // { t, dur, r }
   function throwDice() {
     const [step, sub, , o] = last, on = step === 4 && sub === 0 && !o.wait && !o.pick;
+    if (cup) { if (step === 4 && sub === 0) return; emptyCup(); }   // (being shaken, for real)
     if (!on) { if (throwing) throwing.off = true; if (step === 3 || (step === 4 && o.wait)) setTimeout(() => roll(table.dealer || 0), step === 3 ? 1400 : 30); return; }   // (the throw's worked out ahead, once the walls are built, so it isn't waited for)
     if (o.tumble) { if (!throwing || throwing.off) { throwing = { t: 0, dur: 1180, r: roll(table.dealer || 0) }; rolls.delete(table.dealer || 0); } }
     else if (!throwing || throwing.off) throwing = { t: 1e4, dur: 1180, r: roll(table.dealer || 0) };
     throwing.dice = [...state.dice];
   }
+  /* shaken: the dice are loose in the space between the walls and go wherever the phone throws them. The numbers they come to
+     rest on are the roll */
+  let cup = null;
+  const rollOpen = () => mode === 'steps' && STEPS[state.step].tl === 'roll';
+  function shake(kick) {
+    if (!rollOpen()) return;
+    if (!cup) {
+      const w = new RAPIER.World({ x: 0, y: -G, z: 0 }); w.timestep = 1 / 120;
+      const wall = (x, y, z, a, b, c) => w.createCollider(RAPIER.ColliderDesc.cuboid(a, b, c).setTranslation(x, y, z).setFriction(.5).setRestitution(.4));
+      wall(0, -1, 0, 9, 1, 9); wall(0, 5.2, 0, 9, 1, 9); for (const s of [-1, 1]) { wall(s * 3, 2, 0, 1, 4, 9); wall(0, 2, s * 2.8 - .1, 9, 4, 1); }
+      const there = throwing && !throwing.off && throwing.s > 0;
+      const dice = dice3.map((m, k) => {
+        const b = w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(...(there ? [Math.max(-1.6, Math.min(1.6, m.position.x)), Math.max(DS / 2, m.position.y), Math.max(-1.5, Math.min(1.3, m.position.z))] : [(k - 1) * .7, 1.2, .6])).setRotation(there ? m.quaternion : new THREE.Quaternion().random()).setCcdEnabled(true).setAngularDamping(.4));
+        w.createCollider(RAPIER.ColliderDesc.roundCuboid(DS / 2 - .05, DS / 2 - .05, DS / 2 - .05, .05).setFriction(.6).setRestitution(.32), b);
+        return b;
+      });
+      cup = { w, dice, time: 0, acc: 0, still: 0, quiet: 0, s: there ? 1 : 0, was: dice.map(() => 0), tap: 0 }; throwing = null;
+      clearTimeout(fading); fading = null; svg.classList.remove('fade'); if (player) player.pause();
+      table.render(4, 0, state.dice, { tumble: true }); controls();   // (no total while they're in the air)
+    }
+    cup.quiet = 0;
+    if (kick) cup.dice.forEach((b, k) => { const p = b.translation();
+      b.setLinvel({ x: -p.x * 2 + (Math.random() - .5) * 5, y: 10 + Math.random() * 4, z: -p.z * 2 - 1 + (Math.random() - .5) * 5 }, true);
+      b.setAngvel({ x: (Math.random() - .5) * 34, y: (Math.random() - .5) * 20, z: (Math.random() - .5) * 34 }, true); });
+    wake();
+  }
+  function emptyCup() { cup.w.free(); cup = null; dice3.forEach((m) => { m.visible = false; }); }
+  const upOf = (q) => { let n = 1, m = -2; for (const k in AX6) { const y = tmpV.set(...AX6[k]).applyQuaternion(q).y; if (y > m) { m = y; n = +k; } } return [n, m]; };
+  function stepCup(ms) {
+    const u = cup; u.time += ms / 1000; u.quiet += ms / 1000; u.s = Math.min(1, u.s + ms / 120);
+    const fresh = motion.on && performance.now() - motion.last < 250, f = motion.push, hard = fresh && motion.jolt > 3.5 ? Math.min(1, 34 / motion.jolt) : 0;
+    if (hard && motion.jolt > 6) u.quiet = 0;
+    for (u.acc += Math.min(.05, ms / 1000); u.acc >= 1 / 120; u.acc -= 1 / 120) {
+      if (hard) u.dice.forEach((b, k) => {
+        const v = b.linvel(), a = b.angvel(), d = 1 / 120, own = .85 + k * .15, lim = (n) => Math.max(-15, Math.min(15, n));
+        b.setLinvel({ x: lim(v.x + f.x * hard * 11 * own * d), y: lim(v.y + (f.z * 7 + Math.hypot(f.x, f.y) * 3) * hard * d), z: lim(v.z - f.y * hard * 11 * own * d) }, true);
+        b.setAngvel({ x: a.x - f.y * hard * 14 * own * d, y: a.y + (k - 1) * motion.jolt * hard * 2 * d, z: a.z - f.x * hard * 14 * own * d }, true);
+      });
+      u.w.step();
+    }
+    let busy = false;
+    u.dice.forEach((b, k) => {
+      const p = b.translation(), q = b.rotation(), v = b.linvel(), a = b.angvel(), m = dice3[k], sp = Math.hypot(v.x, v.y, v.z);
+      m.position.set(p.x, p.y, p.z); m.quaternion.set(q.x, q.y, q.z, q.w); m.visible = true; m.scale.setScalar(Math.max(.001, u.s));
+      if (Math.abs(sp - u.was[k]) > 3.2 && u.time - u.tap > .045) { u.tap = u.time; knock(Math.abs(sp - u.was[k])); }   // (felt as they knock about)
+      u.was[k] = sp; if (sp > .09 || Math.hypot(a.x, a.y, a.z) > .2) busy = true;
+    });
+    u.still = busy ? 0 : u.still + ms / 1000;
+    if (u.quiet < .35 || (u.still < .12 && u.quiet < 4)) return;
+    // one left leaning on another, or lying on it: knocked over
+    const leaning = u.dice.find((b) => upOf(tmpQ.copy(b.rotation()))[1] < .985 || b.translation().y > DS / 2 + .06);
+    if (leaning && u.quiet < 4) { leaning.applyImpulse({ x: (Math.random() - .5) * .5, y: .55, z: (Math.random() - .5) * .5 }, true); leaning.setAngvel({ x: (Math.random() - .5) * 16, y: 0, z: (Math.random() - .5) * 16 }, true); u.still = 0; return; }
+    settleCup();
+  }
+  // at rest: they're the roll. They slide together over their total
+  function settleCup() {
+    const from = cup.dice.map((b) => { const p = b.translation(), q = new THREE.Quaternion().copy(b.rotation()), [n] = upOf(q); return { p: new THREE.Vector3(p.x, p.y, p.z), q, n }; });
+    const order = [0, 1, 2].sort((a, b) => from[a].p.x - from[b].p.x), mid = (from[0].p.z + from[1].p.z + from[2].p.z) / 3;
+    const to = from.map((d, k) => { const flat = new THREE.Vector3(...AX6[d.n]).applyQuaternion(d.q);
+      return { p: new THREE.Vector3((order.indexOf(k) - 1) * .78, DS / 2, -.35 + Math.max(-.16, Math.min(.16, d.p.z - mid))), q: new THREE.Quaternion().setFromUnitVectors(flat, new THREE.Vector3(0, 1, 0)).multiply(d.q) }; });
+    const rec = Array.from({ length: 25 }, (_, i) => { const e = i / 24, k = e * e * (3 - 2 * e); return from.map((d, n) => { const p = d.p.clone().lerp(to[n].p, k), q = d.q.clone().slerp(to[n].q, k); return [p.x, p.y, p.z, q.x, q.y, q.z, q.w]; }); });
+    const got = from.map((d) => d.n); cup.w.free(); cup = null;
+    throwing = { t: 0, dur: 420, s: 1, r: { rec, top: got }, dice: got };
+    const was = total(); state.dice = [...got]; save(); render(); countTo(was); picture(state.step, 'redo'); haptic(true); setTimeout(nudge, 900); wake();
+  }
+  motion.shaken = () => shake(false); rollDice = () => shake(true); undo.push(() => { motion.shaken = rollDice = null; if (cup) { cup.w.free(); cup = null; } });
   function moveDice(ms) {
+    if (cup) { stepCup(ms); return true; }
     const w = throwing; if (!w) return false;
     w.t += ms;
     const rec = w.r.rec, f = Math.min(1, w.t / w.dur) * (rec.length - 1), i = Math.floor(f), j = Math.min(i + 1, rec.length - 1), u = f - i;
