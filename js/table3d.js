@@ -536,6 +536,12 @@ async function start(mine) {
   let hands = [];
   const X = tiles.map((t) => t.slot.x), Z = tiles.map((t) => t.slot.z), R = (a) => (Math.max(...a) - Math.min(...a)) / 2, M = (a) => (Math.max(...a) + Math.min(...a)) / 2;
   const heap = { x: M(X), z: M(Z), rx: R(X) + TL * .6, rz: R(Z) + TL * .6 };
+  // a rim just past the heap's edge, so it keeps its size and no tile bounces or slides away from the rest
+  for (let a = 0; a < 40; a++) {
+    const th = a / 40 * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
+    world.createCollider(RAPIER.ColliderDesc.cuboid(0.5, 3, 0.1).setFriction(0).setTranslation(heap.x + c * (heap.rx + .1), 0, heap.z + s * (heap.rz + .1))
+      .setRotation(new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(c / heap.rx, s / heap.rz))));
+  }
   function startMixing() {
     for (const t of tiles) {
       t.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
@@ -543,12 +549,6 @@ async function start(mine) {
       t.body.setEnabledTranslations(true, false, true, true); t.body.setEnabledRotations(false, true, false, true);
       t.body.setLinearDamping(7); t.body.setAngularDamping(7); t.body.setLinvel({ x: 0, y: 0, z: 0 }, true); t.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       t.col.setFriction(0.15);
-    }
-    // a rim just past the heap's edge, so it keeps its size
-    for (let a = 0; a < 40; a++) {
-      const th = a / 40 * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
-      world.createCollider(RAPIER.ColliderDesc.cuboid(0.5, 1, 0.1).setFriction(0).setTranslation(heap.x + c * (heap.rx + .1), 0, heap.z + s * (heap.rz + .1))
-        .setRotation(new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(c / heap.rx, s / heap.rz))));
     }
   }
   function sweep(h) {   // (a hand comes down: how long it goes round for, how far, how wide)
@@ -589,8 +589,11 @@ async function start(mine) {
     }
     // tiles on the move drift towards where there's room, so they spread out again instead of bunching up
     for (const t of tiles) {
-      const v = t.body.linvel(); if (Math.hypot(v.x, v.z) < .25) continue;
-      const q = t.body.translation(); let x = 0, z = 0;
+      const v = t.body.linvel(), q = t.body.translation(), ox = (q.x - heap.x) / heap.rx, oz = (q.z - heap.z) / heap.rz, out = Math.hypot(ox, oz);
+      if (out > 1 && !t.lost) { t.lost = true; t.col.setEnabled(false); }   // (got out somehow: it slides back in)
+      if (t.lost) { if (out > .94) { t.body.setLinvel({ x: -ox / out * 3, y: 0, z: -oz / out * 3 }, true); continue; } t.lost = false; t.col.setEnabled(true); }
+      if (Math.hypot(v.x, v.z) < .25) continue;
+      let x = 0, z = 0;
       for (const o of tiles) { if (o === t) continue; const dx = q.x - o.pos.x, dz = q.z - o.pos.z, d2 = dx * dx + dz * dz; if (d2 < .81 && d2 > .001) { const d = Math.sqrt(d2), f = (1 - d / .9) / d; x += dx * f; z += dz * f; } }
       const ex = (q.x - heap.x) / heap.rx, ez = (q.z - heap.z) / heap.rz, edge = Math.max(0, Math.hypot(ex, ez) - .85) * 8;
       t.body.setLinvel({ x: v.x + (x - ex * edge) * 7 * dt, y: 0, z: v.z + (z - ez * edge) * 7 * dt }, true);
