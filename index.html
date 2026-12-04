@@ -73,7 +73,9 @@
    stays put: the same on the starting screen and every step, whatever the picture does. (Upright, its top's level with West's circle) */
 .setting { position: fixed; z-index: 20; right: 19px; --u: calc((var(--pic) - 95px) / 368); --west: 50px; top: calc(var(--west) + env(safe-area-inset-top) - 15 * var(--u) - min(18.7 * var(--u), 21.4px)); }
 @media (min-width: 600px) and (orientation: portrait) { .setting { --west: 74px; } }
-@media (orientation: landscape) { .setting { top: 24px; right: 24px; } }
+@media (orientation: landscape) { .setting { top: max(24px, env(safe-area-inset-top) + 16px); right: 24px; } }   /* (clear of an iPad's status bar) */
+/* drawn flat on an upright tablet, the wall's caption sits nearer the wall, clear of the step's card */
+@media (min-width: 600px) and (orientation: portrait) { html:not(.gl3) #table [data-k^="cap:"] text { transform: translateY(-12px); } }
 /* a phone on its side: the top left corner, over the play control */
 @media (orientation: landscape) and (max-height: 520px) { .setting { top: 14px; right: auto; left: calc(16px + env(safe-area-inset-left)); } .setting .set-menu { right: auto; left: 0; transform-origin: 16px -24px; } }
 .gear { position: relative; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; color: var(--text); background: rgba(228, 226, 220, .86); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); border: 0; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
