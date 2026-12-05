@@ -1,6 +1,6 @@
 /* A scrubber instead of play, pause and replay: in the iPhone and iPad app, and on preview/index.html (table3d.js loads it). Drag it and the picture follows, forwards or back;
    let go and it plays on from there. In 3D every tile's, die's and petal's place is worked out ahead (film.bake: table3d.js) */
-/* global ANIM, player:writable, controls, haptic, nudge */
+/* global ANIM, player:writable, controls, haptic, nudge, picture, shown */
 export const film = { bake: null, to: null, on: null, hold: false };   // (hold: paused with the button, so nothing in 3D moves on by itself)
 const visual = document.querySelector('.visual'), root = document.documentElement, P = ANIM.Player.prototype;
 
@@ -28,12 +28,14 @@ const ICON = { pause: '<svg viewBox="0 0 8 11"><path d="M7.5 0V10.5H4.5V0H7.5ZM3
   replay: '<svg viewBox="0 0 11 11"><path d="M1.5 0V1.577A5.25 5.25 0 1 1 .054 6.002H1.575A3.75 3.75 0 1 0 2.25 3H4.5V4.5H1.5A1.5 1.5 0 0 1 .004 3.113L0 3V0H1.5Z" fill="currentColor"/></svg>' };
 let held = false, on = false, face = '';
 const done = (p) => p.atEnd() && !p.playing && where(p) >= reel(p).end - 5;
+// (the line's only touched when where it's got to has moved by a whole step of it: writing to the page every frame
+//  made the 3D view, which measures the page as it draws, work the layout out again each time)
+let shownAt = -1;
 function paint() {
   requestAnimationFrame(paint);
-  const p = player; if (!p || here.classList.contains('still')) return;
-  const R = reel(p), t = held ? +input.value / 1000 * R.end : where(p);
-  if (!held) input.value = t / R.end * 1000;
-  bar.style.transform = `scaleX(${(t / R.end).toFixed(4)})`;
+  const p = player; if (!p || document.hidden || here.classList.contains('still')) return;
+  const R = reel(p), t = held ? +input.value / 1000 * R.end : where(p), v = Math.round(t / R.end * 1000);
+  if (v !== shownAt) { shownAt = v; if (!held) input.value = v; bar.style.transform = `scaleX(${(v / 1000).toFixed(3)})`; }
   const f = p.playing || (held && on) ? 'pause' : done(p) && !held ? 'replay' : 'play';
   if (f !== face) { face = f; pp.innerHTML = ICON[f]; pp.setAttribute('aria-label', { pause: 'Pause', play: 'Play', replay: 'Play again' }[f]); }
 }
@@ -59,6 +61,6 @@ input.addEventListener('change', letGo);
 for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => { if (held) letGo(); }, 0));   // (a drag that ends off the line)
 pp.addEventListener('click', () => {
   haptic(); const p = player; if (!p) return;
-  if (p.playing) { p.pause(); film.hold = true; } else if (done(p)) { input.value = 0; go(0); on = true; letGo(); } else carryOn(p);
+  if (p.playing) { p.pause(); film.hold = true; } else if (done(p)) { film.hold = false; return picture(shown, 'fade'); } else carryOn(p);   // (play again: the step's picture starts over, as the old button did. Nothing's worked out ahead until the line's dragged)
   controls();
 });
