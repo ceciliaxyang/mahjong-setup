@@ -8,3 +8,4 @@ ios/DerivedData/
 ios/DerivedDataSim/
 *.xcuserstate
 xcuserdata/
+build/
