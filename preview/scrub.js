@@ -8,7 +8,8 @@ const ICON = { pause: '<svg viewBox="0 0 8 11"><path d="M7.5 0V10.5H4.5V0H7.5ZM3
   replay: '<svg viewBox="0 0 11 11"><path d="M1.5 0V1.577A5.25 5.25 0 1 1 .054 6.002H1.575A3.75 3.75 0 1 0 2.25 3H4.5V4.5H1.5A1.5 1.5 0 0 1 .004 3.113L0 3V0H1.5Z" fill="currentColor"/></svg>' };
 const box = Object.assign(document.createElement('div'), { className: 'scrub' });
 const again = Object.assign(document.createElement('button'), { type: 'button', className: 'sc-again off', innerHTML: ICON.replay });
-const pp = Object.assign(document.createElement('button'), { type: 'button', className: 'sc-pp' });
+const pp = Object.assign(document.createElement('button'), { type: 'button', className: 'sc-pp', innerHTML: ICON.pause });   // (pause from the start: the picture plays as soon as it's ready)
+pp.dataset.f = 'pause'; pp.setAttribute('aria-label', 'Pause');
 again.setAttribute('aria-label', 'Play again');
 box.append(again, pp); here.append(box); root.classList.add('scrubs');
 
