@@ -1,8 +1,7 @@
-/* The picture's controls on preview/index.html (table3d.js loads it): pause while it plays; paused, play with replay on its left (on its right with the controls on the left, a phone on its side);
-   finished, the button itself turns to replay. Pausing holds the 3D picture just where it is (film.hold: table3d.js), and play carries on from there.
-   (The name's from when this was a scrubber: film.bake and film.to are still in table3d.js, unused here) */
+/* The picture's controls, on the website and in the app (table3d.js loads it): pause while it plays; paused, play with replay on its left (on its right with the controls on the left, a phone on its side);
+   finished, the button itself turns to replay. Pausing holds the 3D picture just where it is (film.hold: table3d.js), and play carries on from there. */
 /* global player, controls, haptic, picture, shown */
-export const film = { bake: null, to: null, on: null, hold: false, rest: false };
+export const film = { hold: false, rest: false, wake: null };   // (hold: paused, so nothing in 3D moves on; rest: nothing in 3D is moving)
 const root = document.documentElement, here = document.querySelector('#here');
 const ICON = { pause: '<svg viewBox="0 0 8 11"><path d="M7.5 0V10.5H4.5V0H7.5ZM3 0V10.5H0V0H3Z" fill="currentColor"/></svg>', play: '<svg viewBox="0 0 10 11"><path d="M.9.1 9.6 5.2 .9 10.4Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>',
   replay: '<svg viewBox="0 0 11 11"><path d="M1.5 0V1.577A5.25 5.25 0 1 1 .054 6.002H1.575A3.75 3.75 0 1 0 2.25 3H4.5V4.5H1.5A1.5 1.5 0 0 1 .004 3.113L0 3V0H1.5Z" fill="currentColor"/></svg>' };

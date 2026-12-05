@@ -51,7 +51,7 @@
 <!-- the starting screen's title and the step titles: Instrument Serif, as in Figma, and the counts and caption on the table -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond&display=swap">   <!-- (EB Garamond: the serif if Instrument Serif can't load. On its own, so it still comes if that one doesn't; its file is only fetched if it's needed) -->
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 <style>
 /* 3D on: the drawn tiles and dice are hidden (the words on the table stay) */
 .gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
@@ -110,10 +110,7 @@
 .app.start .set-over { display: none; }
 /* (the iPhone app: the hint under the dice's total) */
 #table .reroll { font: 400 13px "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; font-size: calc(13px * var(--ls, 1)); fill: #8c8c8c; cursor: pointer; }
-/* ── EB Garamond, not Georgia, as the serif when Instrument Serif can't load (preview first: style.css, plain.css and table.js still say Georgia) ── */
-.copy h1, .vrow b, .roll-t, .dev h2 { font-family: "Instrument Serif", "EB Garamond", serif; }
-#table text[font-family*="Instrument Serif"] { font-family: "Instrument Serif", "EB Garamond", serif; }
-/* ── the picture's controls (preview/scrub.js): pause; paused, play with replay beside it (on the side away from the edge); finished, the button turns to replay.
+/* ── the picture's controls (js/playback.js): pause; paused, play with replay beside it (on the side away from the edge); finished, the button turns to replay.
    A button that's wanted grows in from nothing as the other slides over to make room; one that isn't shrinks away ── */
 .here .pp, .here .pp.word { display: none; }   /* (.word too: the old control's Replay) */
 .scrub { margin: 0 0 0 auto; display: flex; align-items: center; height: 32px; pointer-events: auto; }
@@ -199,11 +196,11 @@
 <script src="js/tiles.js"></script>
 <!-- the tile styles, shared with the other Mahjong projects (design/tile-materials.json) -->
 <script src="js/tile-materials.js"></script>
-<script src="js/table.js?v=5"></script>
+<script src="js/table.js?v=6"></script>
 <script src="js/anim.js"></script>
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=17"></script>
 <script>window.OPENED = performance.now();</script>
-<script type="module" src="preview/table3d.js?v=31"></script>
+<script type="module" src="preview/table3d.js?v=32"></script>
 </body>
 </html>

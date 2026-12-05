@@ -105,7 +105,7 @@ html:has(.app.start) body { background: var(--beige); }
 .app.start .intro { transition: opacity .5s var(--ease); }
 .intro .copy { position: absolute; left: 0; right: 0; bottom: calc(51px + env(safe-area-inset-bottom)); display: flex; flex-direction: column;
                align-items: center; text-align: center; }
-.copy h1 { font-family: "Instrument Serif", Georgia, serif; font-size: min(72px, 18vw); line-height: .96; font-weight: 400; letter-spacing: -.04em;
+.copy h1 { font-family: "Instrument Serif", "EB Garamond", serif; font-size: min(72px, 18vw); line-height: .96; font-weight: 400; letter-spacing: -.04em;
             color: var(--title-green); white-space: nowrap; }
 .copy p { margin-top: 12px; width: min(300px, calc(100% - 48px));   /* wide enough for two lines */ font-size: 16px; line-height: 18px; letter-spacing: 0; color: #6c6c6c; }
 .copy .btn { flex: none; margin-top: 32px; padding: 14px 40px; min-width: 168px; font-size: 16px; line-height: 20px; font-weight: 500;
@@ -145,7 +145,7 @@ html:has(.app.start) body { background: var(--beige); }
              transition: background .25s, color .25s, box-shadow .25s; }
 .vrow.on .dot { background: var(--text); color: #fff; box-shadow: none; }
 /* step titles in Instrument Serif, as in the Figma components (Setup/Step title, Setup/Step title selected) */
-.vrow b { font-family: "Instrument Serif", Georgia, serif; font-size: 18px; line-height: 20px; font-weight: 400; color: var(--text); transition: font-size .42s var(--ease), line-height .42s var(--ease); }
+.vrow b { font-family: "Instrument Serif", "EB Garamond", serif; font-size: 18px; line-height: 20px; font-weight: 400; color: var(--text); transition: font-size .42s var(--ease), line-height .42s var(--ease); }
 .vrow.on b { font-size: 24px; line-height: 22px; font-weight: 400; color: var(--text); letter-spacing: -.012em; }
 .vrow .full { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .42s var(--ease); }
 /* the instruction lines up under the title */
@@ -192,7 +192,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
 .mini-dice .die:nth-child(3) { transform: translateY(2px) rotate(4deg); }
 .die.sm { width: 28px; height: 28px; margin-bottom: 4px; padding: 4px; border-radius: 8px; cursor: default;
           box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05), 0 3px 0 var(--edge), 0 4px 0 #c2c2ba, 0 5px 8px rgba(0, 0, 0, .1); }
-.roll-t { font: 400 16px/22px "Instrument Serif", Georgia, serif; color: #6c6c6c; letter-spacing: 0; }   /* as in Figma's Setup / Roll */
+.roll-t { font: 400 16px/22px "Instrument Serif", "EB Garamond", serif; color: #6c6c6c; letter-spacing: 0; }   /* as in Figma's Setup / Roll */
 .roll-t .seat { color: var(--red); }
 /* Start the next hand: Next step's pill, a little larger and in the main red */
 .next-step.again { padding: 12px 20px; font-size: 16px; line-height: 20px; background: var(--red); }
@@ -403,7 +403,7 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
 .dev { margin: auto; border: 0; border-radius: 20px; padding: 20px 20px 16px; width: min(320px, calc(100% - 48px)); color: var(--text);
   box-shadow: 0 16px 48px rgba(0, 0, 0, .18); }
 .dev::backdrop { background: rgba(0, 0, 0, .25); }
-.dev h2 { margin: 0 0 4px; font: 400 24px/26px "Instrument Serif", Georgia, serif; letter-spacing: -.012em; }
+.dev h2 { margin: 0 0 4px; font: 400 24px/26px "Instrument Serif", "EB Garamond", serif; letter-spacing: -.012em; }
 .dev p { margin: 0 0 12px; font-size: 13px; line-height: 16px; color: #8c8c8c; }
 .dev fieldset { border: 0; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .dev legend { padding: 0; margin-bottom: 8px; font-size: 12px; line-height: 16px; font-weight: 500; color: #8c8c8c; }

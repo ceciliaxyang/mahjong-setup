@@ -284,7 +284,7 @@ const TABLE = (() => {
   const text = (x, y, t, a = '') => `<text x="${x}" y="${y}" text-anchor="middle" ${a}>${t}</text>`;
   // the counts on the table (round the table, along the wall, the dice total, each player's pile), as Figma's
   // Setup / Number: Instrument Serif Regular at 14px on a phone (the picture is drawn at 0.856px a unit)
-  const NUM = 'font-family="&apos;Instrument Serif&apos;, Georgia, serif" font-size="16.4" font-weight="400"';
+  const NUM = 'font-family="&apos;Instrument Serif&apos;, &apos;EB Garamond&apos;, serif" font-size="16.4" font-weight="400"';
 
   /* The pile of face-down tiles, mixed up: a round heap at random angles, every tile in a spot of its own, edges and
      all, so no two overlap. It grows from the middle out: each tile goes in the free spot nearest the middle out of
@@ -1099,7 +1099,7 @@ const TABLE = (() => {
       // (the first hand only: from the second on the names show round the table, and East · Dealer is where it would go)
       if ((step === 2 && sub >= 1 || step === 3 && sub === 0) && !opt.spread && !this.laterHand) {
         const both = step === 3 || sub >= 2, y = 297 + BACK[0][1];   // (under the bottom wall where it sits back while it's built, and it stays there as the walls push in)
-        const serif = 'font-family="Instrument Serif, Georgia, serif" font-size="16.4" letter-spacing="-.23" fill="#222"';
+        const serif = 'font-family="Instrument Serif, EB Garamond, serif" font-size="16.4" letter-spacing="-.23" fill="#222"';
         const A = 46.7 * TXT, B = 45.3 * TXT, GAP = 2.3 * TXT, left = C - (A + (both ? GAP + B : 0)) / 2;
         o += K('cap:across', left + A / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>${LONGEST} across</text>`);
         if (both) o += K('cap:layers', left + A + GAP + B / 2, y, `<text x="0" y="5" text-anchor="middle" ${serif}>× 2 high</text>`);
