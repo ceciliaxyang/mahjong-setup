@@ -10,7 +10,10 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
    selection or long-press menu, no developer settings) and taps get a light haptic. On the website none of this runs. */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 if (NATIVE) document.documentElement.classList.add('native');
-const HAPTICS = NATIVE && window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin('Haptics') : null;
+// the app's own plugins, called straight through Capacitor's bridge (this page has no build step, so there's no registerPlugin from @capacitor/core:
+// it was always missing here, and the taps' haptics with it)
+const nativeCall = (plugin, method, options = {}) => window.Capacitor.nativePromise(plugin, method, options);
+const HAPTICS = NATIVE && window.Capacitor.nativePromise ? { impact: (o) => nativeCall('Haptics', 'impact', o) } : null;
 // light: opening a step, a choice, a tick of the dice total, play or replay · firm: Get started, Start the next hand
 const haptic = (firm = false) => { if (HAPTICS) HAPTICS.impact({ style: firm ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); };
 const HAPTIC_ACTS = { hand: false, pick: false, next: false, prev: false, total: false, winner: false, newHand: true };
