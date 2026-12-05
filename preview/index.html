@@ -128,6 +128,9 @@
 .sc-pp i { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: scale(.4); transition: opacity .16s ease, transform .2s ease-in; }
 .sc-pp i.on { opacity: 1; transform: none; transition: opacity .2s ease .06s, transform .42s cubic-bezier(.2, 1.3, .4, 1) .04s; }
 .sc-pp i.ic-replay:not(.on) { transform: scale(.4) rotate(140deg); }
+/* (replay going: it carries on round the way its arrow points as it shrinks, and the next icon comes in just after) */
+.sc-pp i.ic-replay.rewind:not(.on) { transform: scale(.3) rotate(-260deg); transition: opacity .2s ease .12s, transform .42s cubic-bezier(.45, 0, .25, 1); }
+.sc-pp i.ic-replay.rewind:not(.on) ~ i.on, .sc-pp i.on:has(~ i.ic-replay.rewind:not(.on)) { transition-delay: .2s, .16s; }
 .sc-pp:focus-visible, .sc-again:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 @media (orientation: portrait) { .visual.bare .here { bottom: 0; } }
 @media (orientation: landscape) and (max-height: 520px) { .scrub { margin-left: 0; flex-direction: row-reverse; } .sc-again { margin: 0 0 0 10px; } }
@@ -201,6 +204,6 @@
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=17"></script>
 <script>window.OPENED = performance.now();</script>
-<script type="module" src="preview/table3d.js?v=30"></script>
+<script type="module" src="preview/table3d.js?v=31"></script>
 </body>
 </html>

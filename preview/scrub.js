@@ -22,7 +22,14 @@ function which(p) {
   return p.playing ? 'playing' : p.atEnd() && !film.hold ? 'end' : 'paused';
 }
 let was = '';
-function setPause() { pp.dataset.f = 'pause'; for (const i of pp.children) i.classList.toggle('on', i.className.startsWith('ic-pause')); pp.setAttribute('aria-label', 'Pause'); }
+// the button's icon: the old one goes as the new one comes (style). Replay leaving spins on the way it points, a rewind
+function icon(f) {
+  if (pp.dataset.f === f) return;
+  const from = pp.dataset.f; pp.dataset.f = f;
+  for (const i of pp.children) { const k = i.className.split(' ')[0].slice(3); i.classList.toggle('on', k === f); i.classList.toggle('rewind', k === 'replay' && from === 'replay'); }
+  pp.setAttribute('aria-label', { pause: 'Pause', play: 'Play', replay: 'Play again' }[f]);
+}
+const setPause = () => icon('pause');
 // a button that's not wanted shrinks and fades away (style: .off), and can't be reached meanwhile
 function set(b, on) { b.classList.toggle('off', !on); b.inert = !on; b.setAttribute('aria-hidden', String(!on)); }
 let starting = 0;
@@ -34,7 +41,7 @@ function show() {
   const w = which(p); if (w === was) return; was = w;
   set(again, w === 'paused');   // (finished, the button itself is replay: no second one)
   const f = { playing: 'pause', paused: 'play', end: 'replay' }[w];
-  if (pp.dataset.f !== f) { pp.dataset.f = f; for (const i of pp.children) i.classList.toggle('on', i.className.startsWith('ic-' + f)); pp.setAttribute('aria-label', { pause: 'Pause', play: 'Play', replay: 'Play again' }[f]); }
+  icon(f);
 }
 show();
 
