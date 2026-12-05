@@ -7,20 +7,23 @@ const root = document.documentElement, here = document.querySelector('#here');
 const ICON = { pause: '<svg viewBox="0 0 8 11"><path d="M7.5 0V10.5H4.5V0H7.5ZM3 0V10.5H0V0H3Z" fill="currentColor"/></svg>', play: '<svg viewBox="0 0 10 11"><path d="M.9.1 9.6 5.2 .9 10.4Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>',
   replay: '<svg viewBox="0 0 11 11"><path d="M1.5 0V1.577A5.25 5.25 0 1 1 .054 6.002H1.575A3.75 3.75 0 1 0 2.25 3H4.5V4.5H1.5A1.5 1.5 0 0 1 .004 3.113L0 3V0H1.5Z" fill="currentColor"/></svg>' };
 const box = Object.assign(document.createElement('div'), { className: 'scrub' });
-const again = Object.assign(document.createElement('button'), { type: 'button', className: 'sc-again', innerHTML: ICON.replay, hidden: true });
+const again = Object.assign(document.createElement('button'), { type: 'button', className: 'sc-again off', innerHTML: ICON.replay });
 const pp = Object.assign(document.createElement('button'), { type: 'button', className: 'sc-pp' });
 again.setAttribute('aria-label', 'Play again');
-box.append(again, pp); here.append(box); root.classList.add('scrubs');
+box.append(pp, again); here.append(box); root.classList.add('scrubs');
 
 // which: 'playing', 'paused' (by the button, or not started yet), or 'end' (it's played through)
 const which = (p) => p.playing ? 'playing' : p.atEnd() && !film.hold ? 'end' : 'paused';
 let was = '';
+// a button that's not wanted shrinks and fades away (style: .off), and can't be reached meanwhile
+function set(b, on) { b.classList.toggle('off', !on); b.inert = !on; b.setAttribute('aria-hidden', String(!on)); }
 function show() {
   requestAnimationFrame(show);
   const p = player; if (!p) return;
   const w = which(p); if (w === was) return; was = w;
-  pp.hidden = w === 'end'; again.hidden = w === 'playing';
-  const f = w === 'playing' ? 'pause' : 'play'; pp.innerHTML = ICON[f]; pp.setAttribute('aria-label', f === 'pause' ? 'Pause' : 'Play');
+  set(pp, w !== 'end'); set(again, w !== 'playing');
+  const f = w === 'playing' ? 'pause' : 'play';
+  if (pp.dataset.f !== f) { pp.dataset.f = f; pp.innerHTML = ICON[f]; pp.setAttribute('aria-label', f === 'pause' ? 'Pause' : 'Play'); }
 }
 show();
 
