@@ -2,7 +2,7 @@
    finished, the button itself turns to replay. Pausing holds the 3D picture just where it is (film.hold: table3d.js), and play carries on from there.
    (The name's from when this was a scrubber: film.bake and film.to are still in table3d.js, unused here) */
 /* global player, controls, haptic, picture, shown */
-export const film = { bake: null, to: null, on: null, hold: false };
+export const film = { bake: null, to: null, on: null, hold: false, rest: false };
 const root = document.documentElement, here = document.querySelector('#here');
 const ICON = { pause: '<svg viewBox="0 0 8 11"><path d="M7.5 0V10.5H4.5V0H7.5ZM3 0V10.5H0V0H3Z" fill="currentColor"/></svg>', play: '<svg viewBox="0 0 10 11"><path d="M.9.1 9.6 5.2 .9 10.4Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>',
   replay: '<svg viewBox="0 0 11 11"><path d="M1.5 0V1.577A5.25 5.25 0 1 1 .054 6.002H1.575A3.75 3.75 0 1 0 2.25 3H4.5V4.5H1.5A1.5 1.5 0 0 1 .004 3.113L0 3V0H1.5Z" fill="currentColor"/></svg>' };
@@ -14,7 +14,12 @@ again.setAttribute('aria-label', 'Play again');
 box.append(again, pp); here.append(box); root.classList.add('scrubs');
 
 // which: 'playing', 'paused' (by the button, or not started yet), or 'end' (it's played through)
-const which = (p) => p.playing ? 'playing' : p.atEnd() && !film.hold ? 'end' : 'paused';
+// (on the last frame, it's finished once the 3D picture has come to rest: the timeline holds that frame a while longer, up to 2.4 s)
+let last = null;
+function which(p) {
+  if (p.playing && p.atEnd()) { if (!last || last.p !== p) last = { p, t: performance.now() }; if (film.rest && performance.now() - last.t > 250) return 'end'; } else last = null;
+  return p.playing ? 'playing' : p.atEnd() && !film.hold ? 'end' : 'paused';
+}
 let was = '';
 // a button that's not wanted shrinks and fades away (style: .off), and can't be reached meanwhile
 function set(b, on) { b.classList.toggle('off', !on); b.inert = !on; b.setAttribute('aria-hidden', String(!on)); }

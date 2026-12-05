@@ -8,7 +8,7 @@
 /* global NATIVE, HAPTICS, total, STEPS, save, render, picture, nudge, fading:writable, KEY, haptic, player, controls, ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 import { motion } from '../js/motion.js?v=1';
-import { film } from './scrub.js?v=14';
+import { film } from './scrub.js?v=15';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -816,7 +816,7 @@ async function start(mine) {
   table.place = function (markup, ...a) {
     return place2d.call(this, markup.replace(/<g data-k="seat:[\s\S]*?<\/g><\/g>/g, (g) => g.replace('<circle', g.match(/<text[\s\S]*?<\/text>/g).slice(1).map((t) => t.replace('<text', '<text class="edge"')).join('') + '<circle')), ...a);
   };
-  table.render = function (...a) { film.still = film.hold = false; proto.render.apply(this, a); last = a; sync(); };   // (a new picture: nothing's held any more)
+  table.render = function (...a) { film.still = film.hold = film.rest = false; proto.render.apply(this, a); last = a; sync(); };   // (a new picture: nothing's held any more)
   // the next hand's mixing (js/shuffle.js) moves the loose tiles itself: the 3D ones go where it says
   table.movePiece = function (p, at = p) {
     p.drawn = at.rot;   // (its drawn sides aren't seen: no need to redraw them)
@@ -1125,7 +1125,7 @@ async function start(mine) {
     place(); words();
     if (canvas.getBoundingClientRect().bottom > 0) renderer.render(scene, camera);   // (scrolled away: nothing to draw)
     if (fps) { marks.push([now, performance.now() - t0]); while (now - marks[0][0] > 1000) marks.shift(); fps.textContent = `${marks.length} fps · ${(marks.reduce((a, m) => a + m[1], 0) / marks.length).toFixed(1)} ms`; }
-    pace(real, busy);
+    pace(real, busy); film.rest = !busy;   // (rest: nothing's moving: the controls can show it's finished without waiting out the last frame's hold)
     // at rest: carry on a moment (the view may still be gliding), then stop until the next picture
     idle = busy ? 0 : idle + dt;
     if (idle < 1.1) raf = requestAnimationFrame(frame); else {
