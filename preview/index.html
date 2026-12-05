@@ -59,10 +59,10 @@
 .gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
 .gl3 #table .over > g:is([data-k^="top"], [data-k^="h0-"], [data-k^="h1-"], [data-k^="h2-"], [data-k^="h3-"], [data-k="dc0"], [data-k="dc1"], [data-k="dc2"], [data-k="dc3"], [data-k="dd0"], [data-k="dd1"], [data-k="dd2"], [data-k="dd3"], [data-k="dr0"], [data-k="dr1"], [data-k="dr2"], [data-k="dr3"], [data-k^="rep"], [data-k="flowerspot"], [data-k="d0"], [data-k="d1"], [data-k="d2"]) { visibility: hidden; }
 /* the starting screen's words and steps come in first, one after another: a quick fade and slide up */
-.app.arrive .copy > * { animation: rise .8s cubic-bezier(.2, .7, .2, 1) .04s both; }
-.app.arrive .copy > p { animation-delay: .13s; }
-.app.arrive .copy > .btn { animation-delay: .22s; }
-.app.arrive.start .tl { animation: rise .72s cubic-bezier(.2, .7, .2, 1) .3s both; }
+.app.arrive .copy > * { animation: rise 1.1s cubic-bezier(.25, .6, .25, 1) .06s both; }
+.app.arrive .copy > p { animation-delay: .2s; }
+.app.arrive .copy > .btn { animation-delay: .34s; }
+.app.arrive.start .tl { animation: rise 1s cubic-bezier(.25, .6, .25, 1) .48s both; }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 @media (prefers-reduced-motion: reduce) { .app.arrive .copy > *, .app.arrive.start .tl { animation: none; } }
 /* where the words belong with the steps (app.js LEAD), they're not seen until they've been moved there */
