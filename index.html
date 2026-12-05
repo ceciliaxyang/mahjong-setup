@@ -102,8 +102,9 @@
 .set-over { display: block; width: 100%; height: 40px; margin-top: 16px; border-radius: 20px; background: rgba(0, 0, 0, .06); font: 500 16px/20px "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--text); text-align: center; }
 .set-over:hover { background: rgba(0, 0, 0, .1); }
 .app.start .set-over { display: none; }
-.set-priv { display: block; margin: 16px 0 0; padding: 14px 0; border-top: 1px solid rgba(0, 0, 0, .1); border-bottom: 1px solid rgba(0, 0, 0, .1); font: 400 16px/18px "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; letter-spacing: -.002em; color: #6c6c6c; text-align: left; text-decoration: none; }   /* (the app only) */
-.app.start .set-priv { margin-bottom: -16px; padding-bottom: 16px; border-bottom: 0; }   /* (the starting screen has no Start over below it: no second line, and Privacy runs to the card's foot as before) */
+.set-priv { display: block; margin: 16px 0 0; padding: 14px 0; border-top: 1px solid rgba(0, 0, 0, .1); font: 400 16px/18px "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; letter-spacing: -.002em; color: #6c6c6c; text-align: left; text-decoration: none; }   /* (the app only) */
+.set-priv + .set-over { margin-top: 4px; }   /* (Start over just under Privacy) */
+.app.start .set-priv { margin-bottom: -16px; padding-bottom: 16px; }   /* (the starting screen has no Start over below it: Privacy runs to the card's foot) */
 /* (the iPhone app: the hint under the dice's total) */
 #table .reroll { font: 400 13px "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; font-size: calc(13px * var(--ls, 1)); fill: #8c8c8c; cursor: pointer; }
 /* (the flower sits on the part that slides, as tall as the tiles above it) */
