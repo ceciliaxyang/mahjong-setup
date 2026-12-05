@@ -22,11 +22,15 @@ function which(p) {
   return p.playing ? 'playing' : p.atEnd() && !film.hold ? 'end' : 'paused';
 }
 let was = '';
+function setPause() { pp.dataset.f = 'pause'; for (const i of pp.children) i.classList.toggle('on', i.className.startsWith('ic-pause')); pp.setAttribute('aria-label', 'Pause'); }
 // a button that's not wanted shrinks and fades away (style: .off), and can't be reached meanwhile
 function set(b, on) { b.classList.toggle('off', !on); b.inert = !on; b.setAttribute('aria-hidden', String(!on)); }
+let starting = 0;
 function show() {
   requestAnimationFrame(show);
   const p = player; if (!p) return;
+  if (p === starting) return;   // (the old picture, about to be replaced: keep showing pause)
+  starting = 0;
   const w = which(p); if (w === was) return; was = w;
   set(again, w === 'paused');   // (finished, the button itself is replay: no second one)
   const f = { playing: 'pause', paused: 'play', end: 'replay' }[w];
@@ -36,11 +40,11 @@ show();
 
 pp.addEventListener('click', () => {
   const p = player; if (!p) return; haptic();
+  if (which(p) === 'end') { film.hold = false; was = 'playing'; set(again, false); starting = p; setPause(); return picture(shown, 'fade'); }   // (finished, even while the timeline still holds its last picture: from the top, and the button's pause again)
   if (p.playing) { p.pause(); film.hold = true; }   // (held: nothing in 3D moves on by itself)
-  else if (which(p) === 'end') { film.hold = false; return picture(shown, 'fade'); }
   else { film.hold = false; if (film.wake) film.wake(); p.play(); }
   controls();
 });
 again.addEventListener('click', () => {   // (the step's picture starts over, as the old Replay did)
-  if (!player) return; haptic(); film.hold = false; picture(shown, 'fade');
+  if (!player) return; haptic(); film.hold = false; starting = player; was = 'playing'; set(again, false); setPause(); picture(shown, 'fade');
 });
