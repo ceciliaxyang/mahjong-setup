@@ -8,7 +8,7 @@
 /* global NATIVE, HAPTICS, total, STEPS, save, render, picture, nudge, fading:writable, KEY, haptic, player, controls, ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 import { motion } from '../js/motion.js?v=1';
-import { film } from './scrub.js?v=11';
+import { film } from './scrub.js?v=12';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;

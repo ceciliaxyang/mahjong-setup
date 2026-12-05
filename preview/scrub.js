@@ -1,4 +1,4 @@
-/* The picture's controls on preview/index.html (table3d.js loads it): pause while it plays; paused, play and, beside it, replay;
+/* The picture's controls on preview/index.html (table3d.js loads it): pause while it plays; paused, play with replay on its left (on its right with the controls on the left, a phone on its side);
    finished, replay alone. Pausing holds the 3D picture just where it is (film.hold: table3d.js), and play carries on from there.
    (The name's from when this was a scrubber: film.bake and film.to are still in table3d.js, unused here) */
 /* global player, controls, haptic, picture, shown */
@@ -10,7 +10,7 @@ const box = Object.assign(document.createElement('div'), { className: 'scrub' })
 const again = Object.assign(document.createElement('button'), { type: 'button', className: 'sc-again off', innerHTML: ICON.replay });
 const pp = Object.assign(document.createElement('button'), { type: 'button', className: 'sc-pp' });
 again.setAttribute('aria-label', 'Play again');
-box.append(pp, again); here.append(box); root.classList.add('scrubs');
+box.append(again, pp); here.append(box); root.classList.add('scrubs');
 
 // which: 'playing', 'paused' (by the button, or not started yet), or 'end' (it's played through)
 const which = (p) => p.playing ? 'playing' : p.atEnd() && !film.hold ? 'end' : 'paused';
