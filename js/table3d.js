@@ -134,9 +134,9 @@ const settings = (() => {
   const me = { view, above: null }, open = (on) => { menu.hidden = !on; gear.setAttribute('aria-expanded', String(on)); };
   const lit = () => flowers.setAttribute('aria-checked', String(!window.NO_FLOWERS));
   lit(); gear.addEventListener('click', () => open(menu.hidden));
-  // Privacy, in the app: the page comes up over the app (Safari's in-app view, @capacitor/browser), and Done brings you back, rather than leaving for Safari
+  // Privacy, in the app: the page comes up over the app (Safari's in-app view, @capacitor/browser), and Done brings you back, rather than leaving for Safari. Its bars are the app's beige (--beige)
   const priv = box.querySelector('.set-priv');
-  if (priv && window.Capacitor && window.Capacitor.nativePromise) priv.addEventListener('click', (e) => { e.preventDefault(); haptic(); open(false); nativeCall('Browser', 'open', { url: priv.href }).catch(() => window.open(priv.href, '_blank')); });
+  if (priv && window.Capacitor && window.Capacitor.nativePromise) priv.addEventListener('click', (e) => { e.preventDefault(); haptic(); open(false); nativeCall('Browser', 'open', { url: priv.href, toolbarColor: '#f4f2ec' }).catch(() => window.open(priv.href, '_blank')); });
   flowers.addEventListener('click', () => { document.querySelector('.app').classList.remove('arrive');   /* (the steps, written again, don't make their entrance again) */ playFlowers(!!window.NO_FLOWERS); lit(); });
   // back to the starting screen, with nothing picked up from this setup (app.js: resuming)
   box.querySelector('.set-over').addEventListener('click', () => {
