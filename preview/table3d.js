@@ -335,7 +335,7 @@ async function start(mine) {
       const edge = 4.9 * near, side = innerWidth > innerHeight; pivot.set(side ? edge : 0, TT, side ? 0 : edge);   // (the middle of the table, once the view's drawn back)
       pos.lerp(v3b.set(cx, TT + H * Math.sin(TIP), pivot.z + H * Math.cos(TIP)), lean); pitch = mixN(DOWN, TIP, lean); aim(pos, pitch);
       const P = tangent(pivot), O = tangent(ANCHOR);
-      f = k * P[2] * (1 + (side ? .25 : .45) * lean * near); ax = mx + (pivot.x - (side ? .4 * lean * near : 0)) * k + f * (O[0] - P[0]); ay = my + pivot.z * k - f * (O[1] - P[1]);
+      f = k * P[2] * (1 + (side ? .25 : .30) * lean * near); ax = mx + (pivot.x - (side ? .4 * lean * near : 0)) * k + f * (O[0] - P[0]); ay = my + pivot.z * k - f * (O[1] - P[1]);
     }
     if (seat > 0) {
       // your seat: as big as fits between the players' names
