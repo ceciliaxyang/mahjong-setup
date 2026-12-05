@@ -1,7 +1,7 @@
 /* A scrubber instead of play, pause and replay: in the iPhone and iPad app, and on preview/index.html (table3d.js loads it). Drag it and the picture follows, forwards or back;
    let go and it plays on from there. In 3D every tile's, die's and petal's place is worked out ahead (film.bake: table3d.js) */
 /* global ANIM, player:writable, controls, haptic, nudge */
-export const film = { bake: null, to: null, on: null };
+export const film = { bake: null, to: null, on: null, hold: false };   // (hold: paused with the button, so nothing in 3D moves on by itself)
 const visual = document.querySelector('.visual'), root = document.documentElement, P = ANIM.Player.prototype;
 
 /* where the playing picture has got to */
@@ -45,7 +45,7 @@ function go(v) {
   if (film.to && film.on === p) film.to(t, x); else if (x.m !== p.m || x.f !== p.f) p.show(x.m, x.f);
   p.m = x.m; p.f = x.f; p.had = t - x.t; p.at = performance.now(); p.left = x.ms - p.had;
 }
-function carryOn(p) { p.cut = false; if (film.on === p && film.go) film.go(); const left = p.left, had = p.had; if (left) { p.left = 0; p.beat = function () { delete this.beat; return Math.max(30, left); }; } p.play(); p.had = had; }
+function carryOn(p) { film.hold = false; if (film.wake) film.wake(); p.cut = false; if (film.on === p && film.go) film.go(); const left = p.left, had = p.had; if (left) { p.left = 0; p.beat = function () { delete this.beat; return Math.max(30, left); }; } p.play(); p.had = had; }
 // let go: it plays on if it was playing (or had finished), and otherwise stays just where you left it
 function letGo() {
   if (!held) return; held = false; setTimeout(() => root.classList.remove('scrubbing'), 60);
@@ -59,6 +59,6 @@ input.addEventListener('change', letGo);
 for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => { if (held) letGo(); }, 0));   // (a drag that ends off the line)
 pp.addEventListener('click', () => {
   haptic(); const p = player; if (!p) return;
-  if (p.playing) p.pause(); else if (done(p)) { input.value = 0; go(0); on = true; letGo(); } else carryOn(p);
+  if (p.playing) { p.pause(); film.hold = true; } else if (done(p)) { input.value = 0; go(0); on = true; letGo(); } else carryOn(p);
   controls();
 });
