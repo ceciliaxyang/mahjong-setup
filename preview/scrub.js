@@ -1,5 +1,5 @@
 /* The picture's controls on preview/index.html (table3d.js loads it): pause while it plays; paused, play with replay on its left (on its right with the controls on the left, a phone on its side);
-   finished, replay alone. Pausing holds the 3D picture just where it is (film.hold: table3d.js), and play carries on from there.
+   finished, the button itself turns to replay. Pausing holds the 3D picture just where it is (film.hold: table3d.js), and play carries on from there.
    (The name's from when this was a scrubber: film.bake and film.to are still in table3d.js, unused here) */
 /* global player, controls, haptic, picture, shown */
 export const film = { bake: null, to: null, on: null, hold: false };
@@ -22,15 +22,16 @@ function show() {
   requestAnimationFrame(show);
   const p = player; if (!p) return;
   const w = which(p); if (w === was) return; was = w;
-  set(pp, w !== 'end'); set(again, w !== 'playing');
-  const f = w === 'playing' ? 'pause' : 'play';
-  if (pp.dataset.f !== f) { pp.dataset.f = f; pp.innerHTML = ICON[f]; pp.setAttribute('aria-label', f === 'pause' ? 'Pause' : 'Play'); }
+  set(again, w === 'paused');   // (finished, the button itself is replay: no second one)
+  const f = { playing: 'pause', paused: 'play', end: 'replay' }[w];
+  if (pp.dataset.f !== f) { pp.dataset.f = f; pp.innerHTML = ICON[f]; pp.setAttribute('aria-label', { pause: 'Pause', play: 'Play', replay: 'Play again' }[f]); }
 }
 show();
 
 pp.addEventListener('click', () => {
   const p = player; if (!p) return; haptic();
   if (p.playing) { p.pause(); film.hold = true; }   // (held: nothing in 3D moves on by itself)
+  else if (which(p) === 'end') { film.hold = false; return picture(shown, 'fade'); }
   else { film.hold = false; if (film.wake) film.wake(); p.play(); }
   controls();
 });
