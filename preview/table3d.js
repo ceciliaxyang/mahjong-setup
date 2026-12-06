@@ -11,7 +11,7 @@ import { motion } from '../js/motion.js?v=1';
 // the picture's pause, play and replay (js/playback.js): pausing holds the 3D picture where it is (film.hold)
 import { film } from '../js/playback.js?v=1';
 // tile sounds (js/sound.js): a clack as tiles land, turn over or are set down, as the dice knock about, a rattle as they're mixed
-import { tile, rub, die, setSoundEnabled, setSoundFiles } from '../js/sound.js?v=3';
+import { tile, rub, die, setSoundEnabled, setSoundFiles, soundState } from '../js/sound.js?v=4';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -66,6 +66,10 @@ const knock = (hard) => { tick(Math.min(.7, .2 + hard / 14)); if (HAPTICS) HAPTI
 const SOUND = 'mahjong-setup:sound';
 let soundOn = (() => { try { const v = localStorage.getItem(SOUND); return v === null || v === '1'; } catch (e) { return true; } })();
 setSoundFiles('preview/sfx/'); setSoundEnabled(soundOn);
+if (Q.has('sound')) {   // (?sound: a readout of what the sound is doing, for checking it on a phone)
+  const box = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;left:8px;bottom:8px;z-index:99;padding:6px 10px;border-radius:10px;background:#222d;color:#fff;font:600 12px/1.4 system-ui;pointer-events:none' }));
+  setInterval(() => { const s = soundState(); box.textContent = `switch ${soundOn ? 'on' : 'off'} · audio ${s.ctx} · ${s.session} · ${s.loaded}/8 files · ${s.played} played`; }, 400);
+}
 let ticked = 0, burst = 0;
 function tick(vol) { if (!soundOn) return; const n = performance.now(); if (n - ticked > 70) { ticked = n; burst = 0; } if (burst > 2) return; const v = vol * (1 - burst * .2); if (burst) setTimeout(() => tile(v), burst * 30); else tile(v); burst++; }
 const flatDice = () => svg.querySelector('[data-k="sum"]') ? [...svg.querySelectorAll('[data-k="d0"], [data-k="d1"], [data-k="d2"]')].map((d) => { const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; }) : [];

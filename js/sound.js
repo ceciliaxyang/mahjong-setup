@@ -57,6 +57,7 @@ function noiseBuffer(a) {
 export function clack(at = 0, vol = 0.5) {
   const a = audio();
   if (!a) return;
+  played++;
   const t = a.currentTime + at;
   const out = a.createGain();
   out.gain.value = vol * 0.35;
@@ -118,8 +119,10 @@ function clacksIn(buf) {
   for (let k = 2, last = -9; k < env.length; k++) if (env[k] > 0.04 && env[k] > (env[k - 1] + env[k - 2]) * 0.8 && k - last >= 5) { on.push(k * hop / buf.sampleRate); last = k; }
   return on.map((t, i) => [Math.max(0, t - 0.003), Math.min(0.16, (on[i + 1] || buf.duration) - t + 0.06)]);   // (from, how long)
 }
+let played = 0;
 function play(buf, from, len, vol, rate = 1) {
   const a = audio(); if (!a || !buf) return;
+  played++;
   const t = a.currentTime + 0.005, s = a.createBufferSource(), g = a.createGain();
   s.buffer = buf; s.playbackRate.value = rate;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.002);
@@ -141,3 +144,6 @@ export function die(vol = 0.5) {
   const [from, len] = buf.clacks[Math.floor(Math.random() * buf.clacks.length)];
   play(buf, from, len, vol, 0.95 + Math.random() * 0.1);
 }
+
+// what the sound is doing, for checking on a phone (the preview's ?sound readout)
+export const soundState = () => ({ on: enabled, ctx: ctx ? ctx.state : "none", session: navigator.audioSession ? navigator.audioSession.type : "n/a", loaded: Object.keys(bufs).length, played });
