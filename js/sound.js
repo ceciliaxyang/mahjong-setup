@@ -4,7 +4,7 @@
 let ctx = null;
 let enabled = false;   // (until table3d.js applies the Sound switch, which starts on)
 
-export function setSoundEnabled(on) { enabled = on; if (on) unlock(); }   // (turned on with a tap: that tap lets sound play at once)
+export function setSoundEnabled(on) { enabled = on; if (on) { unlock(); loadAll(); } }   // (turned on with a tap: that tap lets sound play at once)
 
 // In the iPhone app, pressing a volume button means "I want to hear it" (like Instagram): its native side calls
 // volumePressed (ios/App/App/SceneDelegate.swift), and from then on the sound plays as "playback", which the
@@ -89,4 +89,49 @@ export function shuffleRattle(seconds = 1, count = 40) {
     const p = Math.random();
     clack(p * seconds, 0.25 + Math.sin(p * Math.PI) * 0.45 * Math.random());
   }
+}
+
+/* ── Real recordings (T-STUDIO's mahjong sound pack: commercial use allowed, the files themselves not to be passed on) ──
+   tile(): one tile set down. rub(): one clack of the tiles being mixed, cut from a recording of real mixing, so the
+   mixing can be played as fast or as slow as the tiles on screen are moving (each call is one clack). */
+let base = "sfx/";
+export function setSoundFiles(path) { base = path; }
+const TILES = ["mahjong_tile_1", "mahjong_tile_2", "mahjong_tile_3", "mahjong_tile_4"], MIX = "shuffle_the_mahjong_tiles";
+const bufs = {}, asked = {};
+function loadAll() {
+  const a = audio(); if (!a) return;
+  for (const name of [...TILES, MIX]) {
+    if (asked[name]) continue;
+    asked[name] = true;
+    fetch(base + name + ".mp3").then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => a.decodeAudioData(b, ok, no))).then((buf) => {
+      const d = buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.02) i++;
+      buf.lead = Math.max(0, i / buf.sampleRate - 0.005);   // (its quiet start, skipped)
+      if (name === MIX) buf.clacks = clacksIn(buf);
+      bufs[name] = buf;
+    }).catch(() => { asked[name] = false; });
+  }
+}
+// where each clack starts in a recording: a sudden jump in loudness (5 ms at a time)
+function clacksIn(buf) {
+  const d = buf.getChannelData(0), hop = Math.floor(buf.sampleRate * 0.005), env = [], on = [];
+  for (let i = 0; i + hop <= d.length; i += hop) { let m = 0; for (let j = i; j < i + hop; j++) { const x = Math.abs(d[j]); if (x > m) m = x; } env.push(m); }
+  for (let k = 2, last = -9; k < env.length; k++) if (env[k] > 0.04 && env[k] > (env[k - 1] + env[k - 2]) * 0.8 && k - last >= 5) { on.push(k * hop / buf.sampleRate); last = k; }
+  return on.map((t, i) => [Math.max(0, t - 0.003), Math.min(0.16, (on[i + 1] || buf.duration) - t + 0.06)]);   // (from, how long)
+}
+function play(buf, from, len, vol, rate = 1) {
+  const a = audio(); if (!a || !buf) return;
+  const t = a.currentTime + 0.005, s = a.createBufferSource(), g = a.createGain();
+  s.buffer = buf; s.playbackRate.value = rate;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.002);
+  if (len) { g.gain.setValueAtTime(vol, t + Math.max(0.004, len - 0.03)); g.gain.linearRampToValueAtTime(0, t + len); }
+  s.connect(g).connect(a.destination); s.start(t, from, len ? len + 0.01 : undefined);
+}
+export function tile(vol = 0.5) {
+  const buf = bufs[TILES[Math.floor(Math.random() * TILES.length)]];
+  if (buf) play(buf, buf.lead, 0, vol, 0.95 + Math.random() * 0.1); else clack(0, vol);   // (until the recordings have loaded)
+}
+export function rub(vol = 0.5) {
+  const buf = bufs[MIX]; if (!buf || !buf.clacks.length) return;
+  const [from, len] = buf.clacks[Math.floor(Math.random() * buf.clacks.length)];
+  play(buf, from, len, vol, 0.95 + Math.random() * 0.1);
 }

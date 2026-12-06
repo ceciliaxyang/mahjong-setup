@@ -11,7 +11,7 @@ import { motion } from '../js/motion.js?v=1';
 // the picture's pause, play and replay (js/playback.js): pausing holds the 3D picture where it is (film.hold)
 import { film } from '../js/playback.js?v=1';
 // tile sounds (js/sound.js): a clack as tiles land, turn over or are set down, as the dice knock about, a rattle as they're mixed
-import { clack, shuffleRattle, setSoundEnabled } from '../js/sound.js?v=1';
+import { tile, rub, setSoundEnabled, setSoundFiles } from '../js/sound.js?v=2';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -65,9 +65,9 @@ const knock = (hard) => { tick(Math.min(.7, .2 + hard / 14)); if (HAPTICS) HAPTI
    to three rather than a pile of them on top of each other */
 const SOUND = 'mahjong-setup:sound';
 let soundOn = (() => { try { const v = localStorage.getItem(SOUND); return v === null || v === '1'; } catch (e) { return true; } })();
-setSoundEnabled(soundOn);
+setSoundFiles('preview/sfx/'); setSoundEnabled(soundOn);
 let ticked = 0, burst = 0;
-function tick(vol) { if (!soundOn) return; const n = performance.now(); if (n - ticked > 70) { ticked = n; burst = 0; } if (burst > 2) return; clack(burst * .03, vol * (1 - burst * .2)); burst++; }
+function tick(vol) { if (!soundOn) return; const n = performance.now(); if (n - ticked > 70) { ticked = n; burst = 0; } if (burst > 2) return; const v = vol * (1 - burst * .2); if (burst) setTimeout(() => tile(v), burst * 30); else tile(v); burst++; }
 const flatDice = () => svg.querySelector('[data-k="sum"]') ? [...svg.querySelectorAll('[data-k="d0"], [data-k="d1"], [data-k="d2"]')].map((d) => { const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; }) : [];
 function onDice(e) {
   const D = landed ? landed() : flatDice(); if (!D.length) return false;
@@ -684,7 +684,7 @@ async function start(mine) {
       if (!placed3 && t.shown && t.at > -1) { thud(t); topple(t); }
       if (!t.down && time >= t.turn) turnOver(t, FLIP_MS, t.hop);
     }
-    if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); if (soundOn) shuffleRattle(5, 70); }   // (heard as the mixing starts)
+    if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); }
     for (const t of tiles) if (t.anim) stepAnim(t, dt);
     if (phase === 'mix') { slide(dt); stepHands(dt); }
     world.step();
@@ -836,8 +836,10 @@ async function start(mine) {
     return place2d.call(this, markup.replace(/<g data-k="seat:[\s\S]*?<\/g><\/g>/g, (g) => g.replace('<circle', g.match(/<text[\s\S]*?<\/text>/g).slice(1).map((t) => t.replace('<text', '<text class="edge"')).join('') + '<circle')), ...a);
   };
   table.render = function (...a) { film.hold = film.rest = false; proto.render.apply(this, a); last = a; sync(); };   // (a new picture: nothing's held any more)
+  let pushedAt = -1e9;
   // the next hand's mixing (js/shuffle.js) moves the loose tiles itself: the 3D ones go where it says
   table.movePiece = function (p, at = p) {
+    pushedAt = performance.now();   // (heard: rubbing() below)
     p.drawn = at.rot;   // (its drawn sides aren't seen: no need to redraw them)
     proto.movePiece.call(this, p, at);
     if (mode !== 'steps') return;
@@ -1088,6 +1090,22 @@ async function start(mine) {
     }
     tones.needsUpdate = bodies3.instanceMatrix.needsUpdate = faces3.instanceMatrix.needsUpdate = contacts.instanceMatrix.needsUpdate = true;
   }
+  /* the mixing, heard as it's seen: while hands are mixing (the starting screen's, or the next hand's), each tile on the
+     move adds to the chance of a clack by how fast it's going, so the clacks come as fast as the tiles are moving, and louder the faster */
+  const RUB = { move: .3, rate: .7, most: 6, loud: .25 }; let rubbed = 0;
+  if (Q.has('debug')) window.__rub = Object.assign(RUB, { seen: [] });
+  function rubbing(dt) {
+    const mixing = (mode === 'start' && phase === 'mix') || performance.now() - pushedAt < 150;
+    let n = 0, sp = 0;
+    for (const t of tiles) {
+      if (t.px !== undefined && t.shown && dt > 0) { const v = Math.hypot(t.pos.x - t.px, t.pos.z - t.pz) / dt; if (v > RUB.move) { n++; sp += v; } }
+      t.px = t.pos.x; t.pz = t.pos.z;
+    }
+    if (RUB.seen && mixing) RUB.seen.push([n, n ? sp / n : 0]);
+    if (!mixing || !soundOn || !n) return;
+    rubbed += Math.min(RUB.most, sp * RUB.rate) * dt;   // (about 3 a second as the hands go round; never more than 6)
+    if (rubbed >= 1) { rubbed = Math.min(1, rubbed - 1); rub(Math.min(.8, .2 + sp / n * RUB.loud)); }
+  }
   const fps = Q.has('fps') && document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;top:60px;left:8px;z-index:99;padding:4px 8px;border-radius:10px;background:#222c;color:#fff;font:600 12px system-ui' }));
   const marks = [];
   let idle = 0;
@@ -1102,7 +1120,7 @@ async function start(mine) {
     let busy = layout() || moving;
     if (mode === 'start') { if (!REDUCED) { for (acc += dt; acc >= STEP; acc -= STEP) sim(STEP); busy = true; } }
     else if (!film.hold) { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; busy = moveFlower(real * 1000) || busy; }   // (hold: paused, everything stays just where it is)
-    place(); words();
+    place(); rubbing(real); words();
     if (canvas.getBoundingClientRect().bottom > 0) renderer.render(scene, camera);   // (scrolled away: nothing to draw)
     if (fps) { marks.push([now, performance.now() - t0]); while (now - marks[0][0] > 1000) marks.shift(); fps.textContent = `${marks.length} fps · ${(marks.reduce((a, m) => a + m[1], 0) / marks.length).toFixed(1)} ms`; }
     pace(real, busy); film.rest = !busy;   // (rest: nothing's moving: the controls can show it's finished without waiting out the last frame's hold)
