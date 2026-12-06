@@ -34,7 +34,7 @@
   <p class="lede">Tap to compare. Each set plays the same four moments from the table. On an iPhone, the silent switch mutes these, as it will in the app.</p>
   <label class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7"></label>
   <div id="sets"></div>
-  <p class="note">A is what the preview plays now. B to D are softer, lower and fuller, with a little room around them. E is real recordings of mahjong tiles (T-STUDIO's free mahjong sound pack: commercial use allowed, credit optional).</p>
+  <p class="note">A is what the preview plays now. B to D are softer, lower and fuller, with a little room around them. F is made to match the recordings in E, and G mixes F with E's dice and shuffle. E is real recordings of mahjong tiles (T-STUDIO's free mahjong sound pack: commercial use allowed, credit optional).</p>
 </main>
 <script>
 /* Four kinds of clack, each played in the four moments the table has: one tile set down, a row of the wall set down,
@@ -81,21 +81,25 @@ const KINDS = {
   C: { name: 'Deep resin', about: 'Two short low rings and a weighty thump: heavier tiles on a wooden table.', wet: .3,
        play(a, t, out, v) { tone(a, t, out, { f: R(820, 960), dec: .03, g: v * .28 }); tone(a, t, out, { f: R(1350, 1550), dec: .022, g: v * .16 });
          burst(a, t, out, { f: 1800, q: .8, lp: 2600, dec: .018, g: v * .45 }); tone(a, t, out, { f: R(110, 135), dec: .08, g: v * .4, att: .004 }); } },
+  F: { name: 'Tuned to real', tag: 'from E', about: 'Made to match the recordings: a set-down is a low knock (most of it 100 to 450 Hz, a little at 900) gone in 40 ms. Only tiles meeting other tiles ring, near 3,250 Hz.', wet: .15,
+       play(a, t, out, v, touch) { tone(a, t, out, { f: R(190, 240), dec: .04, g: v * .55, att: .0015 }); tone(a, t, out, { f: R(390, 430), dec: .03, g: v * .25, att: .001 });
+         burst(a, t, out, { f: R(850, 1000), q: 1.2, lp: 2400, dec: .035, g: v * .5 });
+         if (touch) tone(a, t + .002, out, { f: R(3150, 3350), dec: .06, g: v * touch * .12 }); } },
   D: { name: 'Felt tap', about: 'The quietest: a muffled tap, mostly thump, almost no click.', wet: .35,
        play(a, t, out, v) { burst(a, t, out, { f: R(650, 900), q: 1, lp: 1400, att: .003, dec: .06, g: v * .9 }); tone(a, t, out, { f: R(85, 105), dec: .09, g: v * .45, att: .004 }); } },
 };
 
 // one sound of a kind, at `at` seconds from now
-function hit(k, at, v) {
+function hit(k, at, v, touch = 0) {
   const a = audio(), K = KINDS[k], t = a.currentTime + .02 + at, out = a.createGain(); out.gain.value = 1;
   out.connect(master); if (K.wet) { const w = a.createGain(); w.gain.value = K.wet; out.connect(w).connect(room); }
-  K.play(a, t, out, v);
+  K.play(a, t, out, v, touch);
 }
 const MOMENTS = {
   one:  { label: 'One tile', run: (k) => hit(k, 0, .7) },
-  row:  { label: 'A row', run: (k) => { for (let i = 0; i < 6; i++) hit(k, i * R(.055, .075) + R(0, .01), .5 + Math.random() * .2); } },
+  row:  { label: 'A row', run: (k) => { for (let i = 0; i < 6; i++) hit(k, i * R(.055, .075) + R(0, .01), .5 + Math.random() * .2, i ? R(.5, 1) : 0); } },
   dice: { label: 'Dice', run: (k) => { for (let d = 0; d < 3; d++) { let t = d * .07, gap = .16, v = .65; for (let b = 0; b < 5; b++) { hit(k, t, v); t += gap; gap *= .62; v *= .62; } } } },
-  mix:  { label: 'Mixing', run: (k) => { for (let i = 0; i < 70; i++) { const p = Math.random(); hit(k, p * 3, (.12 + Math.sin(p * Math.PI) * .22) * Math.random()); } } },
+  mix:  { label: 'Mixing', run: (k) => { for (let i = 0; i < 70; i++) { const p = Math.random(); hit(k, p * 3, (.12 + Math.sin(p * Math.PI) * .22) * Math.random(), R(.3, 1)); } } },
 };
 
 /* E: real recordings. Each file is loaded on first use, and any quiet lead-in is skipped so it plays on the tap */
@@ -121,8 +125,15 @@ const REAL = [
   ['Pick up a stack', () => rec('arrange_mahjong_tiles_Pick_up_a_stack_of_mahjong_tiles')],
 ];
 
+const MIXED = [
+  ['One tile', () => MOMENTS.one.run('F')],
+  ['A row', () => MOMENTS.row.run('F')],
+  ['Dice', () => rec(pick('roll_two_dice_1', 'roll_two_dice_2', 'roll_two_dice_3'))],
+  ['Mixing', () => rec('shuffle_the_mahjong_tiles', 0, .8)],
+];
+
 const sets = document.getElementById('sets');
-for (const [k, K] of Object.entries(KINDS)) {
+for (const k of ['A', 'B', 'C', 'D', 'F']) { const K = KINDS[k];
   const c = document.createElement('section'); c.className = 'card';
   c.innerHTML = `<h2>${k}. ${K.name}${K.tag ? ` <small>${K.tag}</small>` : ''}</h2><p>${K.about}</p><div class="row"></div>`;
   for (const [m, M] of Object.entries(MOMENTS)) {
@@ -136,6 +147,16 @@ for (const [k, K] of Object.entries(KINDS)) {
   const c = document.createElement('section'); c.className = 'card';
   c.innerHTML = '<h2>E. Real tiles <small>recorded</small></h2><p>Actual mahjong tiles: set down one at a time and a few at once, dice rolled, tiles mixed, tipped over and picked up.</p><div class="row"></div>';
   for (const [label, run] of REAL) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.addEventListener('click', () => { run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
+    c.querySelector('.row').appendChild(b);
+  }
+  sets.appendChild(c);
+}
+{
+  const c = document.createElement('section'); c.className = 'card';
+  c.innerHTML = '<h2>G. Mix <small>F + E</small></h2><p>F for the tiles, with the real dice and the real shuffle from E.</p><div class="row"></div>';
+  for (const [label, run] of MIXED) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
     b.addEventListener('click', () => { run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
     c.querySelector('.row').appendChild(b);
