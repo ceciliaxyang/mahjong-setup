@@ -11,7 +11,7 @@ import { motion } from '../js/motion.js?v=1';
 // the picture's pause, play and replay (js/playback.js): pausing holds the 3D picture where it is (film.hold)
 import { film } from '../js/playback.js?v=1';
 // tile sounds (js/sound.js): a clack as tiles land, turn over or are set down, as the dice knock about, a rattle as they're mixed
-import { tile, rub, setSoundEnabled, setSoundFiles } from '../js/sound.js?v=2';
+import { tile, rub, die, setSoundEnabled, setSoundFiles } from '../js/sound.js?v=3';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -943,7 +943,7 @@ async function start(mine) {
     u.dice.forEach((b, k) => {
       const p = b.translation(), q = b.rotation(), v = b.linvel(), a = b.angvel(), m = dice3[k], sp = Math.hypot(v.x, v.y, v.z);
       m.position.set(p.x, p.y, p.z); m.quaternion.set(q.x, q.y, q.z, q.w); m.visible = true; m.scale.setScalar(Math.max(.001, u.s));
-      if (Math.abs(sp - u.was[k]) > 3.2 && u.time - u.tap > .045) { u.tap = u.time; knock(Math.abs(sp - u.was[k])); }   // (felt as they knock about)
+      if (Math.abs(sp - u.was[k]) > 3.2 && u.time - u.tap > .045) { u.tap = u.time; const h = Math.abs(sp - u.was[k]); if (soundOn) die(Math.min(.9, .25 + h / 12)); if (HAPTICS) HAPTICS.impact({ style: h > 9 ? 'HEAVY' : h > 5.5 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); }   // (felt and heard as they knock about: real dice)
       u.was[k] = sp; if (sp > .09 || Math.hypot(a.x, a.y, a.z) > .2) busy = true;
     });
     u.still = busy ? 0 : u.still + ms / 1000;
@@ -1092,7 +1092,7 @@ async function start(mine) {
   }
   /* the mixing, heard as it's seen: while hands are mixing (the starting screen's, or the next hand's), each tile on the
      move adds to the chance of a clack by how fast it's going, so the clacks come as fast as the tiles are moving, and louder the faster */
-  const RUB = { move: .3, rate: .7, most: 6, loud: .25 }; let rubbed = 0;
+  const RUB = { move: .3, rate: 1.5, most: 10, loud: .25 }; let rubbed = 0;
   if (Q.has('debug')) window.__rub = Object.assign(RUB, { seen: [] });
   function rubbing(dt) {
     const mixing = (mode === 'start' && phase === 'mix') || performance.now() - pushedAt < 150;
@@ -1103,7 +1103,7 @@ async function start(mine) {
     }
     if (RUB.seen && mixing) RUB.seen.push([n, n ? sp / n : 0]);
     if (!mixing || !soundOn || !n) return;
-    rubbed += Math.min(RUB.most, sp * RUB.rate) * dt;   // (about 3 a second as the hands go round; never more than 6)
+    rubbed += Math.min(RUB.most, sp * RUB.rate) * dt;   // (about 5 a second as the hands go round, a third as fast as the recording; never more than 10)
     if (rubbed >= 1) { rubbed = Math.min(1, rubbed - 1); rub(Math.min(.8, .2 + sp / n * RUB.loud)); }
   }
   const fps = Q.has('fps') && document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;top:60px;left:8px;z-index:99;padding:4px 8px;border-radius:10px;background:#222c;color:#fff;font:600 12px system-ui' }));

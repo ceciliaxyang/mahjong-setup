@@ -92,21 +92,21 @@ export function shuffleRattle(seconds = 1, count = 40) {
 }
 
 /* ── Real recordings (T-STUDIO's mahjong sound pack: commercial use allowed, the files themselves not to be passed on) ──
-   tile(): one tile set down. rub(): one clack of the tiles being mixed, cut from a recording of real mixing, so the
+   tile(): one tile set down. die(): one knock of a die, cut from recordings of real dice. rub(): one clack of the tiles being mixed, cut from a recording of real mixing, so the
    mixing can be played as fast or as slow as the tiles on screen are moving (each call is one clack). */
 let base = "sfx/";
 export function setSoundFiles(path) { base = path; }
-const TILES = ["mahjong_tile_1", "mahjong_tile_2", "mahjong_tile_3", "mahjong_tile_4"], MIX = "shuffle_the_mahjong_tiles";
+const TILES = ["mahjong_tile_1", "mahjong_tile_2", "mahjong_tile_3", "mahjong_tile_4"], MIX = "shuffle_the_mahjong_tiles", DICE = ["roll_two_dice_1", "roll_two_dice_2", "roll_two_dice_3"];
 const bufs = {}, asked = {};
 function loadAll() {
   const a = audio(); if (!a) return;
-  for (const name of [...TILES, MIX]) {
+  for (const name of [...TILES, MIX, ...DICE]) {
     if (asked[name]) continue;
     asked[name] = true;
     fetch(base + name + ".mp3").then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => a.decodeAudioData(b, ok, no))).then((buf) => {
       const d = buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.02) i++;
       buf.lead = Math.max(0, i / buf.sampleRate - 0.005);   // (its quiet start, skipped)
-      if (name === MIX) buf.clacks = clacksIn(buf);
+      if (name === MIX || DICE.includes(name)) buf.clacks = clacksIn(buf);
       bufs[name] = buf;
     }).catch(() => { asked[name] = false; });
   }
@@ -132,6 +132,12 @@ export function tile(vol = 0.5) {
 }
 export function rub(vol = 0.5) {
   const buf = bufs[MIX]; if (!buf || !buf.clacks.length) return;
+  const [from, len] = buf.clacks[Math.floor(Math.random() * buf.clacks.length)];
+  play(buf, from, len, vol, 0.95 + Math.random() * 0.1);
+}
+export function die(vol = 0.5) {
+  const buf = bufs[DICE[Math.floor(Math.random() * DICE.length)]];
+  if (!buf || !buf.clacks.length) return tile(vol * 0.7);
   const [from, len] = buf.clacks[Math.floor(Math.random() * buf.clacks.length)];
   play(buf, from, len, vol, 0.95 + Math.random() * 0.1);
 }
