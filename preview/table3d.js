@@ -121,6 +121,12 @@ function leadOut() {
   visual.style.marginTop = ''; page.scrollTop = Math.max(0, y - LEAD);
 }
 leadIn();
+/* turned on its side while still on the starting screen: that screen doesn't scroll sideways, so the page goes back to
+   its top (the bit of extra picture above it, and wherever it had been scrolled to upright, would leave it cut off) */
+addEventListener('resize', () => {
+  if (!inStart() || root.classList.contains('native') || innerWidth <= innerHeight) return;
+  leadOut(); if (page.scrollTop) page.scrollTop = 0;
+});
 
 /* ── Settings: the gear and its card. Whether you play with flowers, and, when there's 3D, how you see the table ── */
 const settings = (() => {
