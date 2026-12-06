@@ -31,7 +31,7 @@
 <body>
 <main>
   <h1>Tile sounds</h1>
-  <p class="lede">Tap to compare. Each set plays the same four moments from the table. On an iPhone, the silent switch mutes these, as it will in the app.</p>
+  <p class="lede">Tap to compare. Each set plays the same four moments from the table. This page plays even when an iPhone is on silent, so you can compare (in the app, silent mode will mute them).</p>
   <label class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7"></label>
   <div id="sets"></div>
   <p class="note">A is what the preview plays now. B to D are softer, lower and fuller, with a little room around them. F is made to match the recordings in E, and G mixes F with E's dice and shuffle. E is real recordings of mahjong tiles (T-STUDIO's free mahjong sound pack: commercial use allowed, credit optional).</p>
@@ -42,7 +42,8 @@
 let ctx = null, master = null, room = null;
 function audio() {
   if (!ctx) {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* (older Safari) */ }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* (older Safari) */ }
+    // (this test page plays even with the silent switch on; the real page uses 'ambient' and goes quiet)
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain(); master.gain.value = +document.getElementById('vol').value; master.connect(ctx.destination);
     // a small room: a quarter-second of soft, falling noise, mixed in quietly
