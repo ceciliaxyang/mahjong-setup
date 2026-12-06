@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- TEST PAGE: tile sounds to compare. Not linked from anywhere, not in the app -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tile sounds · Mahjong Setup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
+<style>
+  :root { --bg: #f4f2ec; --text: #222; --muted: #6a6a6a; --line: #dfdcd6; --red: #b83a30; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+         padding: max(24px, env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font: 44px/1 "Instrument Serif", Georgia, serif; letter-spacing: -.5px; margin: 0 0 8px; color: #0e211a; }
+  .lede { color: var(--muted); margin: 0 0 20px; }
+  .vol { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+  .vol input { flex: 1; accent-color: var(--text); }
+  .card { background: #fff; border-radius: 20px; padding: 18px 18px 16px; margin: 0 0 14px; box-shadow: 0 1px 2px rgba(40, 36, 24, .06); }
+  .card h2 { font: 26px/1.1 "Instrument Serif", Georgia, serif; margin: 0; display: flex; align-items: baseline; gap: 10px; }
+  .card h2 small { font: 600 11px/1 -apple-system, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .card p { margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  button { font: 500 13px/1.2 inherit; font-family: inherit; color: var(--text); background: #f1efe9; border: 0; border-radius: 14px; padding: 12px 4px;
+           cursor: pointer; touch-action: manipulation; transition: transform .08s, background .15s; }
+  button:active, button.on { transform: scale(.96); background: #e4e1d9; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tile sounds</h1>
+  <p class="lede">Tap to compare. Each set plays the same four moments from the table. On an iPhone, the silent switch mutes these, as it will in the app.</p>
+  <label class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7"></label>
+  <div id="sets"></div>
+  <p class="note">A is what the preview plays now. B to D are softer, lower and fuller, with a little room around them.</p>
+</main>
+<script>
+/* Four kinds of clack, each played in the four moments the table has: one tile set down, a row of the wall set down,
+   the dice tumbling, and the tiles being mixed. All made here with the Web Audio API (no audio files). */
+let ctx = null, master = null, room = null;
+function audio() {
+  if (!ctx) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* (older Safari) */ }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = +document.getElementById('vol').value; master.connect(ctx.destination);
+    // a small room: a quarter-second of soft, falling noise, mixed in quietly
+    const len = Math.floor(ctx.sampleRate * .28), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4); }
+    room = ctx.createConvolver(); room.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .5; room.connect(wet).connect(master);
+  }
+  if (ctx.state !== 'running') ctx.resume();
+  return ctx;
+}
+document.getElementById('vol').addEventListener('input', (e) => { if (master) master.gain.value = +e.target.value; });
+
+let noise = null;
+const noiseBuf = (a) => { if (noise) return noise; noise = a.createBuffer(1, Math.floor(a.sampleRate * .08), a.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return noise; };
+const R = (a, b) => a + Math.random() * (b - a);
+
+// pieces: a burst of filtered noise, a ringing tone, a low thump
+function burst(a, t, out, { f, q, lp = 0, dec, att = .001, g }) {
+  const s = a.createBufferSource(); s.buffer = noiseBuf(a); s.playbackRate.value = R(.85, 1.15);
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * R(.9, 1.1); bp.Q.value = q;
+  const e = a.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + att); e.gain.exponentialRampToValueAtTime(.0001, t + att + dec);
+  let n = s.connect(bp); if (lp) { const l = a.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = lp; n = n.connect(l); }
+  n.connect(e).connect(out); s.start(t); s.stop(t + att + dec + .02);
+}
+function tone(a, t, out, { f, type = 'sine', dec, g, att = .001 }) {
+  const o = a.createOscillator(); o.type = type; o.frequency.value = f * R(.96, 1.04);
+  const e = a.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + att); e.gain.exponentialRampToValueAtTime(.0001, t + att + dec);
+  o.connect(e).connect(out); o.start(t); o.stop(t + att + dec + .02);
+}
+
+const KINDS = {
+  A: { name: 'Bright click', tag: 'now', about: 'The current sound: a sharp knock with a high ping on top.', wet: 0,
+       play(a, t, out, v) { burst(a, t, out, { f: R(2200, 3800), q: 3, dec: .03, g: v * .9 }); tone(a, t, out, { f: R(2600, 4000), type: 'triangle', dec: .045, g: v * .25 }); } },
+  B: { name: 'Soft tok', about: 'Rounder and lower, no ping: like resin tiles on a felt cloth.', wet: .25,
+       play(a, t, out, v) { burst(a, t, out, { f: R(1100, 1500), q: 1.4, lp: 3200, att: .002, dec: .045, g: v * .8 }); tone(a, t, out, { f: R(170, 210), dec: .06, g: v * .35, att: .003 }); } },
+  C: { name: 'Deep resin', about: 'Two short low rings and a weighty thump: heavier tiles on a wooden table.', wet: .3,
+       play(a, t, out, v) { tone(a, t, out, { f: R(820, 960), dec: .03, g: v * .28 }); tone(a, t, out, { f: R(1350, 1550), dec: .022, g: v * .16 });
+         burst(a, t, out, { f: 1800, q: .8, lp: 2600, dec: .018, g: v * .45 }); tone(a, t, out, { f: R(110, 135), dec: .08, g: v * .4, att: .004 }); } },
+  D: { name: 'Felt tap', about: 'The quietest: a muffled tap, mostly thump, almost no click.', wet: .35,
+       play(a, t, out, v) { burst(a, t, out, { f: R(650, 900), q: 1, lp: 1400, att: .003, dec: .06, g: v * .9 }); tone(a, t, out, { f: R(85, 105), dec: .09, g: v * .45, att: .004 }); } },
+};
+
+// one sound of a kind, at `at` seconds from now
+function hit(k, at, v) {
+  const a = audio(), K = KINDS[k], t = a.currentTime + .02 + at, out = a.createGain(); out.gain.value = 1;
+  out.connect(master); if (K.wet) { const w = a.createGain(); w.gain.value = K.wet; out.connect(w).connect(room); }
+  K.play(a, t, out, v);
+}
+const MOMENTS = {
+  one:  { label: 'One tile', run: (k) => hit(k, 0, .7) },
+  row:  { label: 'A row', run: (k) => { for (let i = 0; i < 6; i++) hit(k, i * R(.055, .075) + R(0, .01), .5 + Math.random() * .2); } },
+  dice: { label: 'Dice', run: (k) => { for (let d = 0; d < 3; d++) { let t = d * .07, gap = .16, v = .65; for (let b = 0; b < 5; b++) { hit(k, t, v); t += gap; gap *= .62; v *= .62; } } } },
+  mix:  { label: 'Mixing', run: (k) => { for (let i = 0; i < 70; i++) { const p = Math.random(); hit(k, p * 3, (.12 + Math.sin(p * Math.PI) * .22) * Math.random()); } } },
+};
+
+const sets = document.getElementById('sets');
+for (const [k, K] of Object.entries(KINDS)) {
+  const c = document.createElement('section'); c.className = 'card';
+  c.innerHTML = `<h2>${k}. ${K.name}${K.tag ? ` <small>${K.tag}</small>` : ''}</h2><p>${K.about}</p><div class="row"></div>`;
+  for (const [m, M] of Object.entries(MOMENTS)) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = M.label;
+    b.addEventListener('click', () => { M.run(k); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
+    c.querySelector('.row').appendChild(b);
+  }
+  sets.appendChild(c);
+}
+</script>
+</body>
+</html>
