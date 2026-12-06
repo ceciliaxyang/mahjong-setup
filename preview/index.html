@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<!-- TEST PAGE: the steps list scrolls without a scroll bar. Not linked from anywhere, not in the app -->
+<!-- TEST PAGE: no scroll bars anywhere. Not linked from anywhere, not in the app -->
 <base href="../">
 <meta name="robots" content="noindex">
 <script>
@@ -55,9 +55,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond&display=swap">   <!-- (EB Garamond: the serif if Instrument Serif can't load. On its own so it still comes if that one doesn't; its file is only fetched if it's needed) -->
 <link rel="stylesheet" href="css/style.css?v=15">
 <style>
-/* the steps list still scrolls, but shows no scroll bar */
-.pane { scrollbar-width: none; }
-.pane::-webkit-scrollbar { display: none; }
+/* no scroll bars anywhere (the page, the steps list, settings): everything still scrolls, as in a native app */
+html, * { scrollbar-width: none; }
+html::-webkit-scrollbar, *::-webkit-scrollbar { display: none; }
 /* 3D on: the drawn tiles and dice are hidden (the words on the table stay) */
 .gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
 .gl3 #table .over > g:is([data-k^="top"], [data-k^="h0-"], [data-k^="h1-"], [data-k^="h2-"], [data-k^="h3-"], [data-k="dc0"], [data-k="dc1"], [data-k="dc2"], [data-k="dc3"], [data-k="dd0"], [data-k="dd1"], [data-k="dd2"], [data-k="dd3"], [data-k="dr0"], [data-k="dr1"], [data-k="dr2"], [data-k="dr3"], [data-k^="rep"], [data-k="flowerspot"], [data-k="d0"], [data-k="d1"], [data-k="d2"]) { visibility: hidden; }
