@@ -509,7 +509,9 @@ const TABLE = (() => {
     const name = `font-size="14" font-weight="500" letter-spacing="-.002em" fill="#222"`;   // 12px, as in Figma's Setup / Player label
     const tiles = count ? `${count} tiles` : '';
     const red = `${NUM} fill="var(--red)"`;   // the tile counts, like the other counts on the table (Setup / Number)
-    const inner = (busy ? `<circle class="pulse" r="18.7" fill="var(--red)"/>` : '') + `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .4)'}"/>` +
+    // (window.STEADY_RING, the preview's for now: every name has room for the pulse's widest ring, unseen, so the names' layer
+    // is the same size whether or not someone's ring is pulsing. In Safari it was nudged a pixel or two as a ring came and went)
+    const inner = (window.STEADY_RING ? `<circle r="33" fill="rgba(0,0,0,.002)" style="stroke:none;pointer-events:none"/>` : '') + (busy ? `<circle class="pulse" r="18.7" fill="var(--red)"/>` : '') + `<circle r="18.7" fill="${hot ? 'var(--red)' : 'rgba(223, 220, 214, .4)'}"/>` +
       text(0, 4.1, WINDS[wind], `font-family="${CJK}" font-size="11.7" font-weight="500" fill="${hot ? '#fff' : '#222'}"`) +
       lines.map((l, j) => `<text x="0" y="${39.2 + j * 14}" text-anchor="middle" ${name}>${l}${tiles && !(s % 2) && j === lines.length - 1 ? ` <tspan ${red}>${tiles}</tspan>` : ''}</text>`).join('') +
       (tiles && s % 2 ? `<text x="0" y="${39.2 + lines.length * 14 + 3.5}" text-anchor="middle" ${red}>${tiles}</text>` : '');

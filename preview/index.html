@@ -220,9 +220,10 @@ html.cut-left { --padr: min(env(safe-area-inset-right), 16px); }
 <script src="js/tiles.js"></script>
 <!-- the tile styles, shared with the other Mahjong projects (design/tile-materials.json) -->
 <script src="js/tile-materials.js"></script>
-<script src="js/table.js?v=6"></script>
+<script src="js/table.js?v=7"></script>
 <script src="js/anim.js"></script>
 <script src="js/shuffle.js"></script>
+<script>window.STEADY_RING = true;   /* (the players' names keep still while a turn's ring pulses: js/table.js) */</script>
 <script>window.START_DICE = [2, 1, 3];   /* (a game starts with a roll of 6: js/app.js) */</script>
 <script src="js/app.js?v=19"></script>
 <script>window.OPENED = performance.now();</script>
