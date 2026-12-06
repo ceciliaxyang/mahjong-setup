@@ -10,6 +10,8 @@
 import { motion } from './motion.js?v=1';
 // the picture's pause, play and replay (js/playback.js): pausing holds the 3D picture where it is (film.hold)
 import { film } from './playback.js?v=1';
+// tile sounds (js/sound.js): a clack as tiles land, turn over or are set down, as the dice knock about, a rattle as they're mixed
+import { tile, rub, die, setSoundEnabled, setSoundFiles, soundState, trySession } from './sound.js?v=9';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -57,7 +59,24 @@ const APP = NATIVE || Q.has('motion');
 let rollDice = null, landed = null, counting = null;   // (landed: where the dice lie on the screen, once they've come to rest)
 const rolling = () => !inStart() && STEPS[state.step].tl === 'roll';
 motion.wanted = () => APP && !document.hidden && (inStart() || rolling());
-const knock = (hard) => { if (HAPTICS) HAPTICS.impact({ style: hard > 9 ? 'HEAVY' : hard > 5.5 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); };   // (felt as things bump)
+const knock = (hard) => { tick(Math.min(.7, .2 + hard / 14)); if (HAPTICS) HAPTICS.impact({ style: hard > 9 ? 'HEAVY' : hard > 5.5 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); };   // (felt and heard as things bump)
+/* Sound (Settings): on to start with, in the app and on the website; on an iPhone or iPad it follows the silent switch
+   (js/sound.js plays it as "ambient" sound). A choice made with the switch is kept. tick: one clack; when many land at once (a whole row), a quick little run of up
+   to three rather than a pile of them on top of each other */
+const SOUND = 'mahjong-setup:sound';
+let soundOn = (() => { try { const v = localStorage.getItem(SOUND); return v === null || v === '1'; } catch (e) { return true; } })();
+setSoundFiles('sfx/'); setSoundEnabled(soundOn);
+if (Q.has('sound')) {   // (?sound: a readout of what the sound is doing, for checking it on a phone)
+  const box = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;left:8px;bottom:8px;z-index:99;padding:6px 10px;border-radius:10px;background:#222d;color:#fff;font:600 12px/1.4 system-ui' }));
+  const line = box.appendChild(document.createElement('div'));
+  for (const [label, run] of [['Test sound', () => tile(.8)], ['ambient', () => trySession('ambient')], ['auto', () => trySession('auto')], ['playback', () => trySession('playback')]]) {
+    const b = box.appendChild(Object.assign(document.createElement('button'), { textContent: label, style: 'margin:6px 6px 0 0;padding:6px 10px;border-radius:8px;border:0;font:600 13px system-ui' }));
+    b.addEventListener('click', (e) => { e.stopPropagation(); run(); setTimeout(() => tile(.8), 50); });
+  }
+  setInterval(() => { const s = soundState(); line.textContent = `switch ${soundOn ? 'on' : 'off'} · audio ${s.ctx} · ${s.session} · ${s.loaded}/10 files · ${s.played} played`; }, 400);
+}
+let ticked = 0, burst = 0;
+function tick(vol) { if (!soundOn) return; const n = performance.now(); if (n - ticked > 70) { ticked = n; burst = 0; } if (burst > 2) return; const v = vol * (1 - burst * .2); if (burst) setTimeout(() => tile(v), burst * 30); else tile(v); burst++; }
 const flatDice = () => svg.querySelector('[data-k="sum"]') ? [...svg.querySelectorAll('[data-k="d0"], [data-k="d1"], [data-k="d2"]')].map((d) => { const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; }) : [];
 function onDice(e) {
   const D = landed ? landed() : flatDice(); if (!D.length) return false;
@@ -135,10 +154,13 @@ const settings = (() => {
     `<div class="set-menu" id="set-menu" role="group" aria-label="Settings" hidden>
       <div class="set-view" hidden><b id="set-view">Perspective</b><div class="seg" role="radiogroup" aria-labelledby="set-view"><button type="button" role="radio" data-above="0" aria-label="Tilted" title="Tilted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.1 3.5h7.8c.75 0 1.38.54 1.5 1.27l1.35 8.5c.14.9-.55 1.73-1.48 1.73H6.73c-.93 0-1.62-.83-1.48-1.73l1.35-8.5c.12-.73.75-1.27 1.5-1.27zM5.22 13.6v5.2c0 .94.76 1.7 1.7 1.7h10.16c.94 0 1.7-.76 1.7-1.7v-5.2"/><ellipse cx="12" cy="9.2" rx="2.3" ry="1.75"/></svg></button><button type="button" role="radio" data-above="1" aria-label="Bird’s eye" title="Bird’s eye"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.6" y="3" width="12.8" height="18" rx="2.2"/><circle cx="12" cy="12" r="2.4"/></svg></button></div></div>
       <button type="button" class="set-flowers" role="switch"><b>Play with flowers</b><i class="switch" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.09 6.61A3.95 3.95 0 0 1 15.91 6.61A3.95 3.95 0 0 1 18.33 14.06A3.95 3.95 0 0 1 12 18.66A3.95 3.95 0 0 1 5.67 14.06A3.95 3.95 0 0 1 8.09 6.61Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><g fill="#fff"><path d="M12 12L12 8.6M12 12L15.23 10.95M12 12L14 14.75M12 12L10 14.75M12 12L8.77 10.95" stroke="#fff" stroke-width=".9" stroke-linecap="round"/><circle cx="12" cy="8.3" r="1.1"/><circle cx="15.52" cy="10.86" r="1.1"/><circle cx="14.17" cy="14.99" r="1.1"/><circle cx="9.83" cy="14.99" r="1.1"/><circle cx="8.48" cy="10.86" r="1.1"/></g></svg></i></button>
+      <button type="button" class="set-flowers set-sound" role="switch"><b>Sound</b><i class="switch" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h2.6L11.4 6v12l-3.8-3.5H5z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M14.6 9.2a4 4 0 0 1 0 5.6M16.9 7a7.2 7.2 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></i></button>
       ${NATIVE ? '<a class="set-priv" href="https://ceciliayang.com/mahjong-setup/privacy/" target="_blank">Privacy</a>' : ''}<button type="button" class="set-over">Start over</button></div>`);   // (Apple asks for it in the app)
   const gear = box.querySelector('.gear'), menu = box.querySelector('.set-menu'), view = box.querySelector('.set-view'), flowers = box.querySelector('.set-flowers');
   const me = { view, above: null }, open = (on) => { menu.hidden = !on; gear.setAttribute('aria-expanded', String(on)); };
   const lit = () => flowers.setAttribute('aria-checked', String(!window.NO_FLOWERS));
+  const sound = box.querySelector('.set-sound'), heard = () => sound.setAttribute('aria-checked', String(soundOn));
+  heard(); sound.addEventListener('click', () => { soundOn = !soundOn; setSoundEnabled(soundOn, true); try { localStorage.setItem(SOUND, soundOn ? '1' : '0'); } catch (e) { /* (not kept) */ } heard(); haptic(); tick(.45); });
   lit(); gear.addEventListener('click', () => open(menu.hidden));
   // Privacy, in the app: the page comes up over the app (Safari's in-app view, @capacitor/browser), and Done brings you back, rather than leaving for Safari. Its bars are the app's beige (--beige)
   const priv = box.querySelector('.set-priv');
@@ -501,7 +523,7 @@ async function start(mine) {
   function thud(t) {
     const p = t.body.translation(); if (p.y > .5 || time < (t.tipped || 0)) return;
     const v = t.body.linvel(); if (!t.hit && v.y < -2) return;
-    if (!t.hit) { t.hit = true; t.body.setAngularDamping(3); t.body.setLinearDamping(2.5); }
+    if (!t.hit) { t.hit = true; t.body.setAngularDamping(3); t.body.setLinearDamping(2.5); tick(.3 + Math.min(.3, -v.y / 30)); }
     if (v.y > .15) t.body.setLinvel({ x: v.x * .8, y: .15, z: v.z * .8 }, true);
   }
   // one left standing on its side or end doesn't stay there (real tiles have rounded edges): it topples the way it's leaning
@@ -553,7 +575,7 @@ async function start(mine) {
     tmpQ.copy(a.q0).slerp(a.to, e).multiply(tmpQ2.setFromAxisAngle(LONG, a.half * e));
     tmpV.copy(a.from).lerp(t.slot, e); tmpV.y += a.hop * 4 * k * (1 - k) * u * u * (3 - 2 * u);
     t.body.setNextKinematicTranslation(tmpV); t.body.setNextKinematicRotation(tmpQ);
-    if (a.t >= a.ms) t.anim = null;
+    if (a.t >= a.ms) { t.anim = null; tick(.22); }   // (set down)
   }
 
   /* hands mixing: palms pressed on the tiles where you can see them, sweeping round in wide circles, the way people do. The
@@ -823,11 +845,13 @@ async function start(mine) {
     return place2d.call(this, markup.replace(/<g data-k="seat:[\s\S]*?<\/g><\/g>/g, (g) => g.replace('<circle', g.match(/<text[\s\S]*?<\/text>/g).slice(1).map((t) => t.replace('<text', '<text class="edge"')).join('') + '<circle')), ...a);
   };
   table.render = function (...a) { film.hold = film.rest = false; proto.render.apply(this, a); last = a; sync(); };   // (a new picture: nothing's held any more)
+  let pushedAt = -1e9;
   // the next hand's mixing (js/shuffle.js) moves the loose tiles itself: the 3D ones go where it says
   table.movePiece = function (p, at = p) {
     p.drawn = at.rot;   // (its drawn sides aren't seen: no need to redraw them)
     proto.movePiece.call(this, p, at);
     if (mode !== 'steps') return;
+    pushedAt = performance.now();   // (the next hand's mixing: heard in rubbing() below)
     const t = tiles.find((o) => o.key === `${p.kind === 'stack' ? 'b' : 't'}${Math.floor((p.n % 72) / 18)}-${p.n % 18}`); if (!t) return;
     send(t, { x: at.x, y: at.y, z: 0, yaw: -(at.rot + (p.hw > p.hh ? 90 : 0)), tone: 0 }, true); wake();
   };
@@ -854,10 +878,11 @@ async function start(mine) {
         w.createCollider(RAPIER.ColliderDesc.roundCuboid(DS / 2 - .05, DS / 2 - .05, DS / 2 - .05, .05).setFriction(0.6).setRestitution(0.28), b);
         return b;
       });
-      const rec = []; let still = 0;
+      const rec = [], hits = [], was = bs.map((b) => { const v = b.linvel(); return Math.hypot(v.x, v.y, v.z); }), tap = [-9, -9, -9]; let still = 0;   // (from their speed as they leave the hand: no knock as they're thrown)
       for (let n = 0; n < 260 && still < 6; n++) {
         w.step();
         rec.push(bs.map((b) => { const p = b.translation(), q = b.rotation(); return [p.x, p.y, p.z, q.x, q.y, q.z, q.w]; }));
+        bs.forEach((b, k) => { const v = b.linvel(), sp = Math.hypot(v.x, v.y, v.z), d = Math.abs(sp - was[k]); was[k] = sp; if (d > 1.2 && n - tap[k] > 5) { tap[k] = n; hits.push([n, d]); } });   // (each knock, to be heard as it's played back)
         still = bs.every((b) => { const v = b.linvel(), r = b.angvel(); return Math.hypot(v.x, v.y, v.z) < .06 && Math.hypot(r.x, r.y, r.z) < .12; }) ? still + 1 : 0;
       }
       w.free();
@@ -867,7 +892,7 @@ async function start(mine) {
       const mx = (end[0][0] + end[1][0] + end[2][0]) / 3, mz = (end[0][2] + end[1][2] + end[2][2]) / 3 + 0.3;
       for (const r of rec) for (const p of r) { p[0] -= mx; p[2] -= mz; }
       const off = end.reduce((m, p) => m + Math.max(0, Math.abs(p[0]) - 1.2) + Math.max(0, Math.abs(p[2] + 0.3) - 0.55) + (Math.abs(p[1] - DS / 2) > .03 ? 9 : 0), 0) + (still < 6 ? 9 : 0);
-      if (!best || off < best.off) best = { off, rec };
+      if (!best || off < best.off) best = { off, rec, hits };
       if (!off) break;
     }
     // how each die lies at the end: which number its own cube has on top
@@ -928,7 +953,7 @@ async function start(mine) {
     u.dice.forEach((b, k) => {
       const p = b.translation(), q = b.rotation(), v = b.linvel(), a = b.angvel(), m = dice3[k], sp = Math.hypot(v.x, v.y, v.z);
       m.position.set(p.x, p.y, p.z); m.quaternion.set(q.x, q.y, q.z, q.w); m.visible = true; m.scale.setScalar(Math.max(.001, u.s));
-      if (Math.abs(sp - u.was[k]) > 3.2 && u.time - u.tap > .045) { u.tap = u.time; knock(Math.abs(sp - u.was[k])); }   // (felt as they knock about)
+      if (Math.abs(sp - u.was[k]) > 3.2 && u.time - u.tap > .045) { u.tap = u.time; const h = Math.abs(sp - u.was[k]); if (soundOn) die(Math.min(.9, .25 + h / 12)); if (HAPTICS) HAPTICS.impact({ style: h > 9 ? 'HEAVY' : h > 5.5 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); }   // (felt and heard as they knock about: real dice)
       u.was[k] = sp; if (sp > .09 || Math.hypot(a.x, a.y, a.z) > .2) busy = true;
     });
     u.still = busy ? 0 : u.still + ms / 1000;
@@ -957,8 +982,9 @@ async function start(mine) {
   function moveDice(ms) {
     if (cup) { stepCup(ms); return true; }
     const w = throwing; if (!w) return false;
-    w.t += ms;
+    w.t += w.t < w.dur ? Math.min(ms, 50) : ms;
     const rec = w.r.rec, f = Math.min(1, w.t / w.dur) * (rec.length - 1), i = Math.floor(f), j = Math.min(i + 1, rec.length - 1), u = f - i;
+    if (w.r.hits && w.t < w.dur && soundOn) { w.heard = w.heard || 0; while (w.heard < w.r.hits.length && w.r.hits[w.heard][0] <= f) { const [n, d] = w.r.hits[w.heard++]; if (f - n < 18) die(Math.min(.9, .2 + d / 10)); } }   // (one already well past isn't played late)   // (heard as they land and knock about)
     w.s = Math.max(0, Math.min(1, (w.s ?? 0) + (w.off ? -ms / 180 : ms / 120)));
     dice3.forEach((m, k) => {
       const a = rec[i][k], b = rec[j][k];
@@ -1056,7 +1082,7 @@ async function start(mine) {
       t.pos.y = Math.max(t.pos.y, f.hop ? TT / 2 : 0) + f.hop * up;
       t.rot.copy(f.q0).slerp(f.q1, e);
       t.size = f.s0 + (f.s1 - f.s0) * e;
-      if (k >= 1) { t.pos.copy(f.p1); t.rot.copy(f.q1); t.size = f.s1; t.fly = null; if (t.away) t.shown = false; }
+      if (k >= 1) { t.pos.copy(f.p1); t.rot.copy(f.q1); t.size = f.s1; t.fly = null; if (t.away) t.shown = false; else if (t.shown && f.dur > 200) tick(.25); }   // (heard as it's set down)
     }
     return busy;
   }
@@ -1075,6 +1101,22 @@ async function start(mine) {
     }
     tones.needsUpdate = bodies3.instanceMatrix.needsUpdate = faces3.instanceMatrix.needsUpdate = contacts.instanceMatrix.needsUpdate = true;
   }
+  /* the mixing, heard as it's seen: while hands are mixing (the starting screen's, or the next hand's), each tile on the
+     move adds to the chance of a clack by how fast it's going, so the clacks come as fast as the tiles are moving, and louder the faster */
+  const RUB = { move: .3, rate: 1.5, most: 10, loud: .25 }; let rubbed = 0;
+  if (Q.has('debug')) window.__rub = Object.assign(RUB, { seen: [] });
+  function rubbing(dt) {
+    const mixing = (mode === 'start' && phase === 'mix') || performance.now() - pushedAt < 400;
+    let n = 0, sp = 0;
+    for (const t of tiles) {
+      if (t.px !== undefined && t.shown && dt > 0) { const v = Math.hypot(t.pos.x - t.px, t.pos.z - t.pz) / dt; if (v > RUB.move) { n++; sp += v; } }
+      t.px = t.pos.x; t.pz = t.pos.z;
+    }
+    if (RUB.seen && mixing) RUB.seen.push([n, n ? sp / n : 0]);
+    if (!mixing || !soundOn || !n) return;
+    rubbed += Math.min(RUB.most, sp * RUB.rate) * dt;   // (about 5 a second as the hands go round, a third as fast as the recording; never more than 10)
+    if (rubbed >= 1) { rubbed = Math.min(1, rubbed - 1); rub(Math.min(.8, .2 + sp / n * RUB.loud)); }
+  }
   const fps = Q.has('fps') && document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;top:60px;left:8px;z-index:99;padding:4px 8px;border-radius:10px;background:#222c;color:#fff;font:600 12px system-ui' }));
   const marks = [];
   let idle = 0;
@@ -1089,7 +1131,7 @@ async function start(mine) {
     let busy = layout() || moving;
     if (mode === 'start') { if (!REDUCED) { for (acc += dt; acc >= STEP; acc -= STEP) sim(STEP); busy = true; } }
     else if (!film.hold) { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; busy = moveFlower(real * 1000) || busy; }   // (hold: paused, everything stays just where it is)
-    place(); words();
+    place(); rubbing(real); words();
     if (canvas.getBoundingClientRect().bottom > 0) renderer.render(scene, camera);   // (scrolled away: nothing to draw)
     if (fps) { marks.push([now, performance.now() - t0]); while (now - marks[0][0] > 1000) marks.shift(); fps.textContent = `${marks.length} fps · ${(marks.reduce((a, m) => a + m[1], 0) / marks.length).toFixed(1)} ms`; }
     pace(real, busy); film.rest = !busy;   // (rest: nothing's moving: the controls can show it's finished without waiting out the last frame's hold)

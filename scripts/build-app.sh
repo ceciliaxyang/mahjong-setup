@@ -6,11 +6,12 @@
 # and works offline. (If a tile ever gets a new character, fonts/ needs that character too: see fonts/fonts.css.)
 set -e
 cd "$(dirname "$0")/.."
-rm -rf www && mkdir -p www/css www/js www/fonts
+rm -rf www && mkdir -p www/css www/js www/fonts www/sfx
 # (and no pinch-zoom in the app: the website keeps it)
 perl -ne 's|initial-scale=1.0, viewport-fit=cover|initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover|; next if /fonts\.(googleapis|gstatic)\.com/; s|(<link rel="stylesheet" href="css/style.css[^"]*">)|<link rel="stylesheet" href="fonts/fonts.css">\n$1|; print' index.html > www/index.html
 cp css/style.css www/css/
 cp fonts/*.woff2 fonts/fonts.css www/fonts/
+cp sfx/*.mp3 www/sfx/   # (the tile, dice and mixing sounds: js/sound.js)
 cp -R js/lib www/js/
 for f in js/*.js; do [ "$f" = "js/lab.js" ] || cp "$f" www/js/; done
 grep -q "googleapis" www/index.html && { echo "build-app: a Google Fonts link is still in www/index.html" >&2; exit 1; }

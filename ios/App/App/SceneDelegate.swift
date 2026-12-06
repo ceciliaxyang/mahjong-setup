@@ -56,10 +56,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private var volumeWatch: NSKeyValueObservation?
 
     private func watchVolume() {
-        guard volumeWatch == nil else { return }
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.ambient)
-        try? session.setActive(true)   // (so volume changes are reported; ambient leaves any music playing)
+        try? session.setActive(true)   // (each time the app comes back, so volume changes are reported after a call or sleep)
+        guard volumeWatch == nil else { return }
+        try? session.setCategory(.ambient)   // (ambient leaves any music playing; the page may change it: js/sound.js)
+        try? session.setActive(true)
         volumeWatch = session.observe(\.outputVolume) { [weak self] _, _ in
             DispatchQueue.main.async {
                 guard UIApplication.shared.applicationState == .active,

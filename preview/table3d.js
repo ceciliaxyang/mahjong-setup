@@ -11,7 +11,7 @@ import { motion } from '../js/motion.js?v=1';
 // the picture's pause, play and replay (js/playback.js): pausing holds the 3D picture where it is (film.hold)
 import { film } from '../js/playback.js?v=1';
 // tile sounds (js/sound.js): a clack as tiles land, turn over or are set down, as the dice knock about, a rattle as they're mixed
-import { tile, rub, die, setSoundEnabled, setSoundFiles, soundState, trySession } from '../js/sound.js?v=8';
+import { tile, rub, die, setSoundEnabled, setSoundFiles, soundState, trySession } from '../js/sound.js?v=9';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -160,7 +160,7 @@ const settings = (() => {
   const me = { view, above: null }, open = (on) => { menu.hidden = !on; gear.setAttribute('aria-expanded', String(on)); };
   const lit = () => flowers.setAttribute('aria-checked', String(!window.NO_FLOWERS));
   const sound = box.querySelector('.set-sound'), heard = () => sound.setAttribute('aria-checked', String(soundOn));
-  heard(); sound.addEventListener('click', () => { soundOn = !soundOn; setSoundEnabled(soundOn); try { localStorage.setItem(SOUND, soundOn ? '1' : '0'); } catch (e) { /* (not kept) */ } heard(); haptic(); tick(.45); });
+  heard(); sound.addEventListener('click', () => { soundOn = !soundOn; setSoundEnabled(soundOn, true); try { localStorage.setItem(SOUND, soundOn ? '1' : '0'); } catch (e) { /* (not kept) */ } heard(); haptic(); tick(.45); });
   lit(); gear.addEventListener('click', () => open(menu.hidden));
   // Privacy, in the app: the page comes up over the app (Safari's in-app view, @capacitor/browser), and Done brings you back, rather than leaving for Safari. Its bars are the app's beige (--beige)
   const priv = box.querySelector('.set-priv');
@@ -848,10 +848,10 @@ async function start(mine) {
   let pushedAt = -1e9;
   // the next hand's mixing (js/shuffle.js) moves the loose tiles itself: the 3D ones go where it says
   table.movePiece = function (p, at = p) {
-    pushedAt = performance.now();   // (heard: rubbing() below)
     p.drawn = at.rot;   // (its drawn sides aren't seen: no need to redraw them)
     proto.movePiece.call(this, p, at);
     if (mode !== 'steps') return;
+    pushedAt = performance.now();   // (the next hand's mixing: heard in rubbing() below)
     const t = tiles.find((o) => o.key === `${p.kind === 'stack' ? 'b' : 't'}${Math.floor((p.n % 72) / 18)}-${p.n % 18}`); if (!t) return;
     send(t, { x: at.x, y: at.y, z: 0, yaw: -(at.rot + (p.hw > p.hh ? 90 : 0)), tone: 0 }, true); wake();
   };
@@ -878,7 +878,7 @@ async function start(mine) {
         w.createCollider(RAPIER.ColliderDesc.roundCuboid(DS / 2 - .05, DS / 2 - .05, DS / 2 - .05, .05).setFriction(0.6).setRestitution(0.28), b);
         return b;
       });
-      const rec = [], hits = [], was = [0, 0, 0], tap = [-9, -9, -9]; let still = 0;
+      const rec = [], hits = [], was = bs.map((b) => { const v = b.linvel(); return Math.hypot(v.x, v.y, v.z); }), tap = [-9, -9, -9]; let still = 0;   // (from their speed as they leave the hand: no knock as they're thrown)
       for (let n = 0; n < 260 && still < 6; n++) {
         w.step();
         rec.push(bs.map((b) => { const p = b.translation(), q = b.rotation(); return [p.x, p.y, p.z, q.x, q.y, q.z, q.w]; }));
@@ -1106,7 +1106,7 @@ async function start(mine) {
   const RUB = { move: .3, rate: 1.5, most: 10, loud: .25 }; let rubbed = 0;
   if (Q.has('debug')) window.__rub = Object.assign(RUB, { seen: [] });
   function rubbing(dt) {
-    const mixing = (mode === 'start' && phase === 'mix') || performance.now() - pushedAt < 150;
+    const mixing = (mode === 'start' && phase === 'mix') || performance.now() - pushedAt < 400;
     let n = 0, sp = 0;
     for (const t of tiles) {
       if (t.px !== undefined && t.shown && dt > 0) { const v = Math.hypot(t.pos.x - t.px, t.pos.z - t.pz) / dt; if (v > RUB.move) { n++; sp += v; } }

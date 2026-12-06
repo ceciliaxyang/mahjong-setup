@@ -7,7 +7,7 @@ let enabled = false;   // (until table3d.js applies the Sound switch, which star
 // On a website the audio can only be started by a tap (unlock). The iPhone app lets it start at once (Capacitor allows
 // sound without a tap), so the landing screen's tiles are heard there from the start.
 const APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-export function setSoundEnabled(on) { enabled = on; if (on && (ctx || APP)) unlock(); }   // (turned on with a tap: that tap lets sound play at once)
+export function setSoundEnabled(on, tapped = false) { enabled = on; if (on && (ctx || APP || tapped)) unlock(); }   // (tapped: turned on by a tap, which may start it)   // (turned on with a tap: that tap lets sound play at once)
 
 // In the iPhone app, pressing a volume button means "I want to hear it" (like Instagram): its native side calls
 // volumePressed (ios/App/App/SceneDelegate.swift), and from then on the sound plays as "playback", which the
@@ -30,7 +30,7 @@ function unlock() {
   try {
     if (navigator.audioSession) navigator.audioSession.type = session;
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state !== "running") ctx.resume();
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
     const b = ctx.createBuffer(1, 1, ctx.sampleRate);
     const src = ctx.createBufferSource();
     src.buffer = b; src.connect(ctx.destination); src.start(0);
@@ -38,12 +38,15 @@ function unlock() {
   } catch { /* no audio on this device */ }
   if (ctx && ctx.state === "running") ["touchend", "click", "keydown"].forEach((e) => removeEventListener(e, unlock, true));
 }
-["touchend", "click", "keydown"].forEach((e) => addEventListener(e, unlock, true));
+const listen = () => ["touchend", "click", "keydown"].forEach((e) => addEventListener(e, unlock, true));
+listen();
+// back from the background (or a call): the phone may have stopped the audio, so the next tap starts it again
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ctx && ctx.state !== "running") listen(); });
 
 function audio() {
   if (!enabled || !ctx) return null;   // (not until the first tap)
   try {
-    if (ctx.state === "suspended") ctx.resume();
+    if (ctx.state !== "running") ctx.resume().catch(() => {});   // (suspended, or interrupted by a call or the phone sleeping)
     return ctx;
   } catch { return null; }
 }

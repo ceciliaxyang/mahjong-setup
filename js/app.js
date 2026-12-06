@@ -21,7 +21,7 @@ const HAPTIC_ACTS = { hand: false, pick: false, next: false, prev: false, total:
 /* ═════════ state ═════════ */
 // hand: which hand of the game this is; prev: who won the last one (so the steps can say who deals now)
 // dealerSeat: where the dealer sits, seen from the phone holder (0 them, 1 on their right, 2 opposite, 3 on their left)
-const START_DICE = window.START_DICE || [3, 5, 2];   // (the roll a game starts with; the preview can try another: preview/index.html)
+const START_DICE = window.START_DICE || [2, 1, 3];   // (the roll a game starts with, a total of 6; a test page can try another)
 const state = { step: 0, view: 0, dice: [...START_DICE], winner: null, hand: 1, prev: null, dealerSeat: 0, begun: false };   // begun: a setup is under way (Get started or a step tapped)
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
@@ -532,8 +532,8 @@ function begin(first) {
   else { flipping.forEach(clearTimeout); if (flipper) flipper.stop(); flipper = null; }
   if (mixing) mixing.stop(); mixing = null;
   svg.classList.remove('pushing'); if (!waitFlip) svg.classList.remove('faceup'); $('.app').classList.remove('arrive');
-  // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
-  Object.assign(state, { begun: true, step: first, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [...START_DICE] }); table.dealer = 0; table.laterHand = false;   // (the dice back to the first roll: 3, 5, 2, a total of 10)
+  // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 6
+  Object.assign(state, { begun: true, step: first, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [...START_DICE] }); table.dealer = 0; table.laterHand = false;   // (the dice back to the first roll: 2, 1, 3, a total of 6)
   shut = false; save(); render();
   $('.app').classList.remove('start');
   // the tiles glide into the first step's heap as the picture settles, then the wall gets built

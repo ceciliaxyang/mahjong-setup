@@ -9,7 +9,7 @@ struct SetupAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         var step = 0              // 0 Build the wall … 7 Next hand (5, Swap flowers, is skipped without flowers)
         var flowers = true
-        var dice = [3, 5, 2]
+        var dice = [2, 1, 3]
         var dealer = 0            // where the dealer sits, seen from the phone: 0 here, 1 on the right, 2 opposite, 3 on the left
         var hand = 1
         var winner: String?       // who won this hand, once picked on the card or in the app: you (the dealer), other, draw
