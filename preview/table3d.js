@@ -11,7 +11,7 @@ import { motion } from '../js/motion.js?v=1';
 // the picture's pause, play and replay (js/playback.js): pausing holds the 3D picture where it is (film.hold)
 import { film } from '../js/playback.js?v=1';
 // tile sounds (js/sound.js): a clack as tiles land, turn over or are set down, as the dice knock about, a rattle as they're mixed
-import { tile, rub, die, setSoundEnabled, setSoundFiles, soundState, trySession } from '../js/sound.js?v=7';
+import { tile, rub, die, setSoundEnabled, setSoundFiles, soundState, trySession } from '../js/sound.js?v=8';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -73,7 +73,7 @@ if (Q.has('sound')) {   // (?sound: a readout of what the sound is doing, for ch
     const b = box.appendChild(Object.assign(document.createElement('button'), { textContent: label, style: 'margin:6px 6px 0 0;padding:6px 10px;border-radius:8px;border:0;font:600 13px system-ui' }));
     b.addEventListener('click', (e) => { e.stopPropagation(); run(); setTimeout(() => tile(.8), 50); });
   }
-  setInterval(() => { const s = soundState(); line.textContent = `switch ${soundOn ? 'on' : 'off'} · audio ${s.ctx} · ${s.session} · ${s.loaded}/8 files · ${s.played} played`; }, 400);
+  setInterval(() => { const s = soundState(); line.textContent = `switch ${soundOn ? 'on' : 'off'} · audio ${s.ctx} · ${s.session} · ${s.loaded}/10 files · ${s.played} played`; }, 400);
 }
 let ticked = 0, burst = 0;
 function tick(vol) { if (!soundOn) return; const n = performance.now(); if (n - ticked > 70) { ticked = n; burst = 0; } if (burst > 2) return; const v = vol * (1 - burst * .2); if (burst) setTimeout(() => tile(v), burst * 30); else tile(v); burst++; }

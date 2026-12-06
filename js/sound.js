@@ -101,17 +101,18 @@ export function shuffleRattle(seconds = 1, count = 40) {
    mixing can be played as fast or as slow as the tiles on screen are moving (each call is one clack). */
 let base = "sfx/";
 export function setSoundFiles(path) { base = path; }
-const TILES = ["mahjong_tile_1", "mahjong_tile_2", "mahjong_tile_3", "mahjong_tile_4"], MIX = "shuffle_the_mahjong_tiles", DICE = ["roll_two_dice_1", "roll_two_dice_2", "roll_two_dice_3"];
+const TILES = ["mahjong_tile_1", "mahjong_tile_2", "mahjong_tile_3", "mahjong_tile_4"], MIX = "shuffle_the_mahjong_tiles", DICE = ["roll_two_dice_1", "roll_two_dice_2", "roll_two_dice_3"],
+  FEW = ["place_mahjong_tiles_A_few_tiles_1", "place_mahjong_tiles_A_few_tiles_2"];
 const bufs = {}, asked = {};
 function loadAll() {
   const a = audio(); if (!a) return;
-  for (const name of [...TILES, MIX, ...DICE]) {
+  for (const name of [...TILES, MIX, ...DICE, ...FEW]) {
     if (asked[name]) continue;
     asked[name] = true;
     fetch(base + name + ".mp3").then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => a.decodeAudioData(b, ok, no))).then((buf) => {
       const d = buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.02) i++;
       buf.lead = Math.max(0, i / buf.sampleRate - 0.005);   // (its quiet start, skipped)
-      if (name === MIX || DICE.includes(name)) buf.clacks = clacksIn(buf);
+      if (name === MIX || DICE.includes(name) || FEW.includes(name)) buf.clacks = clacksIn(buf);
       bufs[name] = buf;
     }).catch(() => { asked[name] = false; });
   }
@@ -133,9 +134,19 @@ function play(buf, from, len, vol, rate = 1) {
   if (len) { g.gain.setValueAtTime(vol, t + Math.max(0.004, len - 0.03)); g.gain.linearRampToValueAtTime(0, t + len); }
   s.connect(g).connect(a.destination); s.start(t, from, len ? len + 0.01 : undefined);
 }
+/* A tile set down. Never quite the same twice: one of the four single-tile recordings or one of the clacks cut from
+   the recordings of a few tiles being put down, not the one just played, each a little higher or
+   lower and louder or softer */
+let lastTile = "";
 export function tile(vol = 0.5) {
-  const buf = bufs[TILES[Math.floor(Math.random() * TILES.length)]];
-  if (buf) play(buf, buf.lead, 0, vol, 0.95 + Math.random() * 0.1); else clack(0, vol);   // (until the recordings have loaded)
+  const pool = [];
+  for (const n of TILES) if (bufs[n]) pool.push([n, bufs[n], bufs[n].lead, 0]);
+  for (const n of FEW) if (bufs[n]) bufs[n].clacks.forEach(([from, len], i) => pool.push([n + i, bufs[n], from, len]));
+  if (!pool.length) return clack(0, vol);   // (until the recordings have loaded)
+  let pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pick[0] === lastTile && pool.length > 1) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+  lastTile = pick[0];
+  play(pick[1], pick[2], pick[3], vol * (0.85 + Math.random() * 0.3), 0.9 + Math.random() * 0.2);
 }
 export function rub(vol = 0.5) {
   const buf = bufs[MIX]; if (!buf || !buf.clacks.length) return;
