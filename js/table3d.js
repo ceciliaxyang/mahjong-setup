@@ -121,6 +121,12 @@ function leadOut() {
   visual.style.marginTop = ''; page.scrollTop = Math.max(0, y - LEAD);
 }
 leadIn();
+/* turned on its side while still on the starting screen: that screen doesn't scroll sideways, so the page goes back to
+   its top (the bit of extra picture above it, and wherever it had been scrolled to upright, would leave it cut off) */
+addEventListener('resize', () => {
+  if (!inStart() || root.classList.contains('native') || innerWidth <= innerHeight) return;
+  leadOut(); if (page.scrollTop) page.scrollTop = 0;
+});
 
 /* ── Settings: the gear and its card. Whether you play with flowers, and, when there's 3D, how you see the table ── */
 const settings = (() => {
@@ -143,7 +149,10 @@ const settings = (() => {
     haptic(true); open(false);
     Promise.all([...document.querySelector('.app').children].filter((c) => c !== box).map((c) => c.animate({ opacity: [1, 0] }, { duration: REDUCED ? 0 : 260, easing: 'ease-in', fill: 'forwards' }).finished)).then(() => {
       try { localStorage.removeItem(KEY); } catch (e) { /* (nothing kept) */ }
-      history.scrollRestoration = 'manual'; page.scrollTop = 0; location.reload();
+      history.scrollRestoration = 'manual'; page.scrollTop = 0;
+      // a fresh visit, not a reload: Safari offers to "Reduce Protections" after every reload, so the page is opened anew
+      // (the address with ?fresh, taken off again as it loads: index.html) rather than reloaded
+      const u = new URL(location.href); u.searchParams.set('fresh', Date.now()); location.replace(u.href);
     });
   });
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-above]'); if (b && me.above) me.above(b.dataset.above === '1'); });

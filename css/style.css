@@ -24,6 +24,13 @@ ol { list-style: none; }
    above the bar), so the steps and the timeline's line run on under the bar instead of stopping at its top edge. The page
    itself doesn't scroll (only the step list does), so the bar stays put; --under is how much of the screen it covers */
 html, body { overflow: hidden; }
+/* no scroll bars anywhere (the page, the steps list, settings): everything still scrolls, as in a native app */
+html, * { scrollbar-width: none; }
+html::-webkit-scrollbar, *::-webkit-scrollbar { display: none; }
+/* a phone on its side: iOS asks for the notch's room (59 on a recent iPhone) on both sides, but only the side with the
+   notch needs it. With the notch on the left (html.cut-left: index.html) the steps keep just 16 of it on the right */
+html { --padr: env(safe-area-inset-right); }
+html.cut-left { --padr: min(env(safe-area-inset-right), 16px); }
 .app { height: 100%; height: 100lvh; display: flex; flex-direction: column; --under: calc(100lvh - 100dvh); }
 .visual { position: relative; flex: none; height: min(46dvh, calc(100vw + 30px)); min-height: 250px; background: var(--beige);
           padding-top: env(safe-area-inset-top); }
@@ -472,14 +479,15 @@ p.aside b, .vrow.on .full p.aside b { font: inherit; letter-spacing: 0; color: i
                              side, and at least 60% of the width, so the steps never take more than 40% (the table
                              centred in the picture) */
                           --tw: calc(var(--th) * 1.146);   /* (the table's width as drawn) */
-                          --vw: max(60vw, calc(var(--tw) + 48px + env(safe-area-inset-left))); width: var(--vw); }
+                          --vw: max(calc(var(--tw) + 48px + env(safe-area-inset-left)), min(calc(60vw + env(safe-area-inset-right) - var(--padr)), calc(100vw - var(--padr) - 320px))); width: var(--vw); }
+                          /* (and the steps never under 320 wide, not counting --padr, as long as the table still fits) */
   .visual > svg, .visual.bare > svg, .app:not(.start) .visual.bare > svg { top: calc(16px + var(--th) * .0797); bottom: auto; height: var(--th); margin: 0;
                                       left: calc(16px + env(safe-area-inset-left)); right: 16px; width: calc(100% - 32px - env(safe-area-inset-left)); }
   /* the play control in the screen's lower left corner */
   .visual.bare .here { left: calc(16px + env(safe-area-inset-left)); right: auto; bottom: calc(14px + env(safe-area-inset-bottom)); }
   .visual.bare .here .pp { margin-left: 0; }
   .visual.bare .here .pp.word { font-size: calc((var(--pic) - 95px) * 14 / 368); }
-  .panel { flex: 1; width: auto; background: var(--bg); padding-right: env(safe-area-inset-right); }
+  .panel { flex: 1; width: auto; background: var(--bg); padding-right: var(--padr); }
   .panel > .pane { min-width: 0; }
   .pane { padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
   #timeline { display: block; padding-top: 20px; padding-bottom: 40px; }   /* (room above the first step's card, clear of the screen's top edge) */
