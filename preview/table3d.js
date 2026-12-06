@@ -10,6 +10,8 @@
 import { motion } from '../js/motion.js?v=1';
 // the picture's pause, play and replay (js/playback.js): pausing holds the 3D picture where it is (film.hold)
 import { film } from '../js/playback.js?v=1';
+// tile sounds (js/sound.js): a clack as tiles land, turn over or are set down, as the dice knock about, a rattle as they're mixed
+import { clack, shuffleRattle, setSoundEnabled } from '../js/sound.js?v=1';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
@@ -57,7 +59,15 @@ const APP = NATIVE || Q.has('motion');
 let rollDice = null, landed = null, counting = null;   // (landed: where the dice lie on the screen, once they've come to rest)
 const rolling = () => !inStart() && STEPS[state.step].tl === 'roll';
 motion.wanted = () => APP && !document.hidden && (inStart() || rolling());
-const knock = (hard) => { if (HAPTICS) HAPTICS.impact({ style: hard > 9 ? 'HEAVY' : hard > 5.5 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); };   // (felt as things bump)
+const knock = (hard) => { tick(Math.min(.7, .2 + hard / 14)); if (HAPTICS) HAPTICS.impact({ style: hard > 9 ? 'HEAVY' : hard > 5.5 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); };   // (felt and heard as things bump)
+/* Sound (Settings): on to start with in the app, where it follows the phone's silent switch, and off on the website; a
+   choice made with the switch is kept. tick: one clack; when many land at once (a whole row), a quick little run of up
+   to three rather than a pile of them on top of each other */
+const SOUND = 'mahjong-setup:sound';
+let soundOn = (() => { try { const v = localStorage.getItem(SOUND); return v === null ? !!NATIVE : v === '1'; } catch (e) { return !!NATIVE; } })();
+setSoundEnabled(soundOn);
+let ticked = 0, burst = 0;
+function tick(vol) { if (!soundOn) return; const n = performance.now(); if (n - ticked > 70) { ticked = n; burst = 0; } if (burst > 2) return; clack(burst * .03, vol * (1 - burst * .2)); burst++; }
 const flatDice = () => svg.querySelector('[data-k="sum"]') ? [...svg.querySelectorAll('[data-k="d0"], [data-k="d1"], [data-k="d2"]')].map((d) => { const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; }) : [];
 function onDice(e) {
   const D = landed ? landed() : flatDice(); if (!D.length) return false;
@@ -135,10 +145,13 @@ const settings = (() => {
     `<div class="set-menu" id="set-menu" role="group" aria-label="Settings" hidden>
       <div class="set-view" hidden><b id="set-view">Perspective</b><div class="seg" role="radiogroup" aria-labelledby="set-view"><button type="button" role="radio" data-above="0" aria-label="Tilted" title="Tilted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.1 3.5h7.8c.75 0 1.38.54 1.5 1.27l1.35 8.5c.14.9-.55 1.73-1.48 1.73H6.73c-.93 0-1.62-.83-1.48-1.73l1.35-8.5c.12-.73.75-1.27 1.5-1.27zM5.22 13.6v5.2c0 .94.76 1.7 1.7 1.7h10.16c.94 0 1.7-.76 1.7-1.7v-5.2"/><ellipse cx="12" cy="9.2" rx="2.3" ry="1.75"/></svg></button><button type="button" role="radio" data-above="1" aria-label="Bird’s eye" title="Bird’s eye"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.6" y="3" width="12.8" height="18" rx="2.2"/><circle cx="12" cy="12" r="2.4"/></svg></button></div></div>
       <button type="button" class="set-flowers" role="switch"><b>Play with flowers</b><i class="switch" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.09 6.61A3.95 3.95 0 0 1 15.91 6.61A3.95 3.95 0 0 1 18.33 14.06A3.95 3.95 0 0 1 12 18.66A3.95 3.95 0 0 1 5.67 14.06A3.95 3.95 0 0 1 8.09 6.61Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><g fill="#fff"><path d="M12 12L12 8.6M12 12L15.23 10.95M12 12L14 14.75M12 12L10 14.75M12 12L8.77 10.95" stroke="#fff" stroke-width=".9" stroke-linecap="round"/><circle cx="12" cy="8.3" r="1.1"/><circle cx="15.52" cy="10.86" r="1.1"/><circle cx="14.17" cy="14.99" r="1.1"/><circle cx="9.83" cy="14.99" r="1.1"/><circle cx="8.48" cy="10.86" r="1.1"/></g></svg></i></button>
+      <button type="button" class="set-flowers set-sound" role="switch"><b>Sound</b><i class="switch" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h2.6L11.4 6v12l-3.8-3.5H5z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M14.6 9.2a4 4 0 0 1 0 5.6M16.9 7a7.2 7.2 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></i></button>
       ${NATIVE ? '<a class="set-priv" href="https://ceciliayang.com/mahjong-setup/privacy/" target="_blank">Privacy</a>' : ''}<button type="button" class="set-over">Start over</button></div>`);   // (Apple asks for it in the app)
   const gear = box.querySelector('.gear'), menu = box.querySelector('.set-menu'), view = box.querySelector('.set-view'), flowers = box.querySelector('.set-flowers');
   const me = { view, above: null }, open = (on) => { menu.hidden = !on; gear.setAttribute('aria-expanded', String(on)); };
   const lit = () => flowers.setAttribute('aria-checked', String(!window.NO_FLOWERS));
+  const sound = box.querySelector('.set-sound'), heard = () => sound.setAttribute('aria-checked', String(soundOn));
+  heard(); sound.addEventListener('click', () => { soundOn = !soundOn; setSoundEnabled(soundOn); try { localStorage.setItem(SOUND, soundOn ? '1' : '0'); } catch (e) { /* (not kept) */ } heard(); haptic(); tick(.45); });
   lit(); gear.addEventListener('click', () => open(menu.hidden));
   // Privacy, in the app: the page comes up over the app (Safari's in-app view, @capacitor/browser), and Done brings you back, rather than leaving for Safari. Its bars are the app's beige (--beige)
   const priv = box.querySelector('.set-priv');
@@ -151,7 +164,7 @@ const settings = (() => {
       try { localStorage.removeItem(KEY); } catch (e) { /* (nothing kept) */ }
       history.scrollRestoration = 'manual'; page.scrollTop = 0;
       // a fresh visit, not a reload: Safari offers to "Reduce Protections" after every reload, so the page is opened anew
-      // (the address with ?fresh, taken off again as it loads) rather than reloaded
+      // (the address with ?fresh, taken off again as it loads: index.html) rather than reloaded
       const u = new URL(location.href); u.searchParams.set('fresh', Date.now()); location.replace(u.href);
     });
   });
@@ -501,7 +514,7 @@ async function start(mine) {
   function thud(t) {
     const p = t.body.translation(); if (p.y > .5 || time < (t.tipped || 0)) return;
     const v = t.body.linvel(); if (!t.hit && v.y < -2) return;
-    if (!t.hit) { t.hit = true; t.body.setAngularDamping(3); t.body.setLinearDamping(2.5); }
+    if (!t.hit) { t.hit = true; t.body.setAngularDamping(3); t.body.setLinearDamping(2.5); tick(.3 + Math.min(.3, -v.y / 30)); }
     if (v.y > .15) t.body.setLinvel({ x: v.x * .8, y: .15, z: v.z * .8 }, true);
   }
   // one left standing on its side or end doesn't stay there (real tiles have rounded edges): it topples the way it's leaning
@@ -553,7 +566,7 @@ async function start(mine) {
     tmpQ.copy(a.q0).slerp(a.to, e).multiply(tmpQ2.setFromAxisAngle(LONG, a.half * e));
     tmpV.copy(a.from).lerp(t.slot, e); tmpV.y += a.hop * 4 * k * (1 - k) * u * u * (3 - 2 * u);
     t.body.setNextKinematicTranslation(tmpV); t.body.setNextKinematicRotation(tmpQ);
-    if (a.t >= a.ms) t.anim = null;
+    if (a.t >= a.ms) { t.anim = null; tick(.22); }   // (set down)
   }
 
   /* hands mixing: palms pressed on the tiles where you can see them, sweeping round in wide circles, the way people do. The
@@ -671,7 +684,7 @@ async function start(mine) {
       if (!placed3 && t.shown && t.at > -1) { thud(t); topple(t); }
       if (!t.down && time >= t.turn) turnOver(t, FLIP_MS, t.hop);
     }
-    if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); }
+    if (phase === 'throw' && time >= MIX && tiles.every((t) => t.down && !t.anim)) { phase = 'mix'; startMixing(); if (soundOn) shuffleRattle(5, 70); }   // (heard as the mixing starts)
     for (const t of tiles) if (t.anim) stepAnim(t, dt);
     if (phase === 'mix') { slide(dt); stepHands(dt); }
     world.step();
@@ -1056,7 +1069,7 @@ async function start(mine) {
       t.pos.y = Math.max(t.pos.y, f.hop ? TT / 2 : 0) + f.hop * up;
       t.rot.copy(f.q0).slerp(f.q1, e);
       t.size = f.s0 + (f.s1 - f.s0) * e;
-      if (k >= 1) { t.pos.copy(f.p1); t.rot.copy(f.q1); t.size = f.s1; t.fly = null; if (t.away) t.shown = false; }
+      if (k >= 1) { t.pos.copy(f.p1); t.rot.copy(f.q1); t.size = f.s1; t.fly = null; if (t.away) t.shown = false; else if (t.shown && f.dur > 200) tick(.25); }   // (heard as it's set down)
     }
     return busy;
   }

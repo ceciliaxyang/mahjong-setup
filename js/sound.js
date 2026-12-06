@@ -1,0 +1,81 @@
+// Tile sounds, made with the Web Audio API (no audio files), shared with Mahjong Coach (its js/sound.js): a clack is
+// a very short burst of filtered noise (the knock) plus a quick high ping (the tile's ring), a little different each time.
+
+let ctx = null;
+let enabled = false;   // (until table3d.js applies the Sound switch: off on the website, on in the app)
+
+export function setSoundEnabled(on) { enabled = on; if (on) unlock(); }   // (turned on with a tap: that tap lets sound play at once)
+
+// Phones only let a page start sound during a tap, and the first clack plays later (mid-animation). So the
+// audio is switched on at the first tap anywhere, with a silent blip. On iPhone it plays as "ambient" sound: quiet
+// when the phone's ring/silent switch is on silent, and mixed in with any music rather than stopping it. The
+// in-game Sound switch turns it off altogether.
+function unlock() {
+  if (!enabled) return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "ambient";
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state !== "running") ctx.resume();
+    const b = ctx.createBuffer(1, 1, ctx.sampleRate);
+    const src = ctx.createBufferSource();
+    src.buffer = b; src.connect(ctx.destination); src.start(0);
+  } catch { /* no audio on this device */ }
+  if (ctx && ctx.state === "running") ["pointerdown", "touchend", "keydown"].forEach((e) => removeEventListener(e, unlock, true));
+}
+["pointerdown", "touchend", "keydown"].forEach((e) => addEventListener(e, unlock, true));
+
+function audio() {
+  if (!enabled) return null;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  } catch { return null; }
+}
+
+let noise = null;
+function noiseBuffer(a) {
+  if (noise) return noise;
+  noise = a.createBuffer(1, Math.floor(a.sampleRate * 0.05), a.sampleRate);
+  const d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+  return noise;
+}
+
+/* One tile knocking another. `at` = seconds from now, `vol` 0–1. */
+export function clack(at = 0, vol = 0.5) {
+  const a = audio();
+  if (!a) return;
+  const t = a.currentTime + at;
+  const out = a.createGain();
+  out.gain.value = vol * 0.35;
+  out.connect(a.destination);
+
+  const knock = a.createBufferSource();
+  knock.buffer = noiseBuffer(a);
+  knock.playbackRate.value = 0.8 + Math.random() * 0.5;
+  const band = a.createBiquadFilter();
+  band.type = "bandpass";
+  band.frequency.value = 2200 + Math.random() * 1600;
+  band.Q.value = 3;
+  knock.connect(band).connect(out);
+  knock.start(t);
+
+  const ping = a.createOscillator();
+  ping.type = "triangle";
+  ping.frequency.value = 2600 + Math.random() * 1400;
+  const pg = a.createGain();
+  pg.gain.setValueAtTime(0.25, t);
+  pg.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+  ping.connect(pg).connect(out);
+  ping.start(t);
+  ping.stop(t + 0.05);
+}
+
+/* The rattle of many tiles being mixed: `count` clacks spread over `seconds`, louder in the middle. */
+export function shuffleRattle(seconds = 1, count = 40) {
+  for (let i = 0; i < count; i++) {
+    const p = Math.random();
+    clack(p * seconds, 0.25 + Math.sin(p * Math.PI) * 0.45 * Math.random());
+  }
+}

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<!-- TEST PAGE: no scroll bars anywhere; Start over opens the page anew instead of reloading it; sideways, less room on the right when the notch is on the left, the steps at least 320 wide, and the starting screen back at its top when turned sideways. Not linked from anywhere, not in the app -->
+<!-- TEST PAGE: no scroll bars anywhere; Start over opens the page anew instead of reloading it; sideways, less room on the right when the notch is on the left, the steps at least 320 wide, and the starting screen back at its top when turned sideways; tile sounds, with a Sound switch in Settings. Not linked from anywhere, not in the app -->
 <base href="../">
 <meta name="robots" content="noindex">
 <script>
@@ -123,6 +123,7 @@ html.cut-left { --padr: min(env(safe-area-inset-right), 16px); }
 .set-menu b { flex: 1; font: 400 16px/18px "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; letter-spacing: -.002em; color: #6c6c6c; white-space: nowrap; }   /* (the steps' text, and "Who won?": style.css) */
 .set-view:not([hidden]), .set-flowers { display: flex; align-items: center; gap: 16px; }
 .set-view:not([hidden]) + .set-flowers { margin-top: 12px; }
+.set-flowers + .set-flowers { margin-top: 12px; }   /* (Sound, under Play with flowers) */
 .set-flowers { width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; border-radius: 18px; }
 /* (as the site's other buttons, quieter: not on the starting screen, where there's nothing to start over) */
 .set-over { display: block; width: 100%; height: 40px; margin-top: 16px; border-radius: 20px; background: rgba(0, 0, 0, .06); font: 500 16px/20px "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--text); text-align: center; }
@@ -224,6 +225,6 @@ html.cut-left { --padr: min(env(safe-area-inset-right), 16px); }
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=18"></script>
 <script>window.OPENED = performance.now();</script>
-<script type="module" src="preview/table3d.js?v=34"></script>
+<script type="module" src="preview/table3d.js?v=35"></script>
 </body>
 </html>
