@@ -21,7 +21,8 @@ const HAPTIC_ACTS = { hand: false, pick: false, next: false, prev: false, total:
 /* ═════════ state ═════════ */
 // hand: which hand of the game this is; prev: who won the last one (so the steps can say who deals now)
 // dealerSeat: where the dealer sits, seen from the phone holder (0 them, 1 on their right, 2 opposite, 3 on their left)
-const state = { step: 0, view: 0, dice: [3, 5, 2], winner: null, hand: 1, prev: null, dealerSeat: 0, begun: false };   // begun: a setup is under way (Get started or a step tapped)
+const START_DICE = window.START_DICE || [3, 5, 2];   // (the roll a game starts with; the preview can try another: preview/index.html)
+const state = { step: 0, view: 0, dice: [...START_DICE], winner: null, hand: 1, prev: null, dealerSeat: 0, begun: false };   // begun: a setup is under way (Get started or a step tapped)
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved) Object.assign(state, { begun: !!saved.begun, step: saved.step || 0, view: 0, dice: saved.dice || state.dice, winner: null, hand: saved.hand || 1, prev: saved.prev ?? null, dealerSeat: saved.dealerSeat || 0 });
@@ -532,7 +533,7 @@ function begin(first) {
   if (mixing) mixing.stop(); mixing = null;
   svg.classList.remove('pushing'); if (!waitFlip) svg.classList.remove('faceup'); $('.app').classList.remove('arrive');
   // always a fresh game: hand 1, with you (the bottom of the picture) as East and the dealer, and a roll of 10
-  Object.assign(state, { begun: true, step: first, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [3, 5, 2] }); table.dealer = 0; table.laterHand = false;   // (the dice back to 3, 5, 2: a total of 10)
+  Object.assign(state, { begun: true, step: first, view: 0, hand: 1, prev: null, winner: null, dealerSeat: 0, dice: [...START_DICE] }); table.dealer = 0; table.laterHand = false;   // (the dice back to the first roll: 3, 5, 2, a total of 10)
   shut = false; save(); render();
   $('.app').classList.remove('start');
   // the tiles glide into the first step's heap as the picture settles, then the wall gets built
