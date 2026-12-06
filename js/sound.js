@@ -4,7 +4,7 @@
 let ctx = null;
 let enabled = false;   // (until table3d.js applies the Sound switch, which starts on)
 
-export function setSoundEnabled(on) { enabled = on; if (on) { unlock(); loadAll(); } }   // (turned on with a tap: that tap lets sound play at once)
+export function setSoundEnabled(on) { enabled = on; if (on && ctx) unlock(); }   // (the audio itself is only ever started by a tap: unlock)   // (turned on with a tap: that tap lets sound play at once)
 
 // In the iPhone app, pressing a volume button means "I want to hear it" (like Instagram): its native side calls
 // volumePressed (ios/App/App/SceneDelegate.swift), and from then on the sound plays as "playback", which the
@@ -21,6 +21,7 @@ window.volumePressed = () => {
 // audio is switched on at the first tap anywhere, with a silent blip. On iPhone it plays as "ambient" sound: quiet
 // when the phone's ring/silent switch is on silent, and mixed in with any music rather than stopping it. The
 // in-game Sound switch turns it off altogether.
+// (An iPhone keeps audio that was started before any tap muted for good, so it's only started here, from a tap.)
 function unlock() {
   if (!enabled) return;
   try {
@@ -30,15 +31,15 @@ function unlock() {
     const b = ctx.createBuffer(1, 1, ctx.sampleRate);
     const src = ctx.createBufferSource();
     src.buffer = b; src.connect(ctx.destination); src.start(0);
+    loadAll();
   } catch { /* no audio on this device */ }
-  if (ctx && ctx.state === "running") ["pointerdown", "touchend", "keydown"].forEach((e) => removeEventListener(e, unlock, true));
+  if (ctx && ctx.state === "running") ["touchend", "click", "keydown"].forEach((e) => removeEventListener(e, unlock, true));
 }
-["pointerdown", "touchend", "keydown"].forEach((e) => addEventListener(e, unlock, true));
+["touchend", "click", "keydown"].forEach((e) => addEventListener(e, unlock, true));
 
 function audio() {
-  if (!enabled) return null;
+  if (!enabled || !ctx) return null;   // (not until the first tap)
   try {
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === "suspended") ctx.resume();
     return ctx;
   } catch { return null; }
