@@ -6,6 +6,17 @@ let enabled = false;   // (until table3d.js applies the Sound switch, which star
 
 export function setSoundEnabled(on) { enabled = on; if (on) unlock(); }   // (turned on with a tap: that tap lets sound play at once)
 
+// In the iPhone app, pressing a volume button means "I want to hear it" (like Instagram): its native side calls
+// volumePressed (ios/App/App/SceneDelegate.swift), and from then on the sound plays as "playback", which the
+// silent switch doesn't mute. Until the app is closed and opened again. (The website is never told: it stays "ambient".)
+let session = "ambient";
+window.volumePressed = () => {
+  if (session === "playback") return false;
+  session = "playback";
+  try { if (navigator.audioSession) navigator.audioSession.type = session; } catch { /* (older iOS) */ }
+  return true;
+};
+
 // Phones only let a page start sound during a tap, and the first clack plays later (mid-animation). So the
 // audio is switched on at the first tap anywhere, with a silent blip. On iPhone it plays as "ambient" sound: quiet
 // when the phone's ring/silent switch is on silent, and mixed in with any music rather than stopping it. The
@@ -13,7 +24,7 @@ export function setSoundEnabled(on) { enabled = on; if (on) unlock(); }   // (tu
 function unlock() {
   if (!enabled) return;
   try {
-    if (navigator.audioSession) navigator.audioSession.type = "ambient";
+    if (navigator.audioSession) navigator.audioSession.type = session;
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state !== "running") ctx.resume();
     const b = ctx.createBuffer(1, 1, ctx.sampleRate);

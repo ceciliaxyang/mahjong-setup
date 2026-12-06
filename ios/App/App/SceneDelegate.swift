@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import CoreMotion
+import AVFoundation
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -20,6 +21,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         UIApplication.shared.isIdleTimerDisabled = true
         startMotion()
+        watchVolume()
         (window?.rootViewController as? PageViewController)?.catchUp()   // (Next may have been tapped on the lock screen)
     }
 
@@ -44,6 +46,25 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 self.sending = false
                 let every = (wanted as? Bool ?? false) ? 1.0 / 60 : 0.4
                 if self.motion.accelerometerUpdateInterval != every { self.motion.accelerometerUpdateInterval = every }
+            }
+        }
+    }
+
+    // Sound, like Instagram: it starts quiet when the phone is on silent (the page plays it as "ambient" sound: js/sound.js),
+    // and pressing a volume button means "I want to hear it", so the page is told and plays it even on silent from then on.
+    // (Only a change is seen: at full volume, pressing volume up again isn't.)
+    private var volumeWatch: NSKeyValueObservation?
+
+    private func watchVolume() {
+        guard volumeWatch == nil else { return }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.ambient)
+        try? session.setActive(true)   // (so volume changes are reported; ambient leaves any music playing)
+        volumeWatch = session.observe(\.outputVolume) { [weak self] _, _ in
+            DispatchQueue.main.async {
+                guard UIApplication.shared.applicationState == .active,
+                      let page = (self?.window?.rootViewController as? CAPBridgeViewController)?.webView else { return }
+                page.evaluateJavaScript("window.volumePressed ? volumePressed() : false")
             }
         }
     }
