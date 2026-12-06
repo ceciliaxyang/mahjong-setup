@@ -39,13 +39,19 @@
 <script>
 /* Four kinds of clack, each played in the four moments the table has: one tile set down, a row of the wall set down,
    the dice tumbling, and the tiles being mixed. All made here with the Web Audio API (no audio files). */
-let ctx = null, master = null, room = null;
+let ctx = null, master = null, room = null, bus = null;
+// each tap plays into its own bus; the next tap fades the last one out, so sounds never pile up
+function press() {
+  stopAll(); if (!ctx) return;
+  if (bus) { const old = bus; old.gain.setTargetAtTime(0, ctx.currentTime, .015); setTimeout(() => old.disconnect(), 300); }
+  bus = ctx.createGain(); bus.connect(master);
+}
 function audio() {
   if (!ctx) {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* (older Safari) */ }
     // (this test page plays even with the silent switch on; the real page uses 'ambient' and goes quiet)
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.gain.value = +document.getElementById('vol').value; master.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = +document.getElementById('vol').value; master.connect(ctx.destination); bus = ctx.createGain(); bus.connect(master);
     // a small room: a quarter-second of soft, falling noise, mixed in quietly
     const len = Math.floor(ctx.sampleRate * .28), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4); }
@@ -93,7 +99,7 @@ const KINDS = {
 // one sound of a kind, at `at` seconds from now
 function hit(k, at, v, touch = 0) {
   const a = audio(), K = KINDS[k], t = a.currentTime + .02 + at, out = a.createGain(); out.gain.value = 1;
-  out.connect(master); if (K.wet) { const w = a.createGain(); w.gain.value = K.wet; out.connect(w).connect(room); }
+  out.connect(bus); if (K.wet) { const w = a.createGain(); w.gain.value = K.wet; out.connect(w).connect(room); }
   K.play(a, t, out, v, touch);
 }
 const MOMENTS = {
@@ -111,8 +117,8 @@ async function load(name) {
   return files[name];
 }
 async function rec(name, at = 0, v = 1, rate = 1) {
-  const a = audio(), buf = await load(name), s = a.createBufferSource(), g = a.createGain();
-  s.buffer = buf; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(master); s.start(a.currentTime + .01 + at, starts[name]); playing.push(s);
+  const a = audio(), out = bus, buf = await load(name), s = a.createBufferSource(), g = a.createGain();
+  s.buffer = buf; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(out); s.start(a.currentTime + .01 + at, starts[name]); playing.push(s);
 }
 const pick = (...n) => n[Math.floor(Math.random() * n.length)];
 const REAL = [
@@ -132,7 +138,7 @@ let playing = [];
 function stopAll() { for (const n of playing) { try { n.stop ? n.stop() : n.pause(); } catch (e) {} } playing = []; }
 async function respaced(stretch, v = .8) {
   stopAll();
-  const a = audio(), buf = await load('shuffle_the_mahjong_tiles'), sr = buf.sampleRate, d = buf.getChannelData(0);
+  const a = audio(), out = bus, buf = await load('shuffle_the_mahjong_tiles'), sr = buf.sampleRate, d = buf.getChannelData(0);
   if (!buf.onsets) {
     const hop = Math.floor(sr * .005), env = [];
     for (let i = 0; i + hop <= d.length; i += hop) { let m = 0; for (let j = i; j < i + hop; j++) { const x = Math.abs(d[j]); if (x > m) m = x; } env.push(m); }
@@ -145,7 +151,7 @@ async function respaced(stretch, v = .8) {
     const st = Math.max(0, on[i] - .003), nx = i + 1 < on.length ? on[i + 1] : buf.duration, seg = nx - st, len = Math.min(seg * stretch, seg + .08), at = t0 + st * stretch;
     const src = a.createBufferSource(), g = a.createGain(); src.buffer = buf;
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .002); g.gain.setValueAtTime(v, at + Math.max(.004, len - .03)); g.gain.linearRampToValueAtTime(0, at + len);
-    src.connect(g).connect(master); src.start(at, st, len + .01); playing.push(src);
+    src.connect(g).connect(out); src.start(at, st, len + .01); playing.push(src);
   }
 }
 function stretched(rate) {
@@ -174,7 +180,7 @@ for (const k of ['A', 'B', 'C', 'D', 'F']) { const K = KINDS[k];
   c.innerHTML = `<h2>${k}. ${K.name}${K.tag ? ` <small>${K.tag}</small>` : ''}</h2><p>${K.about}</p><div class="row"></div>`;
   for (const [m, M] of Object.entries(MOMENTS)) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = M.label;
-    b.addEventListener('click', () => { M.run(k); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
+    b.addEventListener('click', () => { audio(); press(); M.run(k); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
     c.querySelector('.row').appendChild(b);
   }
   sets.appendChild(c);
@@ -184,7 +190,7 @@ for (const k of ['A', 'B', 'C', 'D', 'F']) { const K = KINDS[k];
   c.innerHTML = '<h2>E. Real tiles <small>recorded</small></h2><p>Actual mahjong tiles: set down one at a time and a few at once, dice rolled, tiles mixed, tipped over and picked up.</p><div class="row"></div>';
   for (const [label, run] of REAL) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-    b.addEventListener('click', () => { run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
+    b.addEventListener('click', () => { audio(); press(); run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
     c.querySelector('.row').appendChild(b);
   }
   sets.appendChild(c);
@@ -194,7 +200,7 @@ for (const k of ['A', 'B', 'C', 'D', 'F']) { const K = KINDS[k];
   c.innerHTML = '<h2>H. Slower mixing <small>from E</small></h2><p>The real shuffle, slowed. Respaced keeps every clack as recorded and puts them further apart. Stretched slows the whole recording (pitch kept), which can blur the clacks.</p><div class="row"></div>';
   for (const [label, run] of SLOW) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-    b.addEventListener('click', () => { run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
+    b.addEventListener('click', () => { audio(); press(); run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
     c.querySelector('.row').appendChild(b);
   }
   sets.prepend(c);
@@ -204,7 +210,7 @@ for (const k of ['A', 'B', 'C', 'D', 'F']) { const K = KINDS[k];
   c.innerHTML = '<h2>G. Mix <small>F + E</small></h2><p>F for the tiles, with the real dice and the real shuffle from E.</p><div class="row"></div>';
   for (const [label, run] of MIXED) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-    b.addEventListener('click', () => { run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
+    b.addEventListener('click', () => { audio(); press(); run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
     c.querySelector('.row').appendChild(b);
   }
   sets.appendChild(c);
