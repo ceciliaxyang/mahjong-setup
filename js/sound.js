@@ -147,3 +147,5 @@ export function die(vol = 0.5) {
 
 // what the sound is doing, for checking on a phone (the preview's ?sound readout)
 export const soundState = () => ({ on: enabled, ctx: ctx ? ctx.state : "none", session: navigator.audioSession ? navigator.audioSession.type : "n/a", loaded: Object.keys(bufs).length, played });
+// (the preview's ?sound readout can try other kinds of audio session, to find what a phone needs)
+export function trySession(type) { session = type; try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* (n/a) */ } unlock(); }
