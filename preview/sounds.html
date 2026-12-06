@@ -136,7 +136,7 @@ const REAL = [
    so every clack sounds the same, just fewer per second. Stretched: the browser slows the whole file, keeping its pitch. */
 let playing = [];
 function stopAll() { for (const n of playing) { try { n.stop ? n.stop() : n.pause(); } catch (e) {} } playing = []; }
-async function respaced(stretch, v = .8) {
+async function respaced(stretch, v = .8, every = 1, most = 10) {
   stopAll();
   const a = audio(), out = bus, buf = await load('shuffle_the_mahjong_tiles'), sr = buf.sampleRate, d = buf.getChannelData(0);
   if (!buf.onsets) {
@@ -147,8 +147,9 @@ async function respaced(stretch, v = .8) {
     buf.onsets = on;
   }
   const on = buf.onsets, t0 = a.currentTime + .03;
-  for (let i = 0; i < on.length; i++) {
+  for (let i = 0; i < on.length; i += every) {
     const st = Math.max(0, on[i] - .003), nx = i + 1 < on.length ? on[i + 1] : buf.duration, seg = nx - st, len = Math.min(seg * stretch, seg + .08), at = t0 + st * stretch;
+    if (at - t0 > most) break;   // (the long ones are cut at `most` seconds)
     const src = a.createBufferSource(), g = a.createGain(); src.buffer = buf;
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .002); g.gain.setValueAtTime(v, at + Math.max(.004, len - .03)); g.gain.linearRampToValueAtTime(0, at + len);
     src.connect(g).connect(out); src.start(at, st, len + .01); playing.push(src);
@@ -160,11 +161,11 @@ function stretched(rate) {
 }
 const SLOW = [
   ['Real speed', () => { stopAll(); rec('shuffle_the_mahjong_tiles', 0, .8); }],
-  ['Respaced, a bit slower', () => respaced(1.35)],
-  ['Respaced, slower', () => respaced(1.7)],
-  ['Respaced, much slower', () => respaced(2.2)],
-  ['Stretched, slower', () => stretched(.75)],
-  ['Stretched, much slower', () => stretched(.55)],
+  ['3× slower', () => respaced(3)],
+  ['5× slower', () => respaced(5)],
+  ['8× slower', () => respaced(8)],
+  ['5× fewer clacks', () => respaced(1, .8, 5)],
+  ['8× fewer clacks', () => respaced(1, .8, 8)],
   ['Stop', stopAll],
 ];
 const MIXED = [
@@ -197,7 +198,7 @@ for (const k of ['A', 'B', 'C', 'D', 'F']) { const K = KINDS[k];
 }
 {
   const c = document.createElement('section'); c.className = 'card';
-  c.innerHTML = '<h2>H. Slower mixing <small>from E</small></h2><p>The real shuffle, slowed. Respaced keeps every clack as recorded and puts them further apart. Stretched slows the whole recording (pitch kept), which can blur the clacks.</p><div class="row"></div>';
+  c.innerHTML = '<h2>H. Slower mixing <small>from E</small></h2><p>The real shuffle, slowed. Slower: every clack as recorded, spread further apart (cut at 10 seconds). Fewer clacks: same length as the recording, with only every 5th or 8th clack.</p><div class="row"></div>';
   for (const [label, run] of SLOW) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
     b.addEventListener('click', () => { audio(); press(); run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
