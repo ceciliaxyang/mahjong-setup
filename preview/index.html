@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<!-- TEST PAGE: no scroll bars anywhere; Start over opens the page anew instead of reloading it; less room on the right sideways when the notch is on the left. Not linked from anywhere, not in the app -->
+<!-- TEST PAGE: no scroll bars anywhere; Start over opens the page anew instead of reloading it; sideways, less room on the right when the notch is on the left, and the steps at least 320 wide. Not linked from anywhere, not in the app -->
 <base href="../">
 <meta name="robots" content="noindex">
 <script>
@@ -63,11 +63,16 @@ if (/[?&]fresh=/.test(location.search)) { const u = new URL(location.href); u.se
 /* no scroll bars anywhere (the page, the steps list, settings): everything still scrolls, as in a native app */
 html, * { scrollbar-width: none; }
 html::-webkit-scrollbar, *::-webkit-scrollbar { display: none; }
-/* a phone on its side: iOS asks for the notch's room (59 on a recent iPhone) on both sides, but only the side with the
-   notch needs it. With the notch on the left (html.cut-left), the steps keep just 16 of it on the right (32 in all), moved over at the same width */
-@media (orientation: landscape) and (max-height: 520px) { html.cut-left .panel { padding-right: min(env(safe-area-inset-right), 16px); }
-  /* (the steps keep their width: the room taken off on the right goes to the picture, whose table stays in its middle) */
-  html.cut-left .visual, html.cut-left .visual.bare { --vw: calc(max(60vw, calc(var(--tw) + 48px + env(safe-area-inset-left))) + env(safe-area-inset-right) - min(env(safe-area-inset-right), 16px)); } }
+/* a phone on its side. iOS asks for the notch's room (59 on a recent iPhone) on both sides, but only the side with the
+   notch needs it: with the notch on the left (html.cut-left) the steps keep just 16 of it on the right (--padr).
+   The picture keeps the original split (60% of the screen, the steps 40% with the notch's room), but the steps are
+   never under 320 wide (not counting --padr), unless the table and its names would no longer fit beside them */
+html { --padr: env(safe-area-inset-right); }
+html.cut-left { --padr: min(env(safe-area-inset-right), 16px); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .panel { padding-right: var(--padr); }
+  .visual, .visual.bare { --vw: max(calc(var(--tw) + 48px + env(safe-area-inset-left)), min(calc(60vw + env(safe-area-inset-right) - var(--padr)), calc(100vw - var(--padr) - 320px))); }
+}
 /* 3D on: the drawn tiles and dice are hidden (the words on the table stay) */
 .gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
 .gl3 #table .over > g:is([data-k^="top"], [data-k^="h0-"], [data-k^="h1-"], [data-k^="h2-"], [data-k^="h3-"], [data-k="dc0"], [data-k="dc1"], [data-k="dc2"], [data-k="dc3"], [data-k="dd0"], [data-k="dd1"], [data-k="dd2"], [data-k="dd3"], [data-k="dr0"], [data-k="dr1"], [data-k="dr2"], [data-k="dr3"], [data-k^="rep"], [data-k="flowerspot"], [data-k="d0"], [data-k="d1"], [data-k="d2"]) { visibility: hidden; }
