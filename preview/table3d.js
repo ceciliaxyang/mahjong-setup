@@ -60,11 +60,11 @@ let rollDice = null, landed = null, counting = null;   // (landed: where the dic
 const rolling = () => !inStart() && STEPS[state.step].tl === 'roll';
 motion.wanted = () => APP && !document.hidden && (inStart() || rolling());
 const knock = (hard) => { tick(Math.min(.7, .2 + hard / 14)); if (HAPTICS) HAPTICS.impact({ style: hard > 9 ? 'HEAVY' : hard > 5.5 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); };   // (felt and heard as things bump)
-/* Sound (Settings): on to start with in the app, where it follows the phone's silent switch, and off on the website; a
-   choice made with the switch is kept. tick: one clack; when many land at once (a whole row), a quick little run of up
+/* Sound (Settings): on to start with, in the app and on the website; on an iPhone or iPad it follows the silent switch
+   (js/sound.js plays it as "ambient" sound). A choice made with the switch is kept. tick: one clack; when many land at once (a whole row), a quick little run of up
    to three rather than a pile of them on top of each other */
 const SOUND = 'mahjong-setup:sound';
-let soundOn = (() => { try { const v = localStorage.getItem(SOUND); return v === null ? !!NATIVE : v === '1'; } catch (e) { return !!NATIVE; } })();
+let soundOn = (() => { try { const v = localStorage.getItem(SOUND); return v === null || v === '1'; } catch (e) { return true; } })();
 setSoundEnabled(soundOn);
 let ticked = 0, burst = 0;
 function tick(vol) { if (!soundOn) return; const n = performance.now(); if (n - ticked > 70) { ticked = n; burst = 0; } if (burst > 2) return; clack(burst * .03, vol * (1 - burst * .2)); burst++; }

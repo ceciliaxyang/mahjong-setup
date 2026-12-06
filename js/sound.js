@@ -2,7 +2,7 @@
 // a very short burst of filtered noise (the knock) plus a quick high ping (the tile's ring), a little different each time.
 
 let ctx = null;
-let enabled = false;   // (until table3d.js applies the Sound switch: off on the website, on in the app)
+let enabled = false;   // (until table3d.js applies the Sound switch, which starts on)
 
 export function setSoundEnabled(on) { enabled = on; if (on) unlock(); }   // (turned on with a tap: that tap lets sound play at once)
 
