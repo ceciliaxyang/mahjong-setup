@@ -4,7 +4,10 @@
 let ctx = null;
 let enabled = false;   // (until table3d.js applies the Sound switch, which starts on)
 
-export function setSoundEnabled(on) { enabled = on; if (on && ctx) unlock(); }   // (the audio itself is only ever started by a tap: unlock)   // (turned on with a tap: that tap lets sound play at once)
+// On a website the audio can only be started by a tap (unlock). The iPhone app lets it start at once (Capacitor allows
+// sound without a tap), so the landing screen's tiles are heard there from the start.
+const APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+export function setSoundEnabled(on) { enabled = on; if (on && (ctx || APP)) unlock(); }   // (turned on with a tap: that tap lets sound play at once)
 
 // In the iPhone app, pressing a volume button means "I want to hear it" (like Instagram): its native side calls
 // volumePressed (ios/App/App/SceneDelegate.swift), and from then on the sound plays as "playback", which the
