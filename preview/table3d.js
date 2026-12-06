@@ -878,10 +878,11 @@ async function start(mine) {
         w.createCollider(RAPIER.ColliderDesc.roundCuboid(DS / 2 - .05, DS / 2 - .05, DS / 2 - .05, .05).setFriction(0.6).setRestitution(0.28), b);
         return b;
       });
-      const rec = []; let still = 0;
+      const rec = [], hits = [], was = [0, 0, 0], tap = [-9, -9, -9]; let still = 0;
       for (let n = 0; n < 260 && still < 6; n++) {
         w.step();
         rec.push(bs.map((b) => { const p = b.translation(), q = b.rotation(); return [p.x, p.y, p.z, q.x, q.y, q.z, q.w]; }));
+        bs.forEach((b, k) => { const v = b.linvel(), sp = Math.hypot(v.x, v.y, v.z), d = Math.abs(sp - was[k]); was[k] = sp; if (d > 1.2 && n - tap[k] > 5) { tap[k] = n; hits.push([n, d]); } });   // (each knock, to be heard as it's played back)
         still = bs.every((b) => { const v = b.linvel(), r = b.angvel(); return Math.hypot(v.x, v.y, v.z) < .06 && Math.hypot(r.x, r.y, r.z) < .12; }) ? still + 1 : 0;
       }
       w.free();
@@ -891,7 +892,7 @@ async function start(mine) {
       const mx = (end[0][0] + end[1][0] + end[2][0]) / 3, mz = (end[0][2] + end[1][2] + end[2][2]) / 3 + 0.3;
       for (const r of rec) for (const p of r) { p[0] -= mx; p[2] -= mz; }
       const off = end.reduce((m, p) => m + Math.max(0, Math.abs(p[0]) - 1.2) + Math.max(0, Math.abs(p[2] + 0.3) - 0.55) + (Math.abs(p[1] - DS / 2) > .03 ? 9 : 0), 0) + (still < 6 ? 9 : 0);
-      if (!best || off < best.off) best = { off, rec };
+      if (!best || off < best.off) best = { off, rec, hits };
       if (!off) break;
     }
     // how each die lies at the end: which number its own cube has on top
@@ -983,6 +984,7 @@ async function start(mine) {
     const w = throwing; if (!w) return false;
     w.t += ms;
     const rec = w.r.rec, f = Math.min(1, w.t / w.dur) * (rec.length - 1), i = Math.floor(f), j = Math.min(i + 1, rec.length - 1), u = f - i;
+    if (w.r.hits && w.t < w.dur && soundOn) { w.heard = w.heard || 0; while (w.heard < w.r.hits.length && w.r.hits[w.heard][0] <= f) { const [, d] = w.r.hits[w.heard++]; die(Math.min(.9, .2 + d / 10)); } }   // (heard as they land and knock about)
     w.s = Math.max(0, Math.min(1, (w.s ?? 0) + (w.off ? -ms / 180 : ms / 120)));
     dice3.forEach((m, k) => {
       const a = rec[i][k], b = rec[j][k];
