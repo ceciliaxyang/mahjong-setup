@@ -8,6 +8,7 @@
 /* global NATIVE, HAPTICS, total, STEPS, save, render, picture, nudge, fading:writable, KEY, haptic, player, controls, ANIM, playFlowers, table, svg, MIXES, SPREAD, state, REDUCED, faceSvg, intro, TABLE */
 
 import { motion } from '../js/motion.js?v=1';
+// the picture's pause, play and replay (js/playback.js): pausing holds the 3D picture where it is (film.hold)
 import { film } from '../js/playback.js?v=1';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
@@ -28,7 +29,6 @@ retime('flowers', (t, frames) => { frames.forEach((f, k) => { f.o = { ...f.o, fl
    the old one's colours; the ring round whoever's turn it is fades in with it, and is left behind to fade out) ── */
 const FADE = 380, lit = new WeakMap();   // (each label: the colours it's going between, since when, and when its ring started)
 function fadeLabel(label, old) {
-  if (root.classList.contains('scrubbing')) return;   // (being dragged through: no fades)
   const dot = (n) => n.querySelector('circle:not(.pulse)'), a = dot(old), b = dot(label); if (!a || !b) return;
   const now = performance.now(), was = lit.get(label) || {}, col = (c) => [c.getAttribute('fill').replace(/^rgba\(223.*/, 'var(--bg)'), c.nextElementSibling.getAttribute('fill')];   // (only an outline when it isn't their turn: index.html)
   const is = { ...was, to: col(b) };
@@ -129,18 +129,24 @@ const settings = (() => {
     `<div class="set-menu" id="set-menu" role="group" aria-label="Settings" hidden>
       <div class="set-view" hidden><b id="set-view">Perspective</b><div class="seg" role="radiogroup" aria-labelledby="set-view"><button type="button" role="radio" data-above="0" aria-label="Tilted" title="Tilted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.1 3.5h7.8c.75 0 1.38.54 1.5 1.27l1.35 8.5c.14.9-.55 1.73-1.48 1.73H6.73c-.93 0-1.62-.83-1.48-1.73l1.35-8.5c.12-.73.75-1.27 1.5-1.27zM5.22 13.6v5.2c0 .94.76 1.7 1.7 1.7h10.16c.94 0 1.7-.76 1.7-1.7v-5.2"/><ellipse cx="12" cy="9.2" rx="2.3" ry="1.75"/></svg></button><button type="button" role="radio" data-above="1" aria-label="Bird’s eye" title="Bird’s eye"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.6" y="3" width="12.8" height="18" rx="2.2"/><circle cx="12" cy="12" r="2.4"/></svg></button></div></div>
       <button type="button" class="set-flowers" role="switch"><b>Play with flowers</b><i class="switch" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.09 6.61A3.95 3.95 0 0 1 15.91 6.61A3.95 3.95 0 0 1 18.33 14.06A3.95 3.95 0 0 1 12 18.66A3.95 3.95 0 0 1 5.67 14.06A3.95 3.95 0 0 1 8.09 6.61Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><g fill="#fff"><path d="M12 12L12 8.6M12 12L15.23 10.95M12 12L14 14.75M12 12L10 14.75M12 12L8.77 10.95" stroke="#fff" stroke-width=".9" stroke-linecap="round"/><circle cx="12" cy="8.3" r="1.1"/><circle cx="15.52" cy="10.86" r="1.1"/><circle cx="14.17" cy="14.99" r="1.1"/><circle cx="9.83" cy="14.99" r="1.1"/><circle cx="8.48" cy="10.86" r="1.1"/></g></svg></i></button>
-      <button type="button" class="set-over">Start over</button></div>`);
+      ${NATIVE ? '<a class="set-priv" href="https://ceciliayang.com/mahjong-setup/privacy/" target="_blank">Privacy</a>' : ''}<button type="button" class="set-over">Start over</button></div>`);   // (Apple asks for it in the app)
   const gear = box.querySelector('.gear'), menu = box.querySelector('.set-menu'), view = box.querySelector('.set-view'), flowers = box.querySelector('.set-flowers');
   const me = { view, above: null }, open = (on) => { menu.hidden = !on; gear.setAttribute('aria-expanded', String(on)); };
   const lit = () => flowers.setAttribute('aria-checked', String(!window.NO_FLOWERS));
   lit(); gear.addEventListener('click', () => open(menu.hidden));
+  // Privacy, in the app: the page comes up over the app (Safari's in-app view, @capacitor/browser), and Done brings you back, rather than leaving for Safari. Its bars are the app's beige (--beige)
+  const priv = box.querySelector('.set-priv');
+  if (priv && window.Capacitor && window.Capacitor.nativePromise) priv.addEventListener('click', (e) => { e.preventDefault(); haptic(); open(false); nativeCall('Browser', 'open', { url: priv.href, toolbarColor: '#f4f2ec' }).catch(() => window.open(priv.href, '_blank')); });
   flowers.addEventListener('click', () => { document.querySelector('.app').classList.remove('arrive');   /* (the steps, written again, don't make their entrance again) */ playFlowers(!!window.NO_FLOWERS); lit(); });
   // back to the starting screen, with nothing picked up from this setup (app.js: resuming)
   box.querySelector('.set-over').addEventListener('click', () => {
     haptic(true); open(false);
     Promise.all([...document.querySelector('.app').children].filter((c) => c !== box).map((c) => c.animate({ opacity: [1, 0] }, { duration: REDUCED ? 0 : 260, easing: 'ease-in', fill: 'forwards' }).finished)).then(() => {
       try { localStorage.removeItem(KEY); } catch (e) { /* (nothing kept) */ }
-      history.scrollRestoration = 'manual'; page.scrollTop = 0; location.reload();
+      history.scrollRestoration = 'manual'; page.scrollTop = 0;
+      // a fresh visit, not a reload: Safari offers to "Reduce Protections" after every reload, so the page is opened anew
+      // (the address with ?fresh, taken off again as it loads) rather than reloaded
+      const u = new URL(location.href); u.searchParams.set('fresh', Date.now()); location.replace(u.href);
     });
   });
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-above]'); if (b && me.above) me.above(b.dataset.above === '1'); });
@@ -282,7 +288,7 @@ async function start(mine) {
   }
   scene.environmentIntensity = 0.38;
   scene.add(new THREE.HemisphereLight('#ffffff', '#b5b0a4', 1.35));
-  const sun = new THREE.DirectionalLight('#ffffff', 2.3);
+  const sun = new THREE.DirectionalLight('#ffffff', 2.1);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 2.6; sun.shadow.blurSamples = 8; sun.shadow.bias = -0.0004;
   scene.add(sun, sun.target);
   const table3 = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ ...shadowOf(THREE, PICK), depthWrite: false }));
@@ -368,7 +374,7 @@ async function start(mine) {
     const r = Math.min(8, (lean > 0 ? Math.hypot(view.x1 - view.x0, view.z1 - view.z0) : Math.hypot(x1 - x0, z1 - z0)) / 2 + 0.6), sc = sun.shadow.camera;
     const tx = r < 8 ? lx : 0, tz = r < 8 ? lz : 0, low = Math.max(seat, lean);
     // (the light comes round to your side as you sit down, so the tiles facing you aren't in shade)
-    sun.target.position.set(tx, 0, tz); sun.position.set(tx - mixN(5.4, 6.2, low), 9, tz + mixN(1, 3.4, low));   // (never opposite you: it'd glare off the tiles' backs)
+    sun.target.position.set(tx, 0, tz); sun.position.set(tx - mixN(3.2, 3.6, low), 9, tz + mixN(0.6, 3, low));   // (never opposite you: it'd glare off the tiles' backs)
     Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 24 }); sc.updateProjectionMatrix();
     return true;
   }
@@ -423,13 +429,7 @@ async function start(mine) {
   bodies3.castShadow = true;   // (shadows fall on the table only: on the tiles' own sides they came out speckled)
   // (a tile high up has no shadow yet: it grows in as the tile comes down)
   bodies3.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  // (and while it's in the air its shadow keeps closer under it than the low light would put it, so it doesn't slide in from the side as it lands)
-  bodies3.customDepthMaterial.onBeforeCompile = (sh) => {
-    sh.uniforms.uSun = stuff.U.uSun;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSun;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - smoothstep(1.2, 2.4, instanceMatrix[3].y);')
-      .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec2 to = uSun.xz / uSun.y * 0.42 * max(0.0, instanceMatrix[3].y - 0.4); gl_Position += projectionMatrix * viewMatrix * vec4(to.x, 0.0, to.y, 0.0); }');
-  };
+  bodies3.customDepthMaterial.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - smoothstep(1.2, 2.4, instanceMatrix[3].y);'); };
   bodies3.frustumCulled = false; scene.add(bodies3);
   // the art, multiplied onto the face (white leaves the tile as it is)
   const tex = new THREE.CanvasTexture(document.createElement('canvas')); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -816,7 +816,7 @@ async function start(mine) {
   table.place = function (markup, ...a) {
     return place2d.call(this, markup.replace(/<g data-k="seat:[\s\S]*?<\/g><\/g>/g, (g) => g.replace('<circle', g.match(/<text[\s\S]*?<\/text>/g).slice(1).map((t) => t.replace('<text', '<text class="edge"')).join('') + '<circle')), ...a);
   };
-  table.render = function (...a) { film.still = film.hold = film.rest = false; proto.render.apply(this, a); last = a; sync(); };   // (a new picture: nothing's held any more)
+  table.render = function (...a) { film.hold = film.rest = false; proto.render.apply(this, a); last = a; sync(); };   // (a new picture: nothing's held any more)
   // the next hand's mixing (js/shuffle.js) moves the loose tiles itself: the 3D ones go where it says
   table.movePiece = function (p, at = p) {
     p.drawn = at.rot;   // (its drawn sides aren't seen: no need to redraw them)
@@ -1026,48 +1026,9 @@ async function start(mine) {
     wake();
   }
 
-  /* ── scrubbing (js/scrub.js): the whole picture played through unseen, noting where everything is every 40 ms ── */
-  const TICK = 40, N9 = 9;
-  let tape = null, shownFrame = null;
-  const drawFrame = (x, p) => { const a = [x.fr.s[0], x.fr.s[1], x.fr.dice || p.dice, x.fr.o || {}]; proto.render.apply(table, a); last = a; };
-  const note = () => {
-    const a = new Float32Array(tiles.length * N9);
-    tiles.forEach((t, i) => { a.set([t.pos.x, t.pos.y, t.pos.z, t.rot.x, t.rot.y, t.rot.z, t.rot.w, t.shown ? t.size : 0, t.tone], i * N9); });
-    return { a, dice: throwing && { ...throwing, dice: [...(throwing.dice || state.dice)] }, fell, here, sky };
-  };
-  film.bake = (p, R) => {
-    if (cup) emptyCup();
-    if (mode !== 'steps' || (tape && tape.p === p)) { film.on = mode === 'steps' ? p : null; return; }
-    const S2 = [], frames = []; svg.classList.add('snap'); drop = null; seat = home();
-    throwing = null; dice3.forEach((m) => { m.visible = false; }); here = 0; fell = 0; bloom.group.visible = false; spot = null; began = false;
-    drawFrame(R.F[0], p); sync(true); for (const t of tiles) t.tone = t.toneTo;
-    svg.classList.remove('snap');
-    let t = 0;
-    R.F.forEach((x, i) => {
-      if (i) { drawFrame(x, p); sync(); }
-      frames.push({ x, keys: tiles.map((q) => q.key), cells: cells.array.slice() });
-      for (const end = x.t + x.ms; t < end; t += TICK) { S2.push(note()); moveTiles(TICK); moveDice(TICK); moveFlower(TICK); }
-    });
-    S2.push(note()); tape = { p, S2, frames }; film.on = p; shownFrame = null;
-  };
-  film.to = (ms, x) => {
-    film.still = true;   // (nothing moves by itself until it plays on)
-    const f = ms / TICK, i = Math.min(tape.S2.length - 1, Math.floor(f)), j = Math.min(tape.S2.length - 1, i + 1), u = f - i, A = tape.S2[i], B = tape.S2[j], a = A.a, b = B.a, fr = tape.frames.find((y) => y.x === x);
-    if (shownFrame !== fr) { shownFrame = fr; drawFrame(x, tape.p); cells.array.set(fr.cells); cells.needsUpdate = true; tiles.forEach((t, n) => { t.key = fr.keys[n]; }); }
-    tiles.forEach((t, n) => {
-      const k = n * N9, m = (c) => a[k + c] + (b[k + c] - a[k + c]) * u; t.fly = null; t.away = false;
-      t.pos.set(m(0), m(1), m(2)); t.rot.set(a[k + 3], a[k + 4], a[k + 5], a[k + 6]).slerp(tmpQ.set(b[k + 3], b[k + 4], b[k + 5], b[k + 6]), u);
-      t.size = m(7) || .001; t.shown = a[k + 7] > 0 || b[k + 7] > 0; t.tone = t.toneTo = m(8);
-    });
-    throwing = A.dice ? { ...A.dice, t: A.dice.t + u * TICK } : null; if (throwing) moveDice(0); else dice3.forEach((d) => { d.visible = false; });
-    const el = [...table.over.children].find((e) => e.dataset.k === 'flowerspot' && !e.dataset.leaving);
-    fell = A.fell + (B.fell - A.fell) * u; here = el ? Math.max(.001, A.here) : 0; sky = A.sky; spot = el; began = last[0] === 7 && last[1] === 0;
-    if (el) moveFlower(0); else bloom.group.visible = false;
-    words(); wake();
-  };
-  film.go = () => { film.still = false; shownFrame = null; sync(); };
-  film.wake = wake;   // (played on after a pause: start drawing again)   // (let go: everything carries on from where it is)
-  undo.push(() => { film.bake = film.to = film.go = film.wake = null; film.on = null; film.still = film.hold = false; });
+  /* ── pause (js/playback.js): held, nothing moves on by itself; played on, it starts drawing again ── */
+  film.wake = wake;
+  undo.push(() => { film.wake = null; film.hold = film.rest = false; });
 
   /* ── drawing: only while something moves ── */
   const ease = (k) => k < .5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2;
@@ -1121,7 +1082,7 @@ async function start(mine) {
     const moving = moveView(real * 1000);
     let busy = layout() || moving;
     if (mode === 'start') { if (!REDUCED) { for (acc += dt; acc >= STEP; acc -= STEP) sim(STEP); busy = true; } }
-    else if (!film.still && !film.hold) { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; busy = moveFlower(real * 1000) || busy; }   // (hold: paused, everything stays just where it is)
+    else if (!film.hold) { busy = moveTiles(real * 1000) || busy; busy = moveDice(real * 1000) || busy; busy = moveFlower(real * 1000) || busy; }   // (hold: paused, everything stays just where it is)
     place(); words();
     if (canvas.getBoundingClientRect().bottom > 0) renderer.render(scene, camera);   // (scrolled away: nothing to draw)
     if (fps) { marks.push([now, performance.now() - t0]); while (now - marks[0][0] > 1000) marks.shift(); fps.textContent = `${marks.length} fps · ${(marks.reduce((a, m) => a + m[1], 0) / marks.length).toFixed(1)} ms`; }
