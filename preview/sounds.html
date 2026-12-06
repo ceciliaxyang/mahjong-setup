@@ -34,7 +34,7 @@
   <p class="lede">Tap to compare. Each set plays the same four moments from the table. On an iPhone, the silent switch mutes these, as it will in the app.</p>
   <label class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7"></label>
   <div id="sets"></div>
-  <p class="note">A is what the preview plays now. B to D are softer, lower and fuller, with a little room around them.</p>
+  <p class="note">A is what the preview plays now. B to D are softer, lower and fuller, with a little room around them. E is real recordings of mahjong tiles (T-STUDIO's free mahjong sound pack: commercial use allowed, credit optional).</p>
 </main>
 <script>
 /* Four kinds of clack, each played in the four moments the table has: one tile set down, a row of the wall set down,
@@ -98,6 +98,29 @@ const MOMENTS = {
   mix:  { label: 'Mixing', run: (k) => { for (let i = 0; i < 70; i++) { const p = Math.random(); hit(k, p * 3, (.12 + Math.sin(p * Math.PI) * .22) * Math.random()); } } },
 };
 
+/* E: real recordings. Each file is loaded on first use, and any quiet lead-in is skipped so it plays on the tap */
+const SFX = 'sfx/', files = {}, starts = {};
+async function load(name) {
+  if (!files[name]) files[name] = fetch(SFX + name + '.mp3').then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => audio().decodeAudioData(b, ok, no))).then((buf) => {
+    const d = buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .02) i++; starts[name] = Math.max(0, i / buf.sampleRate - .005); return buf; });
+  return files[name];
+}
+async function rec(name, at = 0, v = 1, rate = 1) {
+  const a = audio(), buf = await load(name), s = a.createBufferSource(), g = a.createGain();
+  s.buffer = buf; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(master); s.start(a.currentTime + .01 + at, starts[name]);
+}
+const pick = (...n) => n[Math.floor(Math.random() * n.length)];
+const REAL = [
+  ['One tile', () => rec(pick('mahjong_tile_1', 'mahjong_tile_2', 'mahjong_tile_3', 'mahjong_tile_4'), 0, 1, R(.95, 1.05))],
+  ['A few tiles', () => rec(pick('place_mahjong_tiles_A_few_tiles_1', 'place_mahjong_tiles_A_few_tiles_2'))],
+  ['Dice', () => rec(pick('roll_two_dice_1', 'roll_two_dice_2', 'roll_two_dice_3'))],
+  ['Mixing', () => rec('shuffle_the_mahjong_tiles')],
+  ['A row', () => { for (let i = 0; i < 6; i++) rec(pick('mahjong_tile_1', 'mahjong_tile_2', 'mahjong_tile_3', 'mahjong_tile_4'), i * R(.06, .08), .5 + Math.random() * .3, R(.95, 1.05)); }],
+  ['Tile tips over', () => rec('one_mahjong_tile_falls_over')],
+  ['Tiles tip over', () => rec('the_mahjong_tiles_fall_over')],
+  ['Pick up a stack', () => rec('arrange_mahjong_tiles_Pick_up_a_stack_of_mahjong_tiles')],
+];
+
 const sets = document.getElementById('sets');
 for (const [k, K] of Object.entries(KINDS)) {
   const c = document.createElement('section'); c.className = 'card';
@@ -105,6 +128,16 @@ for (const [k, K] of Object.entries(KINDS)) {
   for (const [m, M] of Object.entries(MOMENTS)) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = M.label;
     b.addEventListener('click', () => { M.run(k); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
+    c.querySelector('.row').appendChild(b);
+  }
+  sets.appendChild(c);
+}
+{
+  const c = document.createElement('section'); c.className = 'card';
+  c.innerHTML = '<h2>E. Real tiles <small>recorded</small></h2><p>Actual mahjong tiles: set down one at a time and a few at once, dice rolled, tiles mixed, tipped over and picked up.</p><div class="row"></div>';
+  for (const [label, run] of REAL) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.addEventListener('click', () => { run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
     c.querySelector('.row').appendChild(b);
   }
   sets.appendChild(c);
