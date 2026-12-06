@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<!-- TEST PAGE: no scroll bars anywhere; Start over opens the page anew instead of reloading it; less room on the right sideways when the notch is on the left. Not linked from anywhere, not in the app -->
+<!-- TEST PAGE: no scroll bars anywhere; Start over opens the page anew instead of reloading it; sideways, less room on the right when the notch is on the left, and the steps get all the width the table doesn't need. Not linked from anywhere, not in the app -->
 <base href="../">
 <meta name="robots" content="noindex">
 <script>
@@ -66,6 +66,9 @@ html::-webkit-scrollbar, *::-webkit-scrollbar { display: none; }
 /* a phone on its side: iOS asks for the notch's room (59 on a recent iPhone) on both sides, but only the side with the
    notch needs it. With the notch on the left (html.cut-left), the steps keep just 16 of it on the right (32 in all) */
 @media (orientation: landscape) and (max-height: 520px) { html.cut-left .panel { padding-right: min(env(safe-area-inset-right), 16px); } }
+/* a phone on its side: the picture only as wide as the table and its names need (24 clear each side, and the notch's
+   room on the left), not at least 60% of the screen, so the steps get the rest and their cards aren't squeezed */
+@media (orientation: landscape) and (max-height: 520px) { .visual, .visual.bare { --vw: calc(var(--tw) + 48px + env(safe-area-inset-left)); } }
 /* 3D on: the drawn tiles and dice are hidden (the words on the table stay) */
 .gl3 #table .walls, .gl3 #table .flips { visibility: hidden; }
 .gl3 #table .over > g:is([data-k^="top"], [data-k^="h0-"], [data-k^="h1-"], [data-k^="h2-"], [data-k^="h3-"], [data-k="dc0"], [data-k="dc1"], [data-k="dc2"], [data-k="dc3"], [data-k="dd0"], [data-k="dd1"], [data-k="dd2"], [data-k="dd3"], [data-k="dr0"], [data-k="dr1"], [data-k="dr2"], [data-k="dr3"], [data-k^="rep"], [data-k="flowerspot"], [data-k="d0"], [data-k="d1"], [data-k="d2"]) { visibility: hidden; }
