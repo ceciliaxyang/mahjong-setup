@@ -112,7 +112,7 @@ async function load(name) {
 }
 async function rec(name, at = 0, v = 1, rate = 1) {
   const a = audio(), buf = await load(name), s = a.createBufferSource(), g = a.createGain();
-  s.buffer = buf; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(master); s.start(a.currentTime + .01 + at, starts[name]);
+  s.buffer = buf; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(master); s.start(a.currentTime + .01 + at, starts[name]); playing.push(s);
 }
 const pick = (...n) => n[Math.floor(Math.random() * n.length)];
 const REAL = [
@@ -126,6 +126,41 @@ const REAL = [
   ['Pick up a stack', () => rec('arrange_mahjong_tiles_Pick_up_a_stack_of_mahjong_tiles')],
 ];
 
+/* Slower mixing, two ways. Respaced: find each clack in the real recording and play them further apart,
+   so every clack sounds the same, just fewer per second. Stretched: the browser slows the whole file, keeping its pitch. */
+let playing = [];
+function stopAll() { for (const n of playing) { try { n.stop ? n.stop() : n.pause(); } catch (e) {} } playing = []; }
+async function respaced(stretch, v = .8) {
+  stopAll();
+  const a = audio(), buf = await load('shuffle_the_mahjong_tiles'), sr = buf.sampleRate, d = buf.getChannelData(0);
+  if (!buf.onsets) {
+    const hop = Math.floor(sr * .005), env = [];
+    for (let i = 0; i + hop <= d.length; i += hop) { let m = 0; for (let j = i; j < i + hop; j++) { const x = Math.abs(d[j]); if (x > m) m = x; } env.push(m); }
+    const on = []; let last = -1e9;
+    for (let k = 2; k < env.length; k++) { const base = (env[k - 1] + env[k - 2]) / 2; if (env[k] > .04 && env[k] > base * 1.6 && k - last >= 5) { on.push(k * hop / sr); last = k; } }
+    buf.onsets = on;
+  }
+  const on = buf.onsets, t0 = a.currentTime + .03;
+  for (let i = 0; i < on.length; i++) {
+    const st = Math.max(0, on[i] - .003), nx = i + 1 < on.length ? on[i + 1] : buf.duration, seg = nx - st, len = Math.min(seg * stretch, seg + .08), at = t0 + st * stretch;
+    const src = a.createBufferSource(), g = a.createGain(); src.buffer = buf;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .002); g.gain.setValueAtTime(v, at + Math.max(.004, len - .03)); g.gain.linearRampToValueAtTime(0, at + len);
+    src.connect(g).connect(master); src.start(at, st, len + .01); playing.push(src);
+  }
+}
+function stretched(rate) {
+  stopAll(); audio();
+  const el = new Audio(SFX + 'shuffle_the_mahjong_tiles.mp3'); el.preservesPitch = true; el.webkitPreservesPitch = true; el.playbackRate = rate; el.play(); playing.push(el);
+}
+const SLOW = [
+  ['Real speed', () => { stopAll(); rec('shuffle_the_mahjong_tiles', 0, .8); }],
+  ['Respaced, a bit slower', () => respaced(1.35)],
+  ['Respaced, slower', () => respaced(1.7)],
+  ['Respaced, much slower', () => respaced(2.2)],
+  ['Stretched, slower', () => stretched(.75)],
+  ['Stretched, much slower', () => stretched(.55)],
+  ['Stop', stopAll],
+];
 const MIXED = [
   ['One tile', () => MOMENTS.one.run('F')],
   ['A row', () => MOMENTS.row.run('F')],
@@ -153,6 +188,16 @@ for (const k of ['A', 'B', 'C', 'D', 'F']) { const K = KINDS[k];
     c.querySelector('.row').appendChild(b);
   }
   sets.appendChild(c);
+}
+{
+  const c = document.createElement('section'); c.className = 'card';
+  c.innerHTML = '<h2>H. Slower mixing <small>from E</small></h2><p>The real shuffle, slowed. Respaced keeps every clack as recorded and puts them further apart. Stretched slows the whole recording (pitch kept), which can blur the clacks.</p><div class="row"></div>';
+  for (const [label, run] of SLOW) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.addEventListener('click', () => { run(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
+    c.querySelector('.row').appendChild(b);
+  }
+  sets.prepend(c);
 }
 {
   const c = document.createElement('section'); c.className = 'card';
