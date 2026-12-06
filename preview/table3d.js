@@ -982,9 +982,9 @@ async function start(mine) {
   function moveDice(ms) {
     if (cup) { stepCup(ms); return true; }
     const w = throwing; if (!w) return false;
-    w.t += ms;
+    w.t += w.t < w.dur ? Math.min(ms, 50) : ms;
     const rec = w.r.rec, f = Math.min(1, w.t / w.dur) * (rec.length - 1), i = Math.floor(f), j = Math.min(i + 1, rec.length - 1), u = f - i;
-    if (w.r.hits && w.t < w.dur && soundOn) { w.heard = w.heard || 0; while (w.heard < w.r.hits.length && w.r.hits[w.heard][0] <= f) { const [, d] = w.r.hits[w.heard++]; die(Math.min(.9, .2 + d / 10)); } }   // (heard as they land and knock about)
+    if (w.r.hits && w.t < w.dur && soundOn) { w.heard = w.heard || 0; while (w.heard < w.r.hits.length && w.r.hits[w.heard][0] <= f) { const [n, d] = w.r.hits[w.heard++]; if (f - n < 18) die(Math.min(.9, .2 + d / 10)); } }   // (one already well past isn't played late)   // (heard as they land and knock about)
     w.s = Math.max(0, Math.min(1, (w.s ?? 0) + (w.off ? -ms / 180 : ms / 120)));
     dice3.forEach((m, k) => {
       const a = rec[i][k], b = rec[j][k];
