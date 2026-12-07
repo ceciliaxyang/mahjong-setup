@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Export the link preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Klee+One:wght@600&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC%E7%A2%B0%E6%A7%93%E5%90%83%E4%B8%9C%E5%8F%91%E5%85%B0%E6%9D%A0%E8%90%AC">
+</head>
+<body style="margin:0;font:14px system-ui">
+<p id="log">starting…</p>
+<canvas id="out" width="1200" height="630" style="width:600px"></canvas>
+<script src="../../js/tiles.js"></script>
+<script type="importmap">
+{ "imports": { "three": "../../js/lib/three.module.min.js", "three/addons/geometries/RoundedBoxGeometry.js": "../../js/lib/RoundedBoxGeometry.js" } }
+</script>
+<script type="module">
+/* The link preview (option A), frame by frame: the heap still (og-heap.jpg) and the loop (og-loop.mp4), saved into the
+   site's top folder by scripts/export-og.mjs, which opens this page. ?stills skips the video, ?rate= sets its bitrate. */
+import { makeScene, camera } from './og.js';
+import { Muxer, ArrayBufferTarget } from '../../js/lib/mp4-muxer.mjs';
+const CAM = { pos: [0, 8.4, 8.6], look: [0, -.2, .45], fov: 30 }, FPS = 30;
+const Q = new URLSearchParams(location.search), log = (s) => { document.getElementById('log').textContent = s; };
+const out = document.getElementById('out'), g = out.getContext('2d'); g.imageSmoothingQuality = 'high';
+const save = (name, blob) => fetch(`/__save/${name}`, { method: 'PUT', body: blob });
+const s = await makeScene();
+s.renderer.setPixelRatio(2); s.renderer.setSize(1200, 630, false);   // (drawn twice as fine, then shrunk: smoother edges)
+const draw = (t) => { s.at(t); s.renderer.render(s.scene, camera(CAM, t)); g.drawImage(s.canvas, 0, 0, 1200, 630); };
+draw(0.5);
+await save('og-heap.jpg', await new Promise((ok) => out.toBlob(ok, 'image/jpeg', 0.88)));
+if (!Q.has('stills')) {
+  const rate = +(Q.get('rate') || 2500000);
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: 1200, height: 630, frameRate: FPS }, fastStart: 'in-memory' });
+  let err = null;
+  const enc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { err = e; } });
+  enc.configure({ codec: 'avc1.640028', width: 1200, height: 630, bitrate: rate, framerate: FPS, latencyMode: 'quality', avc: { format: 'avc' } });
+  const n = Math.round(s.LOOP * FPS);
+  for (let i = 0; i < n; i++) {
+    draw(i / FPS);
+    const f = new VideoFrame(out, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    enc.encode(f, { keyFrame: i % 60 === 0 }); f.close();
+    if (enc.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 20));
+    if (i % 15 === 0) log(`frame ${i} / ${n}`);
+    if (err) break;
+  }
+  await enc.flush(); muxer.finalize();
+  if (err) log(`failed: ${err}`); else { await save('og-loop.mp4', new Blob([muxer.target.buffer], { type: 'video/mp4' })); }
+}
+log(document.getElementById('log').textContent.startsWith('failed') ? document.getElementById('log').textContent : 'done');
+</script>
+</body>
+</html>

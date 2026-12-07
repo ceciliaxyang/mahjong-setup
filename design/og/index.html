@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup link preview options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Klee+One:wght@600&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC%E7%A2%B0%E6%A7%93%E5%90%83%E4%B8%9C%E5%8F%91%E5%85%B0%E6%9D%A0%E8%90%AC">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE: quiet, a design review: the pictures do the talking.
+   IDEA: a phone's message thread, where each option arrives as a shared link.
+   PICTURE: the four looping 3D previews themselves, framed as link bubbles.
+   COLOUR and TYPE: Setup's own beige and black, Instrument Serif titles, Inter for the small words.
+   LAYOUT: one column of bubbles on a phone, two side by side when there's room. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#171614);--ink:light-dark(#111,#f1efe9);--muted:light-dark(#6a6a6a,#a7a39a);--bubble:light-dark(#e9e9eb,#2a2a2c);--line:light-dark(#dcd8cf,#34322e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:clamp(28px,4vw,64px) max(5vw,16px)}
+h1{font:400 clamp(36px,5vw,52px)/1.05 'Instrument Serif',Georgia,serif;margin:0 0 12px;text-wrap:balance}
+.lede{max-width:66ch;color:var(--muted);margin:0 0 36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:40px 32px}
+figure{margin:0}
+.msg{border-radius:18px;overflow:hidden;background:var(--bubble);max-width:560px}
+.msg canvas{display:block;width:100%;aspect-ratio:1200/630;background:#f4f2ec}
+.msg .meta{padding:10px 14px 12px;font-size:14px;line-height:1.35}
+.msg .meta b{display:block;font-weight:600}
+.msg .meta span{color:var(--muted)}
+figcaption{margin-top:14px;max-width:560px}
+figcaption h2{font:400 26px/1.1 'Instrument Serif',Georgia,serif;margin:0 0 4px}
+figcaption p{margin:0;color:var(--muted);font-size:15px}
+.notes{margin-top:56px;padding-top:24px;border-top:1px solid var(--line);max-width:70ch;color:var(--muted);font-size:15px}
+.notes h2{font:400 26px/1.1 'Instrument Serif',Georgia,serif;color:var(--ink);margin:0 0 8px}
+.only main{max-width:none;padding:0}.only .msg{max-width:none;border-radius:0}.only h1,.only .lede,.only .notes,.only figcaption,.only .meta{display:none}.only .grid{gap:0}
+.wait{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mahjong Setup link preview, in 3D</h1>
+  <p class="lede">Four ways to show the loop: the tiles lie scattered face up, turn over and get mixed, each player builds the wall in front of them, then the walls spill back into a heap. Each one is shown as it would arrive in a message.</p>
+  <p class="wait" id="wait">Getting the tiles ready…</p>
+  <div class="grid" id="grid"></div>
+  <section class="notes">
+    <h2>Before it goes on the site</h2>
+    <p>Not every app plays a moving preview. Discord, Telegram and Slack play an animated picture; iMessage, WhatsApp, X and LinkedIn show a still. So the chosen option goes up as a video or animated picture for the apps that play it, plus a still for the rest, taken from the strongest moment (the finished walls or the heap).</p>
+  </section>
+</main>
+<script src="../../js/tiles.js"></script>
+<script type="importmap">
+{ "imports": { "three": "../../js/lib/three.module.min.js", "three/addons/geometries/RoundedBoxGeometry.js": "../../js/lib/RoundedBoxGeometry.js" } }
+</script>
+<script type="module">
+import { makeScene, camera } from './og.js';
+const OPTIONS = [
+  { id: 'a', name: 'A · Across the table', text: 'Seen from where you sit, a little above. Nothing but tiles.', cam: { pos: [0, 8.4, 8.6], look: [0, -.2, .45], fov: 30 } },
+  { id: 'b', name: 'B · With the name', text: 'The table on the right, the name and what it does on the left, as in the App Store header.', cam: { pos: [0, 8.0, 8.0], look: [0, -.3, .4], fov: 36, shift: -9 }, words: true },
+  { id: 'c', name: 'C · Walking round', text: 'The view circles the table once a loop, so the walls turn as they go up.', cam: { pos: [0, 6.2, 9.6], look: [0, -.3, 0], fov: 38, orbit: 1 } },
+  { id: 'd', name: 'D · From above', text: 'Looking down, as the app’s own picture does: the square of walls reads clearly.', cam: { pos: [0, 13.5, 4.6], look: [0, 0, .2], fov: 29 } },
+];
+const only = new URLSearchParams(location.search).get('only');
+if (only) { OPTIONS.splice(0, OPTIONS.length, ...OPTIONS.filter((o) => only.includes(o.id))); document.body.classList.add('only'); }
+const grid = document.getElementById('grid');
+grid.innerHTML = OPTIONS.map((o) => `<figure><div class="msg"><canvas id="cv-${o.id}" width="1200" height="630"></canvas><div class="meta"><b>An interactive guide to setting up Mahjong</b><span>ceciliayang.com</span></div></div><figcaption><h2>${o.name}</h2><p>${o.text}</p></figcaption></figure>`).join('');
+const views = OPTIONS.map((o) => ({ o, cv: document.getElementById(`cv-${o.id}`), seen: true }));
+const io = new IntersectionObserver((es) => { for (const e of es) { const v = views.find((v) => v.cv === e.target); if (v) v.seen = e.isIntersecting; } });
+views.forEach((v) => io.observe(v.cv));
+const ink = '#0E211A';
+function words(g, t) {
+  g.fillStyle = ink; g.textBaseline = 'alphabetic';
+  g.font = "400 120px 'Instrument Serif', Georgia, serif"; g.fillText('Mahjong', 64, 262); g.fillText('Setup', 64, 372);
+  g.fillStyle = '#4A5A53'; g.font = "400 44px 'Instrument Serif', Georgia, serif";
+  g.fillText('Set up a real game,', 68, 452); g.fillText('step by step', 68, 502);
+}
+const fixed = new URLSearchParams(location.search).get('t');
+(async () => {
+  await document.fonts.load("400 92px 'Instrument Serif'").catch(() => {});
+  const s = await makeScene();
+  if (fixed === null) s.renderer.setSize(900, 473, false);   // (playing: a little smaller, so slower machines keep up)
+  document.getElementById('wait').remove();
+  const t0 = performance.now();
+  function frame() {
+    const t = fixed !== null ? +fixed : (performance.now() - t0) / 1000;
+    s.at(t);
+    for (const v of views) {
+      if (!v.seen) continue;
+      s.renderer.render(s.scene, camera(v.o.cam, t));
+      const g = v.cv.getContext('2d'); g.drawImage(s.canvas, 0, 0, 1200, 630);
+      if (v.o.words) words(g, t);
+    }
+    if (fixed === null) requestAnimationFrame(frame);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>
