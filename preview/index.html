@@ -124,6 +124,9 @@ html.cut-left { --padr: min(env(safe-area-inset-right), 16px); }
 .set-view:not([hidden]), .set-flowers { display: flex; align-items: center; gap: 16px; }
 .set-view:not([hidden]) + .set-flowers { margin-top: 12px; }
 .set-flowers + .set-flowers { margin-top: 12px; }   /* (Sound, under Play with flowers) */
+/* the roll in Find the wall's card: three flat dice, no edge or shadow, like a flat tile icon (a fine outline, still tipped a little) */
+.die.sm { margin-bottom: 0; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .16); }
+.mini-dice .die + .die { margin-left: 3px; }
 /* the Sound switch: a speaker with its sound waves when on, crossed out (muted) when off */
 .set-sound[aria-checked="true"] .snd-off, .set-sound:not([aria-checked="true"]) .snd-on { display: none; }
 .set-flowers { width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; border-radius: 18px; }
