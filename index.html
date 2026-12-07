@@ -155,6 +155,23 @@ if (/[?&]fresh=/.test(location.search)) { const u = new URL(location.href); u.se
 @media (orientation: portrait) { .scrubs .visual.bare .here { bottom: 0; } }
 @media (orientation: landscape) and (max-height: 520px) { .scrub { margin-left: 0; flex-direction: row-reverse; } .sc-again { margin: 0 0 0 10px; } }
 @media (prefers-reduced-motion: reduce) { .sc-pp, .sc-again, .sc-pp.off, .sc-again.off, .sc-pp i, .sc-pp i.on { transition: opacity .15s ease; } .sc-pp i, .sc-pp i.ic-replay:not(.on) { transform: none; } }
+/* ═════════ upright iPad: room for the steps first, the picture gets the rest ═════════
+   --cardh: the tallest step card as it can open (Next hand, with who won picked), measured below (the script after
+   app.js), so a card never runs off the screen and a longer card later needs nothing changed here. The open card sits
+   32 under the picture (the list's faded top edge), with 16 clear under it. North and South stay 16 from the sides.
+   The starting screen: the picture is what's left under the name, the line, Get started and the first steps (--leadh,
+   also measured), and the heap is drawn at a fixed size for that picture, so a taller screen doesn't make the tiles
+   bigger. (Get started: the picture grows to the steps' picture, as it does when a step opens.) */
+@media (min-width: 600px) and (orientation: portrait) {
+  :root { --pic-up: max(360px, min(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--cardh, 252px) - 48px, 87.2vw + 91px));
+          --pic-start: max(360px, min(var(--pic-up), 100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--leadh, 229px) - 160px)); }
+  .visual.bare, .setting { --pic: var(--pic-up); }
+  html:not(.native) .app { --pich: calc(var(--pic-up) + env(safe-area-inset-top)); }
+  .app.start .visual.bare { --pic: var(--pic-start); }
+  /* the heap: 2.37 times the picture across (as it was on a 1080-tall iPad), its lowest tiles about 30 above the picture's foot */
+  .app.start .visual.bare > svg { width: calc(var(--pic) * 2.37); height: calc(var(--pic) * 2.37); left: calc(50% - var(--pic) * 1.185);
+    top: calc(var(--pic) + env(safe-area-inset-top) + 10px - var(--pic) * 2.37 * 171 / 175); }
+}
 </style>
 </head>
 <body>
@@ -212,7 +229,39 @@ if (/[?&]fresh=/.test(location.search)) { const u = new URL(location.href); u.se
 <script src="js/anim.js"></script>
 <script src="js/shuffle.js"></script>
 <script src="js/app.js?v=20"></script>
+<script>
+/* upright iPad: the tallest a step card can be (--cardh) and the starting screen's words (--leadh), for the picture's size
+   (the styles above). Each card is opened unseen, in every version of it (first hand or later, each winner picked), at
+   the list's width; measured again when the screen changes size and once the fonts are in */
+(() => {
+  const up = matchMedia('(min-width: 600px) and (orientation: portrait)'), root = document.documentElement;
+  function measure() {
+    const tl = document.querySelector('#timeline');
+    if (!up.matches || !tl) return;
+    const was = { ...state }, ol = document.createElement('ol');
+    ol.className = 'tl'; ol.setAttribute('aria-hidden', 'true'); ol.inert = true;
+    ol.style.cssText = 'position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; transition: none';
+    ol.innerHTML = '<li class="vrow on"><button class="pick" tabindex="-1"><span class="dot">8</span><b><span class="ttl"></span></b></button><div class="full"><div></div></div></li>';
+    tl.appendChild(ol);
+    const li = ol.firstChild, ttl = li.querySelector('.ttl'), words = li.querySelector('.full > div');
+    li.querySelectorAll('*').forEach((e) => { e.style.transition = 'none'; });
+    let most = 0;
+    try {
+      for (let i = 0; i < STEPS.length; i++) for (const hand of [1, 2]) for (const prev of ['other', 'you']) for (const winner of [null, ...WINNERS.map((w) => w[0])]) {
+        Object.assign(state, { hand, prev: hand > 1 ? prev : null, winner });
+        ttl.textContent = STEPS[i].t; words.innerHTML = say(i, true);
+        most = Math.max(most, li.getBoundingClientRect().height);
+      }
+    } finally { Object.assign(state, was); ol.remove(); }
+    if (most) root.style.setProperty('--cardh', `${Math.ceil(most)}px`);
+    const copy = document.querySelector('#lead .copy');
+    if (copy && copy.scrollHeight) root.style.setProperty('--leadh', `${Math.ceil(copy.scrollHeight)}px`);
+  }
+  measure(); addEventListener('resize', measure);
+  if (document.fonts) document.fonts.ready.then(measure);
+})();
+</script>
 <script>window.OPENED = performance.now();</script>
-<script type="module" src="js/table3d.js?v=36"></script>
+<script type="module" src="js/table3d.js?v=37"></script>
 </body>
 </html>

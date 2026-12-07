@@ -11,26 +11,44 @@ export function setSoundEnabled(on, tapped = false) { enabled = on; if (on && (c
 
 // In the iPhone app, pressing a volume button means "I want to hear it" (like Instagram): its native side calls
 // volumePressed (ios/App/App/SceneDelegate.swift), and from then on the sound plays as "playback", which the
-// silent switch doesn't mute. Until the app is closed and opened again. (The website is never told: it stays "ambient".)
+// silent switch doesn't mute, until the switch is flipped to silent again: then it's quiet ("ambient") once more
+// (ringerSilenced, also called from SceneDelegate.swift). (The website is never told: it stays "ambient".)
 let session = "ambient";
-window.volumePressed = () => {
-  if (session === "playback") return false;
-  session = "playback";
+function useSession(type) {
+  if (session === type) return false;
+  session = type;
   try { if (navigator.audioSession) navigator.audioSession.type = session; } catch { /* (older iOS) */ }
+  if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});   // (a change of session can pause the audio)
   return true;
-};
+}
+window.volumePressed = () => useSession("playback");
+window.ringerSilenced = () => useSession("ambient");
 
 // Phones only let a page start sound during a tap, and the first clack plays later (mid-animation). So the
 // audio is switched on at the first tap anywhere, with a silent blip. On iPhone it plays as "ambient" sound: quiet
 // when the phone's ring/silent switch is on silent, and mixed in with any music rather than stopping it. The
 // in-game Sound switch turns it off altogether.
 // (An iPhone keeps audio that was started before any tap muted for good, so it's only started here, from a tap.)
+let swapping = false;
 function unlock() {
   if (!enabled) return;
   try {
     if (navigator.audioSession) navigator.audioSession.type = session;
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state !== "running") ctx.resume().catch(() => {});
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx.fresh = swapping;
+      // stopped by the phone (a call, Siri, another app's sound, a change of session): the next tap starts it again
+      // (and once it's playing, it may be replaced again later)
+      ctx.onstatechange = function () { if (this.state === "running") this.fresh = false; else if (this === ctx && this.state !== "closed") listen(); };
+    }
+    if (ctx.state !== "running") {
+      const was = ctx;
+      was.resume().catch(() => {});
+      // In the app, audio that won't start again is replaced with new audio (the recordings already loaded are kept:
+      // they work in any). (Not on a website: there, new audio is only allowed during a tap, and this is just after one.)
+      // (Once per tap: the new audio isn't replaced in turn.)
+      if (APP && !was.fresh) setTimeout(() => { if (ctx === was && was.state !== "running" && enabled) { try { was.close(); } catch { /* */ } ctx = null; swapping = true; unlock(); swapping = false; } }, 500);
+    }
     const b = ctx.createBuffer(1, 1, ctx.sampleRate);
     const src = ctx.createBufferSource();
     src.buffer = b; src.connect(ctx.destination); src.start(0);

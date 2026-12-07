@@ -11,7 +11,7 @@ import { motion } from './motion.js?v=1';
 // the picture's pause, play and replay (js/playback.js): pausing holds the 3D picture where it is (film.hold)
 import { film } from './playback.js?v=1';
 // tile sounds (js/sound.js): a clack as tiles land, turn over or are set down, as the dice knock about, a rattle as they're mixed
-import { tile, rub, die, setSoundEnabled, setSoundFiles, soundState, trySession } from './sound.js?v=9';
+import { tile, rub, die, setSoundEnabled, setSoundFiles, soundState, trySession } from './sound.js?v=10';
 const Q = new URLSearchParams(location.search);
 const S = 0.03;                              // the drawing's units → the scene's (a tile is 10 × 15 of the drawing's)
 const TW = 0.3, TL = 0.45, TT = 0.235, C = 170;
