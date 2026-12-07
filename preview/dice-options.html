@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dice options</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+body { background: #f3f1ec; padding: 24px; font-family: Georgia, serif; }
+h1 { font-size: 22px; margin: 0 0 4px; } p.sub { margin: 0 0 20px; color: #777; font-size: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; max-width: 760px; }
+.opt { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.opt h2 { font-size: 15px; margin: 0 0 12px; } .opt h2 b { color: #c8141c; margin-right: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 10px; background: #f3f1ec; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+.chip .south { color: #c8141c; }
+.die.sm { margin-bottom: 0; background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,.16); }
+.mini-dice .die:nth-child(n) { transform: none; }
+.chip { white-space: nowrap; }
+.A .die + .die { margin-left: 3px; }
+.B .die + .die { margin-left: -6px; }
+.C .die + .die { margin-left: 3px; } .C .die:nth-child(1) { transform: rotate(-4deg); } .C .die:nth-child(2) { transform: rotate(3deg); } .C .die:nth-child(3) { transform: rotate(-2deg); }
+.D .die + .die { margin-left: -6px; } .D .die:nth-child(1) { transform: rotate(-8deg); } .D .die:nth-child(2) { transform: translateY(-1px) rotate(5deg); } .D .die:nth-child(3) { transform: translateY(1px) rotate(-3deg); }
+.E .die + .die { margin-left: -8px; } .E .die:nth-child(1) { transform: translateY(2px) rotate(-12deg); } .E .die:nth-child(3) { transform: translateY(2px) rotate(12deg); }
+.F .die + .die { margin-left: -6px; } .F .die:nth-child(1) { transform: rotate(-2deg); } .F .die:nth-child(2) { transform: rotate(-4deg); } .F .die:nth-child(3) { transform: translateY(2px) rotate(4deg); }
+</style></head><body>
+<h1>Dice options</h1><p class="sub">For the Find the wall card. All flat, like the tile icons.</p>
+<div class="grid" id="g"></div>
+<script>
+const dice = '<span class="die sm"><svg viewBox="0 0 100 100"><circle cx="28" cy="28" r="8.5" fill="#111"/><circle cx="72" cy="72" r="8.5" fill="#111"/></svg></span><span class="die sm"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="15" fill="#c8141c"/></svg></span><span class="die sm"><svg viewBox="0 0 100 100"><circle cx="25" cy="25" r="8.5" fill="#111"/><circle cx="50" cy="50" r="8.5" fill="#111"/><circle cx="75" cy="75" r="8.5" fill="#111"/></svg></span>';
+const opts = [['A','In a row, straight'],['B','In a row, straight, overlapping'],['C','In a row, each tipped a different way'],['D','Stack, new tilt (each a different way)'],['E','Stack, fanned out'],['F','Now (for comparison)']];
+g.innerHTML = opts.map(([k,t]) => `<div class="opt"><h2><b>${k}</b>${t}</h2><span class="chip"><span class="mini-dice ${k}">${dice}</span><span>6 lands on <span class="south">South</span></span></span></div>`).join('');
+</script></body></html>
