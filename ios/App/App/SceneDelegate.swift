@@ -22,12 +22,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         UIApplication.shared.isIdleTimerDisabled = true
         startMotion()
         watchVolume()
+        watchRinger()
         (window?.rootViewController as? PageViewController)?.catchUp()   // (Next may have been tapped on the lock screen)
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
         motion.stopAccelerometerUpdates()
         sending = false
+        ringTimer?.invalidate(); ringTimer = nil
     }
 
     // The phone's movement goes to the page (js/motion.js): shake to roll the dice, tip it to slide the tiles. The page
@@ -51,7 +53,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     // Sound, like Instagram: it starts quiet when the phone is on silent (the page plays it as "ambient" sound: js/sound.js),
-    // and pressing a volume button means "I want to hear it", so the page is told and plays it even on silent from then on.
+    // and pressing a volume button means "I want to hear it", so the page is told and plays it even on silent, until the switch is flipped to silent again (watchRinger).
     // (Only a change is seen: at full volume, pressing volume up again isn't.)
     private var volumeWatch: NSKeyValueObservation?
 
@@ -66,6 +68,50 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 guard UIApplication.shared.applicationState == .active,
                       let page = (self?.window?.rootViewController as? CAPBridgeViewController)?.webView else { return }
                 page.evaluateJavaScript("window.volumePressed ? volumePressed() : false")
+            }
+        }
+    }
+
+    // The ring/silent switch, like Instagram again: flipping it to silent makes the app quiet again, even after a volume
+    // press. iOS doesn't say where the switch is, but a system sound isn't played on silent, so its "done" comes straight
+    // back; a moment of silence is played every second to tell. Only the flip to silent is passed on (js/sound.js).
+    private var ringTimer: Timer?
+    private var silence: SystemSoundID = 0
+    private var silent: Bool?
+    private var asking = false
+
+    private func watchRinger() {
+        guard ringTimer == nil else { return }
+        if silence == 0 {
+            // half a second of silence (a WAV: 8 kHz, 16-bit, mono), written once to the app's temporary folder
+            let rate: UInt32 = 8000, bytes = rate   // (0.5 s × 2 bytes)
+            var wav = Data()
+            func put(_ v: UInt32) { var x = v.littleEndian; wav.append(Data(bytes: &x, count: 4)) }
+            func put16(_ v: UInt16) { var x = v.littleEndian; wav.append(Data(bytes: &x, count: 2)) }
+            wav.append("RIFF".data(using: .ascii)!); put(36 + bytes); wav.append("WAVEfmt ".data(using: .ascii)!)
+            put(16); put16(1); put16(1); put(rate); put(rate * 2); put16(2); put16(16)
+            wav.append("data".data(using: .ascii)!); put(bytes); wav.append(Data(count: Int(bytes)))
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("ringer-check.wav")
+            guard (try? wav.write(to: url)) != nil else { return }
+            AudioServicesCreateSystemSoundID(url as CFURL, &silence)
+        }
+        ringTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.askRinger() }
+    }
+
+    private func askRinger() {
+        guard !asking, silence != 0 else { return }
+        asking = true
+        let began = CACurrentMediaTime()
+        AudioServicesPlaySystemSoundWithCompletion(silence) { [weak self] in
+            let now = CACurrentMediaTime() - began < 0.1   // (back at once: the switch is on silent)
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.asking = false
+                let was = self.silent
+                self.silent = now
+                guard now, was == false,
+                      let page = (self.window?.rootViewController as? CAPBridgeViewController)?.webView else { return }
+                page.evaluateJavaScript("window.ringerSilenced ? ringerSilenced() : false")
             }
         }
     }
