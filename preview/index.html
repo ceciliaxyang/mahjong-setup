@@ -81,14 +81,6 @@ html.cut-left { --padr: min(env(safe-area-inset-right), 16px); }
 .app.arrive .copy > * { animation: rise 1.1s cubic-bezier(.25, .6, .25, 1) .06s both; }
 .app.arrive .copy > p { animation-delay: .2s; }
 .app.arrive .copy > .btn { animation-delay: .34s; }
-/* the App Store link under Get started: the website only, not inside the app */
-.copy .store { flex: none; margin-top: 16px; font-size: 14px; line-height: 18px; color: #6c6c6c; text-decoration: underline; text-underline-offset: 3px; }
-.app.arrive .copy > .store { animation-delay: .44s; }
-html.native .copy .store { display: none; }
-/* where the words sit above the steps, the gap to the steps goes under the link instead of under the button */
-.lead .btn:has(+ .store) { margin-bottom: 0; }
-@media (orientation: portrait) { .lead .store { margin-bottom: 36px; } }
-@media (min-width: 860px) and (min-height: 521px) and (orientation: landscape) { .lead .store { margin-bottom: 72px; } }
 .app.arrive.start .tl { animation: rise 1s cubic-bezier(.25, .6, .25, 1) .48s both; }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 @media (prefers-reduced-motion: reduce) { .app.arrive .copy > *, .app.arrive.start .tl { animation: none; } }
@@ -213,7 +205,6 @@ html.native .copy .store { display: none; }
         <h1>Mahjong Setup</h1>
         <p>Step-by-step instructions for setting up a game of Hong&nbsp;Kong&nbsp;mahjong</p>   <!-- (&nbsp;: the last line always keeps all three words) -->
         <button class="btn" id="go">Get started</button>
-        <a class="store" href="https://apps.apple.com/app/id6843430318">Get the app for iPhone and iPad</a>
       </div>
     </div>
   </section>
